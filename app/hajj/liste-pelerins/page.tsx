@@ -17,9 +17,13 @@ import {
 } from 'lucide-react'
 import ExcelJS from 'exceljs'
 import { saveAs } from 'file-saver'
-import JSZip from 'jszip'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { PelerinPdfModal } from '@/components/hajj/PelerinPdfModal'
+import { PelerinDocsExportModal } from '@/components/hajj/PelerinDocsExportModal'
+import {
+  exportPelerinDocuments,
+  type PelerinDocsExportOptions,
+} from '@/lib/pelerinDocsExport'
 import {
   generateAndPrintPelerinListPDF,
   type PelerinPdfOptions,
@@ -178,6 +182,7 @@ export default function ListePelerins() {
   const filtersRestoredRef = useRef(false)
 
   const [showPdfModal, setShowPdfModal] = useState(false)
+  const [showDocsExportModal, setShowDocsExportModal] = useState(false)
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [selectMode, setSelectMode] = useState(false)
@@ -330,6 +335,7 @@ export default function ListePelerins() {
     quickViewPelerin ||
     showDeleteConfirm ||
     showPdfModal ||
+    showDocsExportModal ||
     mobileFilterSheetOpen ||
     mobileExportSheetOpen
   )
@@ -450,8 +456,8 @@ export default function ListePelerins() {
     }
   }
 
-  // 🎯 FONCTION : TÉLÉCHARGEMENT GROUPÉ DES PASSEPORTS ET PHOTOS DANS UN FICHIER ZIP AVEC LE NOM DE L'AGENCE
-  const exporterTousLesFichiersZIP = async () => {
+  // 🎯 EXPORTATION FIABLE DES PASSEPORTS & PHOTOS D'IDENTITÉ (ZIP OU DIRECT, À PLAT OU SOUS-DOSSIERS)
+  const openDocsExportModal = () => {
     const cible = selectedIds.size > 0
       ? pelerinsFiltrés.filter(p => selectedIds.has(p.id))
       : pelerinsFiltrés
@@ -460,79 +466,74 @@ export default function ListePelerins() {
       showToast("Aucun pèlerin sélectionné ou trouvé.", 'error')
       return
     }
+    setShowExportMenu(false)
+    setMobileExportSheetOpen(false)
+    setShowDocsExportModal(true)
+  }
+
+  const handleConfirmDocsExport = async (options: PelerinDocsExportOptions) => {
+    const cible = selectedIds.size > 0
+      ? pelerinsFiltrés.filter(p => selectedIds.has(p.id))
+      : pelerinsFiltrés
+
+    setShowDocsExportModal(false)
+    if (cible.length === 0) {
+      showToast("Aucun pèlerin sélectionné ou trouvé.", 'error')
+      return
+    }
 
     setIsDownloadingZip(true)
-    setZipProgress(`Initialisation de l'archive (0/${cible.length})...`)
+    setZipProgress(`Préparation de l'exportation (${cible.length} pèlerins)...`)
 
     try {
-      const zip = new JSZip()
-      let traites = 0
+      const nomAgenceEffective = (
+        agencyBranding.nom_agence ||
+        nomAgenceLocale ||
+        cible[0]?.agences?.nom_agence ||
+        cible[0]?.agence_ou_personne_associee ||
+        'Agence'
+      ).trim()
+      const campagneText =
+        selectedYear === 'all' ? 'Toutes Campagnes' : `Campagne ${selectedYear}`
 
-      for (let i = 0; i < cible.length; i++) {
-        const p = cible[i]
-        setZipProgress(`Téléchargement : ${i + 1}/${cible.length} - ${p.nom_complet}`)
+      const res = await exportPelerinDocuments({
+        items: cible,
+        options,
+        agencyName: nomAgenceEffective,
+        campagneLabel: campagneText,
+        onProgress: (msg) => setZipProgress(msg),
+      })
 
-        // Nettoyage du nom pour créer un sous-dossier valide
-        const cleanNom = `${p.nom_complet}_${p.prenom || ''}`.trim().replace(/[^a-zA-Z0-9_-]/g, '_')
-        const passNum = (p.num_passeport || 'SANS_PASS').trim().replace(/[^a-zA-Z0-9_-]/g, '_')
-        const dossierNom = `${cleanNom}_${passNum}`
-        const pelerinFolder = zip.folder(dossierNom)
+      if (res.cancelled) return
 
-        // 1. Télécharger le passeport
-        if (p.document_url && pelerinFolder) {
-          try {
-            const docUrl = getPassportPublicUrl(p.document_url)
-            if (docUrl) {
-              const res = await fetch(docUrl)
-              if (res.ok) {
-                const blob = await res.blob()
-                const ext = p.document_url.toLowerCase().endsWith('.pdf') ? 'pdf' : 'jpg'
-                pelerinFolder.file(`passeport_${passNum}.${ext}`, blob)
-              }
-            }
-          } catch (e) {
-            console.warn(`Échec téléchargement passeport pour ${p.nom_complet}:`, e)
-          }
-        }
-
-        // 2. Télécharger la photo d'identité
-        if (p.photo_url && pelerinFolder) {
-          try {
-            const photoUrl = getPassportPublicUrl(p.photo_url)
-            if (photoUrl) {
-              const res = await fetch(photoUrl)
-              if (res.ok) {
-                const blob = await res.blob()
-                pelerinFolder.file(`photo_${cleanNom}.jpg`, blob)
-              }
-            }
-          } catch (e) {
-            console.warn(`Échec téléchargement photo pour ${p.nom_complet}:`, e)
-          }
-        }
-
-        traites++
+      if (res.totalWritten === 0) {
+        showToast("Aucun fichier disponible pour les options choisies.", 'error')
+        return
       }
 
-      setZipProgress("Compression de l'archive ZIP en cours...")
-      const zipBlob = await zip.generateAsync({ type: 'blob' })
+      const parts: string[] = []
+      if (options.includePassports) parts.push(`${res.passportsExported}/${res.passportsExpected} passeport(s)`)
+      if (options.includePhotos) parts.push(`${res.photosExported}/${res.photosExpected} photo(s) ID`)
 
-      // 🎯 Détermination propre et dynamique du nom de l'agence pour le fichier ZIP
-      const nomAgenceEffective = (
-        nomAgenceLocale || 
-        cible[0]?.agences?.nom_agence || 
-        cible[0]?.agence_ou_personne_associee || 
-        'Agence'
-      ).trim().replace(/[^a-zA-Z0-9_-]/g, '_')
-
-      const anneeLabel = selectedYear === 'all' ? 'Toutes_Campagnes' : `Campagne_${selectedYear}`
-      const dateStr = new Date().toISOString().slice(0, 10)
-
-      saveAs(zipBlob, `Passeports_Et_Photos_${nomAgenceEffective}_${anneeLabel}_${dateStr}.zip`)
-      showToast('Archive ZIP téléchargée')
+      const totalFailed = res.failedPassports.length + res.failedPhotos.length
+      if (totalFailed > 0) {
+        const failedSample = [...res.failedPhotos, ...res.failedPassports].slice(0, 3).join(', ')
+        showToast(
+          `Exporté (${parts.join(' • ')}) — ${totalFailed} échec(s) : ${failedSample}`,
+          'error'
+        )
+      } else {
+        const modeText =
+          res.modeUsed === 'zip'
+            ? 'ZIP téléchargé'
+            : res.modeUsed === 'directory'
+            ? 'Dossier enregistré'
+            : 'Téléchargé'
+        showToast(`${modeText} : ${parts.join(' • ')}`)
+      }
     } catch (err) {
       console.error(err)
-      showToast("Erreur lors de la création du fichier ZIP.", 'error')
+      showToast("Erreur lors de l'exportation des documents.", 'error')
     } finally {
       setIsDownloadingZip(false)
       setZipProgress('')
@@ -1235,6 +1236,21 @@ export default function ListePelerins() {
           canViewAmounts={canViewAmounts}
         />
 
+        {/* ── MODAL EXPORT PASSEPORTS & PHOTOS (ZIP ou Direct, Photos ID, Dossiers) ── */}
+        <PelerinDocsExportModal
+          isOpen={showDocsExportModal}
+          onClose={() => setShowDocsExportModal(false)}
+          onConfirm={handleConfirmDocsExport}
+          items={
+            selectedIds.size > 0
+              ? pelerinsFiltrés.filter(p => selectedIds.has(p.id))
+              : pelerinsFiltrés
+          }
+          campagneLabel={selectedYear === 'all' ? 'Toutes les campagnes' : `Campagne Hajj ${selectedYear}`}
+          nomAgence={agencyBranding.nom_agence}
+          busy={isDownloadingZip}
+        />
+
         {/* =================================================================== */}
         {/* 📱 VERSION MOBILE NATIVE — APPROCHE ÉTAT GÉNÉRAL (`md:hidden`)      */}
         {/* =================================================================== */}
@@ -1444,7 +1460,7 @@ export default function ListePelerins() {
                           disabled={isDownloadingZip}
                           onClick={(e) => {
                             e.stopPropagation()
-                            exporterTousLesFichiersZIP()
+                            openDocsExportModal()
                           }}
                           className="h-11 px-2 rounded-xl bg-white/14 active:bg-white/25 border border-white/15 text-white flex flex-col items-center justify-center gap-0.5 transition disabled:opacity-50 cursor-pointer"
                         >
@@ -1453,7 +1469,7 @@ export default function ListePelerins() {
                           ) : (
                             <FolderArchive size={14} />
                           )}
-                          <span className="text-[10px] font-black leading-none">ZIP Docs</span>
+                          <span className="text-[10px] font-black leading-none">Docs/Photos</span>
                         </button>
 
                         <button
@@ -2055,11 +2071,11 @@ export default function ListePelerins() {
                   </button>
                   <button
                     type="button"
-                    onClick={exporterTousLesFichiersZIP}
+                    onClick={openDocsExportModal}
                     disabled={isDownloadingZip}
                     className="h-10 rounded-xl bg-white/15 text-white text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition disabled:opacity-50 cursor-pointer"
                   >
-                    <FolderArchive size={14} /> ZIP
+                    <FolderArchive size={14} /> Docs
                   </button>
                   <button
                     type="button"
@@ -2176,14 +2192,14 @@ export default function ListePelerins() {
                           <FileText size={18} className="text-blue-600" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-black text-slate-900 text-xs sm:text-sm">Document PDF ({nomAgenceLocale || 'Agence'})</p>
-                          <p className="text-[10px] text-slate-400 font-medium">Canevas moderne format paysage</p>
+                          <p className="font-black text-slate-900 text-xs sm:text-sm">Document PDF ({agencyBranding.nom_agence || nomAgenceLocale || 'Agence'})</p>
+                          <p className="text-[10px] text-slate-400 font-medium">Canevas officiel personnalisable</p>
                         </div>
                       </button>
 
-                      {/* 🎯 BOUTON ZIP AVEC NOM D'AGENCE INCLUS DANS LE FICHIER */}
+                      {/* 🎯 BOUTON EXPORT PASSEPORTS & PHOTOS (ZIP OU SANS ZIPPER) */}
                       <button
-                        onClick={exporterTousLesFichiersZIP}
+                        onClick={openDocsExportModal}
                         disabled={isDownloadingZip}
                         className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/60 transition text-left cursor-pointer border-t border-slate-100 disabled:opacity-50"
                       >
@@ -2191,8 +2207,8 @@ export default function ListePelerins() {
                           <FolderArchive size={18} className="text-blue-700" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-black text-slate-900 text-xs sm:text-sm">Photos & Passeports (ZIP)</p>
-                          <p className="text-[10px] text-slate-500 font-medium">Dossier par pèlerin ({nomAgenceLocale || 'Agence'})</p>
+                          <p className="font-black text-slate-900 text-xs sm:text-sm">Photos &amp; Passeports</p>
+                          <p className="text-[10px] text-slate-500 font-medium">ZIP ou dossier direct • avec/sans photos ID</p>
                         </div>
                       </button>
                     </div>
@@ -2497,11 +2513,11 @@ export default function ListePelerins() {
                   <FileText size={14} /> Export
                 </button>
                 <button
-                  onClick={exporterTousLesFichiersZIP}
+                  onClick={openDocsExportModal}
                   disabled={isDownloadingZip}
                   className="flex items-center gap-1.5 bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-black hover:bg-slate-800 transition shadow-xs cursor-pointer disabled:opacity-50"
                 >
-                  <FolderArchive size={14} /> ZIP ({selectedIds.size})
+                  <FolderArchive size={14} /> Docs ({selectedIds.size})
                 </button>
                 <button
                   onClick={() => setShowDeleteConfirm(true)}
@@ -2876,19 +2892,16 @@ export default function ListePelerins() {
                 <button
                   type="button"
                   disabled={isDownloadingZip}
-                  onClick={() => {
-                    setMobileExportSheetOpen(false)
-                    exporterTousLesFichiersZIP()
-                  }}
+                  onClick={openDocsExportModal}
                   className="w-full min-h-[64px] p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5 text-left active:scale-[0.98] transition disabled:opacity-50 cursor-pointer"
                 >
                   <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0">
                     <FolderArchive size={20} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-black text-slate-900">Photos & Passeports (ZIP)</p>
+                    <p className="text-sm font-black text-slate-900">Photos &amp; Passeports</p>
                     <p className="text-xs font-medium text-slate-500 truncate">
-                      Archive par pèlerin ({nomAgenceLocale || 'Agence'})
+                      ZIP ou direct • dossiers personnalisables
                     </p>
                   </div>
                   <ChevronRight size={18} className="text-slate-400 shrink-0" />

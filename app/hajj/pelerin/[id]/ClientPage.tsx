@@ -2451,7 +2451,7 @@ export default function DetailsPelerin() {
                   <div className="flex gap-2 flex-wrap justify-center">
                     <a
                       href={scanUrl ?? undefined}
-                      download={`passeport_${p.nom_complet?.replace(/\s+/g, '_') || 'pelerin'}.jpg`}
+                      download={`${`${p.prenom || ''} ${p.nom_complet || ''}`.replace(/_/g, ' ').replace(/\s+/g, ' ').trim() || 'Pelerin'}.jpg`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="bg-indigo-50 text-indigo-700 border border-indigo-200 px-4 py-2.5 md:py-2 rounded-xl text-xs font-black uppercase hover:bg-indigo-100 transition-all flex items-center gap-1.5 cursor-pointer"
