@@ -351,7 +351,7 @@ export function PassportCameraModal({
               </div>
 
               <p className="text-[11px] text-slate-300 text-center font-medium px-2">
-                La photo 480×680 et les informations MRZ seront extraites en 1 seule prise.
+                La photo 480×640 et les informations MRZ seront extraites en 1 seule prise.
               </p>
             </div>
           </>
@@ -420,7 +420,7 @@ export function PassportCameraModal({
 
         <div className="min-w-[68px] text-center">
           <span className="text-[10px] font-bold text-slate-400 block">Auto-Nusuk</span>
-          <span className="text-[10px] font-black text-emerald-400">480×680</span>
+          <span className="text-[10px] font-black text-emerald-400">480×640</span>
         </div>
       </div>
     </div>

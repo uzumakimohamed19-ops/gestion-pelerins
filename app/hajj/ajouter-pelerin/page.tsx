@@ -774,7 +774,7 @@ export default function AjouterPelerin() {
       )
       setWhiteBgApplied(true)
       setMessage({
-        text: '✅ Fond blanc pur appliqué avec succès (480×680 < 100 Ko) !',
+        text: '✅ Fond blanc pur appliqué avec succès (480×640 < 100 Ko) !',
         type: 'success',
       })
     } catch (err) {
@@ -1076,7 +1076,7 @@ export default function AjouterPelerin() {
       setCropBox(autoCrop.cropBox)
       setCropImgDims(autoCrop.dims)
       setMessage({
-        text: "✅ Photo d'identité alignée au format Nusuk (480×680 < 100 Ko) !",
+        text: "✅ Photo d'identité alignée au format Nusuk (480×640 < 100 Ko) !",
         type: 'success',
       })
     } catch {
@@ -1105,7 +1105,7 @@ export default function AjouterPelerin() {
       setWhiteBgApplied(false)
       setPhotoQuality({
         width: 480,
-        height: 680,
+        height: 640,
         sizeBytes: rendered.sizeBytes,
         sizeOk: rendered.sizeBytes <= 100 * 1024,
         faceDetected: true,
@@ -1113,7 +1113,7 @@ export default function AjouterPelerin() {
         tiltCorrectedDeg: 0,
       })
       setCropModalOpen(false)
-      setMessage({ text: '✅ Photo du pèlerin ajustée (480×680) !', type: 'success' })
+      setMessage({ text: '✅ Photo du pèlerin ajustée (480×640) !', type: 'success' })
     } catch {
       setMessage({
         text: '⚠️ Impossible de recadrer la photo. Veuillez réessayer.',
@@ -1319,7 +1319,7 @@ export default function AjouterPelerin() {
       label: 'Passeport valide',
       ok: Boolean(passeport.trim() && passportValidityInfo.status === 'valid'),
     },
-    { label: 'Photo 480×680', ok: Boolean(photoFile) },
+    { label: 'Photo 480×640', ok: Boolean(photoFile) },
     { label: 'Copie < 400 Ko', ok: Boolean(fileToUpload) },
   ]
 
@@ -1531,7 +1531,7 @@ export default function AjouterPelerin() {
                   {isScanning ? 'Lecture rapide…' : 'Scanner le passeport'}
                 </p>
                 <p className="text-[11px] text-blue-100/85 font-medium mt-0.5 leading-snug">
-                  {scanStageText || 'Lecture rapide & photo 480×680 automatique'}
+                  {scanStageText || 'Lecture rapide & photo 480×640 automatique'}
                 </p>
               </div>
               <ChevronRight size={18} className="text-blue-200 shrink-0" />
@@ -1615,14 +1615,14 @@ export default function AjouterPelerin() {
             )}
           </div>
 
-          {/* 3. CARTE PHOTO NUSUK (480×680) & COPIE DU PASSEPORT */}
+          {/* 3. CARTE PHOTO NUSUK (480×640) & COPIE DU PASSEPORT */}
           <div className="bg-white rounded-3xl border border-blue-950/12 shadow-xs p-4 space-y-4">
             {/* Photo Nusuk */}
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
                   <Camera size={15} className="text-blue-600" />
-                  Photo Nusuk (480×680)
+                  Photo Nusuk (480×640)
                 </span>
                 {photoPreview && (
                   <button
@@ -1714,8 +1714,8 @@ export default function AjouterPelerin() {
 
                   <p className="text-[10px] text-slate-500 font-semibold leading-tight">
                     {photoFile
-                      ? `480×680 px • ${(photoFile.size / 1024).toFixed(0)} Ko • Prête`
-                      : '480×680 px (< 100 Ko) • Cadrage automatique'}
+                      ? `480×640 px • ${(photoFile.size / 1024).toFixed(0)} Ko • Prête`
+                      : '480×640 px (< 100 Ko) • Cadrage automatique'}
                   </p>
                 </div>
               </div>
@@ -2523,7 +2523,7 @@ export default function AjouterPelerin() {
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black text-gray-700 uppercase flex items-center gap-1.5">
                     <Camera size={14} className="text-blue-600" /> Photo d&apos;identité Nusuk
-                    (480×680)
+                    (480×640)
                   </span>
                   {photoPreview && (
                     <button
@@ -2616,8 +2616,8 @@ export default function AjouterPelerin() {
 
                 <p className="text-[9px] text-gray-500 font-semibold leading-tight">
                   {photoFile
-                    ? `480×680 px • ${(photoFile.size / 1024).toFixed(0)} Ko / 100 Ko • Prête`
-                    : 'Format officiel : 480×680 pixels (< 100 Ko) • Cadrage automatique.'}
+                    ? `480×640 px • ${(photoFile.size / 1024).toFixed(0)} Ko / 100 Ko • Prête`
+                    : 'Format officiel : 480×640 pixels (< 100 Ko) • Cadrage automatique.'}
                 </p>
               </div>
 
@@ -3206,7 +3206,7 @@ export default function AjouterPelerin() {
         }}
       />
 
-      {/* ── MODALE 1 : RECADRAGE PHOTO D'IDENTITÉ NUSUK (480×680) ── */}
+      {/* ── MODALE 1 : RECADRAGE PHOTO D'IDENTITÉ NUSUK (480×640) ── */}
       <NusukPhotoCropModal
         open={cropModalOpen}
         imageSrc={photoSourceSrc || passportSourceSrc}

@@ -25,19 +25,35 @@ import {
   type HajjCurrencyFilter,
 } from '@/lib/hajjCurrency'
 import { get, set } from 'idb-keyval'
+import { PelerinPdfModal } from '@/components/hajj/PelerinPdfModal'
+import {
+  generateAndPrintPelerinListPDF,
+  type PelerinPdfOptions,
+} from '@/lib/pelerinListPdf'
+import { useAgencyBranding } from '@/lib/useAgencyBranding'
 
 type Pelerin = {
   id?: string | number
   prenom?: string
   nom_complet?: string
+  num_passeport?: string | null
+  date_naissance?: string | null
+  date_expiration?: string | null
+  sexe?: string | null
+  reference?: string | null
   telephone_pelerin?: string
+  agence_ou_personne_associee?: string | null
   agences?: { nom_agence?: string }
   document_url?: string | null
+  photo_url?: string | null
   sur_plateforme_gouv?: boolean
   sur_plateforme_nusuk?: boolean
+  prix_package?: number
   total_paye?: number
   devise: HajjCurrency
   campagne?: string | number | null
+  hotel_mecque?: string | null
+  hotel_medine?: string | null
 }
 
 type TileCard = {
@@ -67,269 +83,6 @@ type ModalState = {
   title: string
   card?: TileCard
 } | null
-
-// ─── Modal de confirmation export PDF ─────────────────────────────────────────
-type PdfConfirmModalProps = {
-  isOpen: boolean
-  onClose: () => void
-  onConfirm: (includeFinance: boolean) => void
-  title: string
-  count: number
-}
-
-function PdfConfirmModal({ isOpen, onClose, onConfirm, title, count }: PdfConfirmModalProps) {
-  if (!isOpen) return null
-  return (
-    <div
-      className="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 flex flex-col gap-5 border border-slate-100"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-3">
-          <div className="p-3 rounded-xl bg-blue-50 border border-blue-100">
-            <FileText size={22} className="text-blue-600" />
-          </div>
-          <div>
-            <h3 className="text-base font-black text-slate-900">Exporter en PDF</h3>
-            <p className="text-xs text-slate-500 mt-0.5">{count} pèlerin(s) — {title}</p>
-          </div>
-        </div>
-
-        <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-4">
-          <p className="text-xs font-bold text-amber-900 mb-1 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
-            Données financières
-          </p>
-          <p className="text-xs text-amber-800 leading-relaxed">
-            Souhaitez-vous inclure les <strong>montants versés</strong> et les <strong>statuts de paiement</strong> dans le rapport PDF ?
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <button
-            onClick={() => onConfirm(true)}
-            className="w-full flex items-center justify-center gap-2 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl transition-colors active:scale-[0.98]"
-          >
-            <FileText size={15} />
-            Inclure les données financières
-          </button>
-          <button
-            onClick={() => onConfirm(false)}
-            className="w-full flex items-center justify-center gap-2 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl transition-colors active:scale-[0.98]"
-          >
-            <FileText size={15} className="text-slate-500" />
-            Sans données financières
-          </button>
-          <button
-            onClick={onClose}
-            className="w-full py-2.5 text-xs text-slate-400 hover:text-slate-600 font-medium transition-colors"
-          >
-            Annuler
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── Génération et impression du PDF ─────────────────────────────────────────
-function generateAndPrintPDF(
-  items: Pelerin[],
-  title: string,
-  includeFinance: boolean,
-  nomAgence: string,
-  stats: {
-    total: number
-    tauxCompletion: number
-    tauxPaiement: number
-    tauxGouv: number
-    tauxNusuk: number
-  },
-  recettes: number
-) {
-  const datePrint = new Date().toLocaleDateString('fr-FR', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-  })
-
-  const totalsByCurrency = groupTotalsByCurrency(items, p => p.total_paye || 0)
-  const activeCurrencies = HAJJ_CURRENCIES.filter(c => items.some(p => p.devise === c.code))
-  const totalPayeResume = activeCurrencies.length > 0
-    ? activeCurrencies.map(c => formatHajjMoney(totalsByCurrency[c.code], c.code)).join(' • ')
-    : '0 FCFA'
-  const payeCount = items.filter(p => (p.total_paye ?? 0) > 0).length
-  const docsCount = items.filter(p => p.document_url).length
-  const gouvCount = items.filter(p => p.sur_plateforme_gouv).length
-  const nusukCount = items.filter(p => p.sur_plateforme_nusuk).length
-
-  const rows = items.map((p, i) => {
-    const statusPaiement = (p.total_paye ?? 0) > 0
-      ? `<span style="background:#ecfdf5;color:#047857;padding:2px 8px;border-radius:6px;font-weight:700;font-size:11px;">Payé</span>`
-      : `<span style="background:#fffbeb;color:#b45309;padding:2px 8px;border-radius:6px;font-weight:700;font-size:11px;">Impayé</span>`
-
-    const docStatus = p.document_url
-      ? `<span style="color:#059669;font-weight:700;">✓</span>`
-      : `<span style="color:#d97706;font-weight:700;">✗</span>`
-    const gouvStatus = p.sur_plateforme_gouv
-      ? `<span style="color:#2563eb;font-weight:700;">✓</span>`
-      : `<span style="color:#94a3b8;">—</span>`
-    const nusukStatus = p.sur_plateforme_nusuk
-      ? `<span style="color:#2563eb;font-weight:700;">✓</span>`
-      : `<span style="color:#94a3b8;">—</span>`
-
-    const financeCell = includeFinance
-      ? `<td style="padding:10px 12px;text-align:right;font-weight:700;color:${(p.total_paye ?? 0) > 0 ? '#047857' : '#b45309'};">${(p.total_paye ?? 0) > 0 ? formatHajjMoney(p.total_paye, p.devise) : '—'}</td>
-         <td style="padding:10px 12px;text-align:center;">${statusPaiement}</td>`
-      : ''
-
-    return `
-      <tr style="background:${i % 2 === 0 ? '#fff' : '#f8fafc'};">
-        <td style="padding:10px 12px;color:#94a3b8;font-size:11px;font-weight:600;">${i + 1}</td>
-        <td style="padding:10px 12px;">
-          <div style="font-weight:700;color:#0f172a;font-size:13px;">${p.prenom || ''} ${p.nom_complet || ''}</div>
-          <div style="color:#94a3b8;font-size:11px;margin-top:2px;">${p.telephone_pelerin || 'Pas de numéro'}</div>
-        </td>
-        <td style="padding:10px 12px;font-size:12px;color:#1e40af;font-weight:600;">${p.agences?.nom_agence || '—'}</td>
-        <td style="padding:10px 12px;text-align:center;">${docStatus}</td>
-        <td style="padding:10px 12px;text-align:center;">${gouvStatus}</td>
-        <td style="padding:10px 12px;text-align:center;">${nusukStatus}</td>
-        ${financeCell}
-      </tr>
-    `
-  }).join('')
-
-  const thStyle = `padding:10px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#475569;background:#f1f5f9;border-bottom:2px solid #e2e8f0;`
-
-  const financeHeaders = includeFinance
-    ? `<th style="${thStyle}text-align:right;">Montant</th>
-       <th style="${thStyle}text-align:center;">Statut</th>`
-    : ''
-
-  const html = `
-    <!DOCTYPE html>
-    <html lang="fr">
-    <head>
-      <meta charset="UTF-8" />
-      <title>Rapport Hajj — ${title}</title>
-      <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-          background: #fff;
-          color: #0f172a;
-          font-size: 13px;
-          line-height: 1.5;
-        }
-        @page {
-          size: A4;
-          margin: 14mm 12mm 14mm 12mm;
-        }
-        @media print {
-          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .no-print { display: none !important; }
-          tr { page-break-inside: avoid; }
-        }
-        table { border-collapse: collapse; width: 100%; }
-        thead { display: table-header-group; }
-        tfoot { display: table-footer-group; }
-      </style>
-    </head>
-    <body>
-      <div style="background:#2563eb;color:white;padding:24px 28px;border-radius:12px 12px 0 0;margin-bottom:0;">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;">
-          <div>
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#dbeafe;margin-bottom:6px;">Rapport Officiel — Campagne Hajj 2026</div>
-            <h1 style="font-size:22px;font-weight:900;letter-spacing:-0.03em;line-height:1.2;">${title}</h1>
-            <div style="margin-top:6px;font-size:12px;color:#eff6ff;font-weight:500;">${items.length} pèlerin(s) dans ce rapport</div>
-          </div>
-          <div style="text-align:right;flex-shrink:0;">
-            <div style="font-size:11px;color:#dbeafe;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">${nomAgence}</div>
-            <div style="font-size:11px;color:#eff6ff;margin-top:4px;">${datePrint}</div>
-            ${!includeFinance ? '<div style="margin-top:8px;background:rgba(255,255,255,0.2);padding:4px 8px;border-radius:4px;font-size:10px;font-weight:700;">DONNÉES FINANCIÈRES MASQUÉES</div>' : ''}
-          </div>
-        </div>
-      </div>
-
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-top:none;padding:14px 28px;display:flex;gap:24px;flex-wrap:wrap;align-items:center;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <div style="width:8px;height:8px;border-radius:50%;background:#059669;"></div>
-          <span style="font-size:11px;color:#64748b;font-weight:600;">Dossiers complets :</span>
-          <span style="font-size:12px;font-weight:800;color:#0f172a;">${docsCount}/${items.length}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <div style="width:8px;height:8px;border-radius:50%;background:#2563eb;"></div>
-          <span style="font-size:11px;color:#64748b;font-weight:600;">Plateforme Gouv :</span>
-          <span style="font-size:12px;font-weight:800;color:#0f172a;">${gouvCount}/${items.length}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <div style="width:8px;height:8px;border-radius:50%;background:#2563eb;"></div>
-          <span style="font-size:11px;color:#64748b;font-weight:600;">Inscriptions Nusuk :</span>
-          <span style="font-size:12px;font-weight:800;color:#0f172a;">${nusukCount}/${items.length}</span>
-        </div>
-        ${includeFinance ? `
-        <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
-          <div style="width:8px;height:8px;border-radius:50%;background:#059669;"></div>
-          <span style="font-size:11px;color:#64748b;font-weight:600;">Total encaissé :</span>
-          <span style="font-size:12px;font-weight:800;color:#047857;">${totalPayeResume}</span>
-        </div>` : ''}
-      </div>
-
-      <div style="margin-top:20px;">
-        <table>
-          <thead>
-            <tr>
-              <th style="${thStyle}width:40px;">#</th>
-              <th style="${thStyle}">Pèlerin</th>
-              <th style="${thStyle}">Agence</th>
-              <th style="${thStyle}text-align:center;">Dossier</th>
-              <th style="${thStyle}text-align:center;">Gouv</th>
-              <th style="${thStyle}text-align:center;">Nusuk</th>
-              ${financeHeaders}
-            </tr>
-          </thead>
-          <tbody>
-            ${rows}
-          </tbody>
-        </table>
-      </div>
-
-      <div style="margin-top:30px;padding-top:14px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;">
-        <div style="font-size:10px;color:#94a3b8;font-weight:500;">
-          Généré le ${datePrint} — Système de gestion Hajj 2026
-        </div>
-        <div style="font-size:10px;color:#94a3b8;font-weight:500;">
-          ${nomAgence} — ${items.length} pèlerin(s) — ${title}
-        </div>
-      </div>
-
-      <div class="no-print" style="position:fixed;bottom:24px;right:24px;display:flex;gap:10px;z-index:999;">
-        <button
-          onclick="window.print()"
-          style="background:#2563eb;color:white;border:none;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;"
-        >
-          🖨️ Imprimer / Enregistrer PDF
-        </button>
-        <button
-          onclick="window.close()"
-          style="background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;"
-        >
-          ✕ Fermer
-        </button>
-      </div>
-    </body>
-    </html>
-  `
-
-  const printWindow = window.open('', '', 'width=1200,height=800')
-  if (printWindow) {
-    printWindow.document.write(html)
-    printWindow.document.close()
-    setTimeout(() => printWindow.print(), 250)
-  }
-}
 
 // ─── Stat Card PC — Épurée et cohérente ───────────────────────────────────────
 function Tile({ card, loading, onClick }: { card: TileCard; loading: boolean; onClick: () => void }) {
@@ -468,6 +221,7 @@ export default function Dashboard() {
   const [pdfConfirmOpen, setPdfConfirmOpen] = useState(false)
   const [pdfExportTarget, setPdfExportTarget] = useState<{ items: Pelerin[]; title: string } | null>(null)
   const [nomAgence, setNomAgence] = useState('')
+  const agencyBranding = useAgencyBranding(nomAgence)
   const [touchStartY, setTouchStartY] = useState<number | null>(null)
   const [dragOffset, setDragOffset] = useState(0)
   const dateDuJour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -485,6 +239,7 @@ export default function Dashboard() {
 
   const powerSyncPelerins = useMemo<Pelerin[]>(() => (rawPelerins ?? []).map((p: any) => ({
     ...p,
+    prix_package: Number(p.prix_package || 0),
     total_paye: Number(p.total_paye || 0),
     devise: normalizeHajjCurrency(p.devise),
     sur_plateforme_gouv: Boolean(p.sur_plateforme_gouv),
@@ -603,17 +358,17 @@ export default function Dashboard() {
     setPdfConfirmOpen(true)
   }
 
-  function handlePdfConfirm(includeFinance: boolean) {
+  function handlePdfConfirm(options: PelerinPdfOptions) {
     setPdfConfirmOpen(false)
     if (!pdfExportTarget) return
-    generateAndPrintPDF(
-      pdfExportTarget.items,
-      pdfExportTarget.title,
-      canViewAmounts && includeFinance,
-      nomAgence,
-      stats,
-      recettes
-    )
+    generateAndPrintPelerinListPDF({
+      items: pdfExportTarget.items,
+      title: pdfExportTarget.title,
+      campagne: selectedYear,
+      branding: agencyBranding,
+      options,
+      canViewAmounts,
+    })
     setPdfExportTarget(null)
   }
 
@@ -752,12 +507,15 @@ export default function Dashboard() {
 
   return (
     <div className="w-full min-h-screen bg-slate-50 select-none">
-      <PdfConfirmModal
+      <PelerinPdfModal
         isOpen={pdfConfirmOpen}
         onClose={() => { setPdfConfirmOpen(false); setPdfExportTarget(null) }}
         onConfirm={handlePdfConfirm}
         title={pdfExportTarget?.title || ''}
         count={pdfExportTarget?.items.length || 0}
+        campagneLabel={selectedYear === 'all' ? 'Toutes les campagnes' : `Campagne Hajj ${selectedYear}`}
+        nomAgence={agencyBranding.nom_agence}
+        canViewAmounts={canViewAmounts}
       />
 
       {/* 📱 ───────────────────────────────────────────────────────────────────

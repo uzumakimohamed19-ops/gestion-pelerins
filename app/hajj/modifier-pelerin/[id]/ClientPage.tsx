@@ -50,7 +50,7 @@ const formatAmount = (value: string | number) => {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 🎯 MOTEUR DE CAPTURE PHOTO D'IDENTITÉ NUSUK (480×680, < 100 Ko)
+// 🎯 MOTEUR DE CAPTURE PHOTO D'IDENTITÉ NUSUK (480×640, < 100 Ko)
 // ─────────────────────────────────────────────────────────────
 
 // Gestion du modèle IA Face-API (chargement unique, même en appels simultanés)
@@ -99,7 +99,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
 
 // 📐 Format officiel Nusuk recommandé : 480 × 680 px (portrait)
 const NUSUK_PHOTO_W = 480
-const NUSUK_PHOTO_H = 680
+const NUSUK_PHOTO_H = 640
 const NUSUK_PHOTO_ASPECT = NUSUK_PHOTO_H / NUSUK_PHOTO_W
 const NUSUK_PHOTO_MAX_BYTES = 95 * 1024
 
@@ -178,7 +178,7 @@ async function renderNusukPhoto(
   ctx.fillStyle = '#FFFFFF'
   ctx.fillRect(0, 0, NUSUK_PHOTO_W, NUSUK_PHOTO_H)
 
-  // `size` = largeur du cadre source ; la hauteur suit le ratio 480:680
+  // `size` = largeur du cadre source ; la hauteur suit le ratio 480:640
   const cropH = size * NUSUK_PHOTO_ASPECT
   const ratio = NUSUK_PHOTO_W / size
   const srcLeft = Math.max(cropX, 0, leftCut)
@@ -222,7 +222,7 @@ async function renderNusukPhoto(
   return { file, dataUrl }
 }
 
-// 🎯 DÉTECTION ET DÉCOUPE FACIALE : cadre portrait 480×680, visage centré, aucun texte à droite, pas de vide à gauche
+// 🎯 DÉTECTION ET DÉCOUPE FACIALE : cadre portrait 480×640, visage centré, aucun texte à droite, pas de vide à gauche
 async function autoDetectAndCropNusuk(imageSrc: string): Promise<{ 
   file: File; 
   dataUrl: string; 
@@ -288,7 +288,7 @@ async function autoDetectAndCropNusuk(imageSrc: string): Promise<{
           rightCut = faceX + faceW * 1.50
           const windowW = rightCut - leftCut
 
-          // 📐 Cadre portrait 480:680 (`size` = largeur) : même proportion horizontale qu'avant (tête bien dégagée),
+          // 📐 Cadre portrait 480:640 (`size` = largeur) : même proportion horizontale qu'avant (tête bien dégagée),
           // et le cadre tient toujours dans la fenêtre anti-texte et dans l'image
           // 📐 Géométrie réelle du passeport : la grande photo (35×45 mm) fait ≈ 24,5 % de la largeur de la page.
           // On cadre exactement la hauteur de cette photo → ni ligne MRZ en bas, ni texte en haut, ni vide.
@@ -341,7 +341,7 @@ async function autoDetectAndCropNusuk(imageSrc: string): Promise<{
       const safeX = Math.round(Math.max(0, Math.min(dims.width - size, cropX)))
       const safeY = Math.round(Math.max(0, Math.min(dims.height - size * NUSUK_PHOTO_ASPECT, cropY)))
 
-      // 🎯 Rendu portrait 480x680 px haute qualité : fond blanc, zone autorisée uniquement, netteté, < 100 Ko
+      // 🎯 Rendu portrait 480x640 px haute qualité : fond blanc, zone autorisée uniquement, netteté, < 100 Ko
       try {
         const rendered = await renderNusukPhoto(img, cropX, cropY, size, leftCut, rightCut, topCut)
         resolve({
@@ -508,7 +508,7 @@ export default function ModifierPelerin() {
       try {
         const result = await autoDetectAndCropNusuk(dataUrl)
         applyAutoCrop(result)
-        setCaptureInfo({ text: "✅ Photo d'identité chargée et cadrée aux normes Nusuk (480×680px) !", type: 'success' })
+        setCaptureInfo({ text: "✅ Photo d'identité chargée et cadrée aux normes Nusuk (480×640px) !", type: 'success' })
       } catch {
         setPhotoFile(f)
         setPhotoPreview(dataUrl)
@@ -530,7 +530,7 @@ export default function ModifierPelerin() {
         setPhotoFile(rendered.file)
         setPhotoPreview(rendered.dataUrl)
         setCropModalOpen(false)
-        setCaptureInfo({ text: '✅ Photo du pèlerin ajustée aux normes Nusuk (480×680px) !', type: 'success' })
+        setCaptureInfo({ text: '✅ Photo du pèlerin ajustée aux normes Nusuk (480×640px) !', type: 'success' })
       } catch {
         setCaptureInfo({ text: '❌ Erreur lors du recadrage de la photo.', type: 'error' })
       }
@@ -1720,7 +1720,7 @@ export default function ModifierPelerin() {
               {/* Photo d'identité Nusuk (moteur de capture intégré) */}
               <div>
                 <label className="block text-[10px] font-black text-gray-400 mb-1.5 uppercase tracking-wider flex items-center justify-between">
-                  <span>Photo d'identité Nusuk (480×680)</span>
+                  <span>Photo d'identité Nusuk (480×640)</span>
                   {photoPreview && (
                     <button
                       type="button"
@@ -1790,7 +1790,7 @@ export default function ModifierPelerin() {
                   )}
 
                   <p className="text-[9px] text-gray-400 font-medium leading-tight">
-                    Format standard : 480×680 pixels JPEG &lt; 100 Ko • Visage isolé sans texte.
+                    Format standard : 480×640 pixels JPEG &lt; 100 Ko • Visage isolé sans texte.
                   </p>
                 </div>
               </div>
@@ -2043,7 +2043,7 @@ export default function ModifierPelerin() {
       </div>
       </div>
 
-      {/* ── 🎯 MODAL : RECADRAGE VISAGE NUSUK (480x680 px) ── */}
+      {/* ── 🎯 MODAL : RECADRAGE VISAGE NUSUK (480x640 px) ── */}
       {cropModalOpen && cropImageSrc && (
         <div 
           className="fixed inset-0 z-[9999] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-150"
@@ -2054,7 +2054,7 @@ export default function ModifierPelerin() {
             <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Crop size={18} className="text-emerald-400" />
-                <h3 className="font-black text-sm uppercase">Cadrage Visage Nusuk (480×680 px)</h3>
+                <h3 className="font-black text-sm uppercase">Cadrage Visage Nusuk (480×640 px)</h3>
               </div>
               <button 
                 type="button"

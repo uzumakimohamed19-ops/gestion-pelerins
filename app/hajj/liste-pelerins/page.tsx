@@ -19,6 +19,12 @@ import ExcelJS from 'exceljs'
 import { saveAs } from 'file-saver'
 import JSZip from 'jszip'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
+import { PelerinPdfModal } from '@/components/hajj/PelerinPdfModal'
+import {
+  generateAndPrintPelerinListPDF,
+  type PelerinPdfOptions,
+} from '@/lib/pelerinListPdf'
+import { useAgencyBranding } from '@/lib/useAgencyBranding'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
 import {
   HAJJ_CURRENCIES,
@@ -92,163 +98,17 @@ const getPaiementBadgeColor = (statut: PaiementStatut) => {
   return 'bg-red-50 text-red-700 border-red-200'
 }
 
-// Exportation PDF Haute Qualité avec numéro officiel fixe conservé
-const exporterPDF = async (
-  pelerins: Pelerin[], 
-  showPrix: boolean, 
-  showAgence: boolean, 
-  nomAgenceEntete: string,
-  numberMap: Map<string, number>
-) => {
-  const { jsPDF } = await import('jspdf')
-  const autoTable = (await import('jspdf-autotable')).default
-
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
-
-  doc.setFillColor(15, 23, 42)
-  doc.rect(0, 0, 297, 26, 'F')
-  doc.setFillColor(37, 99, 235)
-  doc.rect(0, 26, 297, 2, 'F')
-
-  doc.setTextColor(255, 255, 255)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(14)
-  doc.text((nomAgenceEntete || 'AGENCE HAJJ & OMRA').toUpperCase(), 14, 11)
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8.5)
-  doc.setTextColor(203, 213, 225)
-  const dateGeneration = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
-  doc.text(`RÉPERTOIRE OFFICIEL DES PÈLERINS  •  Édité le ${dateGeneration}  •  Total : ${pelerins.length} inscrits`, 14, 18)
-
-  const payeByCurrency = groupTotalsByCurrency(pelerins, p => p.total_paye || 0)
-  const activeCurrencies = HAJJ_CURRENCIES.filter(c => pelerins.some(p => p.devise === c.code))
-  const nbComplets = pelerins.filter(p => getPaiementStatut(p) === 'complet').length
-  const nbGouv = pelerins.filter(p => p.sur_plateforme_gouv).length
-  const nbNusuk = pelerins.filter(p => p.sur_plateforme_nusuk).length
-
-  doc.setFillColor(248, 250, 252)
-  doc.setDrawColor(226, 232, 240)
-  doc.roundedRect(14, 32, 269, 13, 2, 2, 'FD')
-
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(8)
-  doc.setTextColor(30, 41, 59)
-  doc.text(`Inscrits : ${pelerins.length}`, 20, 40)
-  doc.text(`Soldés : ${nbComplets}`, 60, 40)
-  doc.text(`Gouv : ${nbGouv}`, 95, 40)
-  doc.text(`Nusuk : ${nbNusuk}`, 128, 40)
-  if (showPrix) {
-    const resumeEncaisse = activeCurrencies.length > 0
-      ? activeCurrencies.map(c => formatHajjMoneyPdf(payeByCurrency[c.code], c.code)).join('  |  ')
-      : '0 FCFA'
-    doc.text(`Encaissé : ${resumeEncaisse}`, 160, 40)
-  }
-
-  const columns: any[] = [
-    { header: '#', dataKey: 'num' },
-    { header: 'NOM & PRÉNOM', dataKey: 'nom' },
-    { header: 'PASSEPORT', dataKey: 'passeport' },
-    { header: 'TÉLÉPHONE', dataKey: 'phone' },
-    { header: 'RÉFÉRENCE', dataKey: 'ref' },
-    { header: 'GOUV', dataKey: 'gouv' },
-    { header: 'NUSUK', dataKey: 'nusuk' },
-  ]
-  if (showAgence) columns.push({ header: 'AGENCE / ASSOCIÉ', dataKey: 'agence' })
-  if (showPrix) {
-    columns.push({ header: 'DEVISE', dataKey: 'devise' })
-    columns.push({ header: 'PACKAGE', dataKey: 'package' })
-    columns.push({ header: 'PAYÉ', dataKey: 'paye' })
-    columns.push({ header: 'SOLDE', dataKey: 'reste' })
-  }
-  columns.push({ header: 'STATUT', dataKey: 'statut' })
-
-  const rows = pelerins.map((p) => {
-    const statut = getPaiementStatut(p)
-    const fixedNum = numberMap.get(p.id) || '-'
-    const row: any = {
-      num: fixedNum,
-      nom: `${p.prenom || ''} ${p.nom_complet}`.trim().toUpperCase(),
-      passeport: p.num_passeport || '—',
-      phone: p.telephone_pelerin || '—',
-      ref: p.reference || '—',
-      gouv: p.sur_plateforme_gouv ? 'OUI' : 'NON',
-      nusuk: p.sur_plateforme_nusuk ? 'OUI' : 'NON',
-      statut: statut === 'complet' ? 'SOLDÉ' : statut === 'partiel' ? 'PARTIEL' : 'NON PAYÉ',
-      _statut: statut
-    }
-    if (showAgence) row.agence = p.agences?.nom_agence || p.agence_ou_personne_associee || '—'
-    if (showPrix) {
-      row.devise = p.devise
-      row.package = formatHajjMoneyPdf(p.prix_package, p.devise)
-      row.paye = formatHajjMoneyPdf(p.total_paye, p.devise)
-      row.reste = formatHajjMoneyPdf(Math.max(0, (p.prix_package || 0) - (p.total_paye || 0)), p.devise)
-    }
-    return row
-  })
-
-  autoTable(doc, {
-    startY: 49,
-    columns,
-    body: rows,
-    theme: 'grid',
-    styles: {
-      fontSize: 7.5,
-      cellPadding: { top: 2.5, right: 3, bottom: 2.5, left: 3 },
-      font: 'helvetica',
-      textColor: [30, 41, 59],
-      lineColor: [226, 232, 240],
-      lineWidth: 0.2,
-    },
-    headStyles: {
-      fillColor: [30, 41, 59],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
-      fontSize: 7.5,
-      cellPadding: 3,
-    },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
-    columnStyles: {
-      num: { cellWidth: 10, halign: 'center' },
-      gouv: { cellWidth: 14, halign: 'center' },
-      nusuk: { cellWidth: 14, halign: 'center' },
-      statut: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
-    },
-    didParseCell(data: any) {
-      if (data.column.dataKey === 'statut' && data.section === 'body') {
-        const statut = rows[data.row.index]?._statut
-        if (statut === 'complet') data.cell.styles.textColor = [5, 150, 105]
-        else if (statut === 'partiel') data.cell.styles.textColor = [217, 119, 6]
-        else data.cell.styles.textColor = [220, 38, 38]
-      }
-    },
-    didDrawPage(data: any) {
-      const pageCount = doc.getNumberOfPages()
-      doc.setFontSize(7)
-      doc.setTextColor(148, 163, 184)
-      doc.text(
-        `Page ${data.pageNumber} / ${pageCount}`,
-        doc.internal.pageSize.width - 20,
-        doc.internal.pageSize.height - 6,
-        { align: 'right' }
-      )
-      doc.text(`${nomAgenceEntete || 'Plateforme Hajj'}  •  Gestion des Pèlerins`, 14, doc.internal.pageSize.height - 6)
-    },
-  })
-
-  doc.save(`Pelerins_${(nomAgenceEntete || 'Hajj').replace(/\s+/g, '_')}_${new Date().toLocaleDateString('fr-FR').replace(/\//g, '-')}.pdf`)
-}
-
 export default function ListePelerins() {
   const { selectedYear } = useYear()
   const { setHideNavbar } = useUI()
-  const { profile: workProfile } = useWorkProfile()
+  const { profile: workProfile, canViewAmounts } = useWorkProfile()
   const db = usePowerSync()
   const router = useRouter()
 
   // Ordre de tri sélectionnable (DÉCROISSANT par défaut)
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc')
   const [nomAgenceLocale, setNomAgenceLocale] = useState<string>('')
+  const agencyBranding = useAgencyBranding(nomAgenceLocale)
 
   // 1. REQUÊTE RÉACTIVE : Toujours récupérée par ordre d'inscription de base
   const { data: rawPelerins, isLoading: loading } = useQuery<any>(
@@ -318,9 +178,6 @@ export default function ListePelerins() {
   const filtersRestoredRef = useRef(false)
 
   const [showPdfModal, setShowPdfModal] = useState(false)
-  const [pdfShowPrix, setPdfShowPrix] = useState(false)
-  const [pdfShowAgence, setPdfShowAgence] = useState(true)
-  const [pdfGenerating, setPdfGenerating] = useState(false)
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [selectMode, setSelectMode] = useState(false)
@@ -940,17 +797,23 @@ export default function ListePelerins() {
     setSearchTerm('')
   }
 
-  const handleGeneratePDF = async () => {
-    setPdfGenerating(true)
-    try {
-      const toExport = selectedIds.size > 0
-        ? pelerinsFiltrés.filter(p => selectedIds.has(p.id))
-        : pelerinsFiltrés
-      await exporterPDF(toExport, pdfShowPrix, pdfShowAgence, nomAgenceLocale, pelerinNumberMap)
-    } finally {
-      setPdfGenerating(false)
-      setShowPdfModal(false)
-    }
+  const handleGeneratePDF = (options: PelerinPdfOptions) => {
+    const toExport = selectedIds.size > 0
+      ? pelerinsFiltrés.filter(p => selectedIds.has(p.id))
+      : pelerinsFiltrés
+    const exportTitle = selectedIds.size > 0
+      ? `Sélection de pèlerins (${toExport.length})`
+      : 'Liste des pèlerins'
+    setShowPdfModal(false)
+    generateAndPrintPelerinListPDF({
+      items: toExport,
+      title: exportTitle,
+      campagne: selectedYear,
+      branding: agencyBranding,
+      options,
+      canViewAmounts,
+      numberMap: pelerinNumberMap,
+    })
   }
 
   const handleToggleQuickField = async (field: 'vacciné' | 'visite_medicale' | 'formation_suivie' | 'visa_obtenu') => {
@@ -1360,80 +1223,17 @@ export default function ListePelerins() {
           </div>
         )}
 
-        {/* ── MODAL EXPORT PDF (Bottom Sheet mobile / Modale PC) ── */}
-        {showPdfModal && (
-          <div className="fixed inset-0 z-[9999] md:z-50 flex items-end md:items-center justify-center p-0 md:p-4">
-            <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowPdfModal(false)} />
-            <div
-              className="relative bg-white rounded-t-[2rem] md:rounded-2xl shadow-xl w-full md:max-w-md overflow-hidden border border-slate-200 animate-in slide-in-from-bottom md:zoom-in-95 duration-200 transition-transform"
-              style={sheetDragY > 0 ? { transform: `translateY(${sheetDragY}px)`, transition: 'none' } : undefined}
-            >
-              <div
-                {...getSheetDragHandlers(() => setShowPdfModal(false))}
-                className="bg-slate-900 px-5 pt-3 pb-4 md:px-6 md:py-5 border-b border-slate-800 touch-none md:touch-auto"
-              >
-                <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-3 md:hidden" />
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-white/10 rounded-xl flex items-center justify-center">
-                    <FileText size={18} className="text-white" />
-                  </div>
-                  <div>
-                    <h2 className="text-white font-black text-base sm:text-lg">Exportation PDF</h2>
-                    <p className="text-slate-300 text-xs font-medium">
-                      {nomAgenceLocale ? `${nomAgenceLocale} • ` : ''}
-                      {selectedIds.size > 0 ? `${selectedIds.size} pèlerins sélectionnés` : `${pelerinsFiltrés.length} pèlerins (filtrés)`}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:p-6 space-y-4">
-                <div className="space-y-2.5 md:space-y-2">
-                  {[
-                    { key: 'prix', label: 'Détails des paiements', sublabel: 'Forfait, montant encaissé et solde', value: pdfShowPrix, set: setPdfShowPrix },
-                    { key: 'agence', label: "Nom de l'agence", sublabel: "Colonne agence ou associé", value: pdfShowAgence, set: setPdfShowAgence },
-                  ].map(opt => (
-                    <button
-                      key={opt.key}
-                      onClick={() => opt.set(!opt.value)}
-                      className={`w-full flex items-center justify-between p-3.5 md:p-3 rounded-2xl md:rounded-xl border transition text-left cursor-pointer ${
-                        opt.value ? 'border-blue-600 bg-blue-50/50' : 'border-slate-200 bg-slate-50'
-                      }`}
-                    >
-                      <div>
-                        <p className="font-bold text-xs text-slate-900">{opt.label}</p>
-                        <p className="text-[11px] text-slate-500">{opt.sublabel}</p>
-                      </div>
-                      <div className={`w-5 h-5 md:w-4 md:h-4 rounded-full border-2 flex items-center justify-center ${opt.value ? 'bg-blue-600 border-blue-600' : 'border-slate-300'}`}>
-                        {opt.value && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex gap-2.5 md:gap-3 pt-2">
-                  <button
-                    onClick={() => setShowPdfModal(false)}
-                    className="flex-1 h-12 md:h-auto md:py-2.5 rounded-2xl md:rounded-xl border border-slate-200 text-slate-700 font-black text-sm hover:bg-slate-50 transition cursor-pointer"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    onClick={handleGeneratePDF}
-                    disabled={pdfGenerating}
-                    className="flex-1 h-12 md:h-auto md:py-2.5 rounded-2xl md:rounded-xl bg-blue-600 text-white font-black text-sm flex items-center justify-center gap-2 hover:bg-blue-700 transition disabled:opacity-60 cursor-pointer shadow-xs"
-                  >
-                    {pdfGenerating ? (
-                      <><Loader2 size={16} className="animate-spin" /> Création...</>
-                    ) : (
-                      <><FileText size={16} /> Télécharger</>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* ── MODAL EXPORT PDF UNIFIÉE (même canevas & options que la page d'accueil) ── */}
+        <PelerinPdfModal
+          isOpen={showPdfModal}
+          onClose={() => setShowPdfModal(false)}
+          onConfirm={handleGeneratePDF}
+          title={selectedIds.size > 0 ? 'Sélection de pèlerins' : 'Liste des pèlerins'}
+          count={selectedIds.size > 0 ? selectedIds.size : pelerinsFiltrés.length}
+          campagneLabel={selectedYear === 'all' ? 'Toutes les campagnes' : `Campagne Hajj ${selectedYear}`}
+          nomAgence={agencyBranding.nom_agence}
+          canViewAmounts={canViewAmounts}
+        />
 
         {/* =================================================================== */}
         {/* 📱 VERSION MOBILE NATIVE — APPROCHE ÉTAT GÉNÉRAL (`md:hidden`)      */}

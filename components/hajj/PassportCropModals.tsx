@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { NUSUK_PHOTO_ASPECT } from '@/lib/passportFaceNusuk'
 
-// ── 1. MODALE RECADRAGE PHOTO D'IDENTITÉ NUSUK (480×680) AVEC GABARIT BIOMÉTRIQUE ──
+// ── 1. MODALE RECADRAGE PHOTO D'IDENTITÉ NUSUK (480×640) AVEC GABARIT BIOMÉTRIQUE ──
 interface NusukPhotoCropModalProps {
   open: boolean
   imageSrc: string | null
@@ -175,7 +175,7 @@ export function NusukPhotoCropModal({
           <div className="flex items-center gap-2 min-w-0">
             <Crop size={18} className="text-emerald-400 shrink-0" />
             <h3 className="font-black text-xs sm:text-sm uppercase truncate">
-              Cadrage Photo Nusuk (480×680)
+              Cadrage Photo Nusuk (480×640)
             </h3>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -252,16 +252,16 @@ export function NusukPhotoCropModal({
               }}
               className="absolute border-2 border-emerald-400 shadow-[0_0_0_9999px_rgba(2,6,23,0.58)] cursor-move rounded-lg touch-none"
             >
-              {/* Gabarit biométrique ovale + ligne des yeux à 43.5% */}
+              {/* Gabarit biométrique ovale + ligne des yeux à 43.5% (ratio 480×640 = 3:4) */}
               <svg
-                viewBox="0 0 100 142"
+                viewBox="0 0 100 133.33"
                 className="absolute inset-0 w-full h-full pointer-events-none opacity-65"
               >
                 <ellipse
                   cx="50"
-                  cy="62"
+                  cy="58"
                   rx="31"
-                  ry="42"
+                  ry="40"
                   fill="none"
                   stroke="#6ee7b7"
                   strokeWidth="1.4"
@@ -269,15 +269,15 @@ export function NusukPhotoCropModal({
                 />
                 <line
                   x1="14"
-                  y1="61.5"
+                  y1="58"
                   x2="86"
-                  y2="61.5"
+                  y2="58"
                   stroke="#fde047"
                   strokeWidth="1.2"
                   strokeDasharray="3 3"
                 />
                 <path
-                  d="M16 138 Q22 110 50 110 Q78 110 84 138"
+                  d="M16 131 Q22 104 50 104 Q78 104 84 131"
                   fill="none"
                   stroke="#6ee7b7"
                   strokeWidth="1.3"
@@ -324,7 +324,7 @@ export function NusukPhotoCropModal({
             className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition shadow-sm cursor-pointer"
           >
             <Check size={16} />
-            <span>Valider la photo 480×680</span>
+            <span>Valider la photo 480×640</span>
           </button>
         </div>
       </div>

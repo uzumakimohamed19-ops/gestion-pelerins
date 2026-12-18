@@ -1,5 +1,5 @@
 export const NUSUK_PHOTO_W = 480
-export const NUSUK_PHOTO_H = 680
+export const NUSUK_PHOTO_H = 640
 export const NUSUK_PHOTO_ASPECT = NUSUK_PHOTO_H / NUSUK_PHOTO_W
 export const NUSUK_PHOTO_MAX_BYTES = 95 * 1024
 
@@ -564,7 +564,7 @@ function meanPoint(pts: Array<{ x: number; y: number }>): { x: number; y: number
  * - Détection SSD MobileNetV1 + filtrage anti-photo fantôme (hologramme droite)
  * - Extraction des 68 points du visage (yeux, nez, menton, mâchoire)
  * - Redressement automatique de l'inclinaison de la ligne des yeux
- * - Cadrage ICAO / Nusuk 480x680 respectant hijabs, foulards, turbans et barbes
+ * - Cadrage ICAO / Nusuk 480x640 respectant hijabs, foulards, turbans et barbes
  */
 export async function autoDetectAndCropNusuk(
   imageSrc: string
@@ -698,7 +698,7 @@ export async function autoDetectAndCropNusuk(
 
       const windowW = isPassportPage ? rightCut - leftCut : dims.width
 
-      // Proportions biométriques officielles ICAO / Nusuk (480x680) :
+      // Proportions biométriques officielles ICAO / Nusuk (480x640) :
       // Hauteur anatomique tête complète ≈ 2.25 * eyeToChin ; cadre idéal ≈ 3.18 * eyeToChin (tête + cou/haut épaules)
       let idealFrameH = Math.max(faceH / 0.74, eyeToChin * 3.18)
 
@@ -784,7 +784,7 @@ export async function autoDetectAndCropNusuk(
 
 /**
  * Option 1-clic "Fond blanc pur (Nusuk)" : supprime les motifs/filigranes du passeport
- * derrière le pèlerin et pose le portrait sur un fond #FFFFFF pur 480x680 < 95 Ko.
+ * derrière le pèlerin et pose le portrait sur un fond #FFFFFF pur 480x640 < 95 Ko.
  */
 export async function applyPureWhiteBackgroundNusuk(
   nusukDataUrl: string
