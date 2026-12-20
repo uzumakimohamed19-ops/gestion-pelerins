@@ -16,11 +16,25 @@ html,
 body {
   min-height: 100%;
   min-height: -webkit-fill-available;
-  background-color: var(--bg-app) !important;
   overscroll-behavior-y: contain !important;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y !important;
   -webkit-text-size-adjust: 100% !important;
+}
+
+html {
+  background-color: var(--status-bar-bg, #ffffff);
+}
+
+body {
+  background-color: var(--page-body-bg, var(--bg-app));
+}
+
+/* Sur mobile avec encoche / Dynamic Island / edge-to-edge, les en-têtes sticky ne glissent jamais sous la barre de statut */
+@media (max-width: 1023px) {
+  .sticky.top-0 {
+    top: env(safe-area-inset-top, 0px);
+  }
 }
 
 /* Empêcher la sélection de texte accidentelle comme une vraie app native */

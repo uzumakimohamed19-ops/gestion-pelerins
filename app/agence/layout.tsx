@@ -22,14 +22,6 @@ export default function AgenceLayout({ children }: { children: React.ReactNode }
     const syncTheme = () => {
       const darkActive = localStorage.getItem('compta_theme_dark') === 'true'
       setIsDark(darkActive)
-
-      // 🛡️ CORRECTION NATIVE FOND BLANC MOBILE :
-      // On force la couleur de <html> et <body> pour éliminer le blanc lors de l'overscroll
-      if (typeof document !== 'undefined') {
-        const bg = darkActive ? '#000000' : '#FBFBFB'
-        document.documentElement.style.backgroundColor = bg
-        document.body.style.backgroundColor = bg
-      }
     }
 
     window.addEventListener('storage', syncTheme)
@@ -67,18 +59,6 @@ export default function AgenceLayout({ children }: { children: React.ReactNode }
             }
           `
         }} />
-
-        {/* Barre safe-area en haut (synchronisée automatiquement avec l'en-tête actif) */}
-        <div 
-          data-status-bar-guard="true"
-          className="fixed top-0 left-0 w-full z-[9999] pointer-events-none transition-colors duration-150"
-          style={{ 
-            height: 'env(safe-area-inset-top)',
-            backgroundColor: `var(--status-bar-bg, ${isDark 
-              ? (isDashboard ? '#161618' : '#000000') 
-              : (isDashboard ? '#1e293b' : '#ffffff')})`
-          }}
-        />
 
         {/* Navbar / Sidebar supérieure */}
         <SidebarAgence />

@@ -65,8 +65,8 @@ export async function GET(request: NextRequest) {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#ffffff',
-    theme_color: '#ffffff',
+    background_color: '#f9fafb',
+    theme_color: '#f9fafb',
     icons,
   }
 

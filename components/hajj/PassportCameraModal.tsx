@@ -223,7 +223,10 @@ export function PassportCameraModal({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-black text-white flex flex-col select-none">
+    <div
+      data-status-bar-color="#000000"
+      className="fixed inset-0 z-[10000] bg-black text-white flex flex-col select-none"
+    >
       {/* Barre haute */}
       <div className="shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 bg-black/75 backdrop-blur-md flex items-center justify-between gap-2 z-20">
         <button

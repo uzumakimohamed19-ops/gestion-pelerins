@@ -774,7 +774,10 @@ export default function ProfileSelectionPage() {
       className="fixed inset-0 z-50 w-full min-h-dvh bg-[#F8FAFC] flex flex-col justify-between overflow-y-auto overflow-x-hidden select-none font-sans antialiased"
     >
       {/* 1. EN-TÊTE : NOM DE L'AGENCE + MESSAGE DE BIENVENUE */}
-      <header className="w-full max-w-4xl mx-auto px-6 pt-10 md:pt-14 text-center shrink-0">
+      <header
+        className="w-full max-w-4xl mx-auto px-6 md:pt-14 text-center shrink-0"
+        style={{ paddingTop: 'max(2.5rem, calc(env(safe-area-inset-top) + 1rem))' }}
+      >
         <div className="space-y-1.5">
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 tracking-tight uppercase">
             {nomAgence || 'Agence Pro'}

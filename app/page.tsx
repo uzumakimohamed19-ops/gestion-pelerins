@@ -162,7 +162,10 @@ export default function PageSelectionModule() {
   }
 
   return (
-    <div className="h-dvh max-h-dvh w-full bg-gradient-to-b from-gray-50 via-white to-gray-100 flex flex-col justify-between items-center px-4 py-4 sm:p-8 lg:p-12 relative select-none overflow-hidden touch-none">
+    <div
+      className="h-dvh max-h-dvh w-full bg-gradient-to-b from-gray-50 via-white to-gray-100 flex flex-col justify-between items-center px-4 pb-4 sm:p-8 lg:p-12 relative select-none overflow-hidden touch-none"
+      style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
+    >
       
       {/* 🧬 Verrouillage strict du scroll (body et layout) */}
       <style dangerouslySetInnerHTML={{

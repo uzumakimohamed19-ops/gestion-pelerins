@@ -1482,7 +1482,7 @@ export default function AjouterPelerin() {
         </div>
 
         {/* Navigation rapide 3 étapes à une main */}
-        <div className="sticky top-[64px] z-30 bg-slate-50/95 backdrop-blur-md border-b border-slate-200/70 px-4 py-2 flex items-center gap-1.5">
+        <div className="sticky top-[calc(64px+env(safe-area-inset-top))] z-30 bg-slate-50/95 backdrop-blur-md border-b border-slate-200/70 px-4 py-2 flex items-center gap-1.5">
           {[
             { id: 'mobile-step-scan', label: '1. Scan & Docs' },
             { id: 'mobile-step-identite', label: '2. Identité' },

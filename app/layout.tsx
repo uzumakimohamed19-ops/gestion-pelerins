@@ -36,7 +36,6 @@ export const viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: 'cover',
-  themeColor: '#FFFFFF',
 }
 
 export default function RootLayout({
@@ -48,7 +47,9 @@ export default function RootLayout({
     <html lang="fr" suppressHydrationWarning className="overscroll-y-contain">
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Agence Pro" />
+        <meta name="theme-color" content="#ffffff" data-ap-theme-color="true" />
 
         <style dangerouslySetInnerHTML={{
           __html: `
@@ -96,6 +97,22 @@ export default function RootLayout({
             if (sessionStorage.getItem('agencepro_launch_splash_done') === '1') {
               document.documentElement.setAttribute('data-ap-splash-done', '1');
             }
+            var p = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
+            var isMob = window.innerWidth < 768;
+            var agenceDark = false;
+            try { agenceDark = localStorage.getItem('compta_theme_dark') === 'true'; } catch (_) {}
+            var c = '#ffffff';
+            if (p === '/') c = '#f9fafb';
+            else if (p === '/login') c = '#f4f6f8';
+            else if (p === '/profile-selection') c = '#f8fafc';
+            else if (isMob && (p === '/hajj' || p === '/hajj/dashboard' || p === '/hajj/dash' || p === '/hajj/repartition-hotels')) c = '#2563eb';
+            else if (p === '/agence' || p === '/agence/dashboard') c = isMob ? (agenceDark ? '#1c1c1e' : '#1e293b') : (agenceDark ? '#000000' : '#fbfbfb');
+            else if (p.indexOf('/agence') === 0) c = agenceDark ? '#161618' : (p === '/agence/compta' ? '#fafbfd' : '#ffffff');
+            else if (p === '/hajj/documents' || p === '/hajj/nusuk' || p.indexOf('/hajj/admin') === 0) c = '#f8fafc';
+            document.documentElement.style.setProperty('--status-bar-bg', c);
+            document.documentElement.style.setProperty('background-color', c, 'important');
+            var tm = document.querySelector('meta[name="theme-color"]');
+            if (tm) tm.setAttribute('content', c);
           } catch (_) {}`
         }} />
 
