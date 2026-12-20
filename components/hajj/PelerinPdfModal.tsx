@@ -8,11 +8,13 @@ import {
   Camera,
   Check,
   CreditCard,
+  Download,
   FileCheck2,
   FileText,
   Hash,
   Hotel,
   Phone,
+  Printer,
   Share2,
   ShieldCheck,
   Wallet,
@@ -136,7 +138,7 @@ export function PelerinPdfModal({
     }
   }
 
-  const handleConfirm = (deliveryMode: 'print' | 'share' = 'print') => {
+  const handleConfirm = (deliveryMode: 'save' | 'share' | 'print' = 'save') => {
     hapticImpact('light')
     const clean: PelerinPdfOptions = {
       ...opts,
@@ -392,34 +394,46 @@ export function PelerinPdfModal({
           )}
         </div>
 
-        {/* Actions */}
-        <div className="px-4 sm:px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              hapticTap()
-              onClose()
-            }}
-            className="px-3.5 h-11 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-extrabold hover:bg-slate-50 transition cursor-pointer"
-          >
-            Annuler
-          </button>
-          <button
-            type="button"
-            onClick={() => handleConfirm('share')}
-            className="flex-1 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
-          >
-            <Share2 size={15} />
-            <span>Partager PDF</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleConfirm('print')}
-            className="flex-1 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
-          >
-            <FileText size={15} />
-            <span>Imprimer PDF</span>
-          </button>
+        {/* Actions : Enregistrer direct (téléphone/PC) · Partager · Imprimer */}
+        <div className="px-4 sm:px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-100 bg-slate-50/70 space-y-2 shrink-0">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => handleConfirm('save')}
+              className="h-11 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
+            >
+              <Download size={15} />
+              <span>Enregistrer PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleConfirm('share')}
+              className="h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
+            >
+              <Share2 size={15} />
+              <span>Partager</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                hapticTap()
+                onClose()
+              }}
+              className="h-10 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-extrabold hover:bg-slate-50 transition cursor-pointer"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              onClick={() => handleConfirm('print')}
+              className="h-10 rounded-xl border border-slate-200 bg-white text-slate-800 text-xs font-extrabold hover:bg-slate-100 flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <Printer size={14} />
+              <span>Imprimer</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

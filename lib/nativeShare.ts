@@ -119,3 +119,60 @@ export async function shareBlobNatively({
   saveAs(blob, safeName)
   return 'downloaded'
 }
+
+/**
+ * Enregistre directement le fichier (PDF, ZIP, image) sur le téléphone ou l'ordinateur
+ * SANS ouvrir la feuille de partage et SANS lancer d'impression.
+ */
+export async function saveBlobToDevice({
+  blob,
+  fileName,
+  mimeType,
+}: {
+  blob: Blob
+  fileName: string
+  mimeType?: string
+}): Promise<{ savedPath?: string }> {
+  const safeName = sanitizeCacheFileName(fileName)
+  const resolvedType = mimeType || blob.type || 'application/octet-stream'
+
+  // 1. Mode App Native (Android APK / iOS via Capacitor) -> Documents/AgencePro/
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const base64Data = await blobToBase64(blob)
+      const relativePath = `AgencePro/${safeName}`
+      const written = await Filesystem.writeFile({
+        path: relativePath,
+        data: base64Data,
+        directory: Directory.Documents,
+        recursive: true,
+      })
+      return { savedPath: written.uri || `Documents/${relativePath}` }
+    } catch {
+      // Repli vers téléchargement WebView si permissions Documents indisponibles
+    }
+  }
+
+  // 2. Mode Web / PWA mobile (Chrome Android, Safari iOS, PC) -> Téléchargement direct dans Téléchargements/Fichiers
+  try {
+    const typedBlob = blob.type ? blob : new Blob([blob], { type: resolvedType })
+    const url = URL.createObjectURL(typedBlob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = safeName
+    link.rel = 'noopener'
+    link.style.display = 'none'
+    document.body.appendChild(link)
+    link.click()
+    window.setTimeout(() => {
+      try {
+        document.body.removeChild(link)
+      } catch {}
+      URL.revokeObjectURL(url)
+    }, 1500)
+    return {}
+  } catch {
+    saveAs(blob, safeName)
+    return {}
+  }
+}

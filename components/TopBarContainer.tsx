@@ -10,6 +10,7 @@ interface ResolvedStatusBar {
   bodyBg: string
   isDarkBar: boolean
   appDark: boolean
+  isIOS: boolean
 }
 
 function hexToLuminance(hex: string): number {
@@ -52,6 +53,19 @@ function isAppDarkMode(pathname: string | null): boolean {
   return document.documentElement.classList.contains('dark')
 }
 
+function isSystemDarkMode(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
+function detectPlatformWeb(): { isAndroidWeb: boolean; isIOS: boolean } {
+  if (typeof navigator === 'undefined') return { isAndroidWeb: false, isIOS: false }
+  const ua = navigator.userAgent || ''
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const isAndroidWeb = !Capacitor.isNativePlatform() && /Android/i.test(ua)
+  return { isAndroidWeb, isIOS }
+}
+
 /**
  * Détecte une surcouche plein écran active qui déclare explicitement
  * data-status-bar-color="#000000" (ex : caméra de scan passeport).
@@ -73,12 +87,12 @@ function getActiveOverrideColor(): string | null {
 /**
  * Carte déterministe 100 % exacte de la couleur de l'en-tête et du corps
  * pour chaque route de l'application (Mobile & Desktop, Clair & Sombre).
- * Évite les erreurs d'échantillonnage DOM (splash screen, dégradés oklch, boutons).
  */
 function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
   const clean = (pathname || '/').replace(/\/+$/, '') || '/'
   const appDark = isAppDarkMode(pathname)
   const isMobile = typeof window !== 'undefined' ? window.innerWidth < 768 : true
+  const { isAndroidWeb, isIOS } = detectPlatformWeb()
 
   let bodyBg = '#f8fafc'
   let statusColor = '#ffffff'
@@ -95,7 +109,6 @@ function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
   } else if (clean.startsWith('/agence')) {
     bodyBg = appDark ? '#000000' : '#fbfbfb'
     if (clean === '/agence' || clean === '/agence/dashboard') {
-      // Mobile hero sombre (#1e293b en clair / #1c1c1e en sombre)
       statusColor = isMobile
         ? appDark
           ? '#1c1c1e'
@@ -132,7 +145,6 @@ function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
     ) {
       statusColor = appDark ? '#303134' : '#ffffff'
     } else {
-      // /hajj/documents, /hajj/nusuk, /hajj/admin*
       statusColor = appDark ? '#202124' : '#f8fafc'
     }
   } else {
@@ -146,22 +158,34 @@ function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
     statusColor = overrideColor
   }
 
-  const normalizedStatus = normalizeHex(statusColor)
+  let normalizedStatus = normalizeHex(statusColor)
   const normalizedBody = normalizeHex(bodyBg)
-  const isDarkBar = hexToLuminance(normalizedStatus) < 0.56
+  let isDarkBar = hexToLuminance(normalizedStatus) < 0.56
+
+  // 🛡️ FIX ANDROID PWA MODE SOMBRE :
+  // Sur Android Web/PWA (Chrome/Samsung/MIUI/HyperOS), lorsque le téléphone est en
+  // mode sombre système (prefers-color-scheme: dark), Android garde les icônes système
+  // (heure, Wi-Fi, batterie) en BLANC même si theme-color est blanc → icônes invisibles !
+  // On bascule alors la barre de statut en ardoise foncée (#0f172a, assortie aux cartes
+  // sombres de l'appli) UNIQUEMENT sur Android Web/PWA en mode sombre + en-tête clair.
+  // En mode clair Android, sur iOS, et sur APK Capacitor natif, la couleur claire reste intacte.
+  if (isAndroidWeb && isSystemDarkMode() && !appDark && !isDarkBar) {
+    normalizedStatus = '#0f172a'
+    isDarkBar = true
+  }
 
   return {
     statusColor: normalizedStatus,
     bodyBg: normalizedBody,
     isDarkBar,
     appDark,
+    isIOS,
   }
 }
 
 /**
  * Remplace intégralement les balises <meta name="theme-color"> par un nœud neuf.
- * Indispensable sur iOS 15–18+ (Safari & PWA standalone) et Android Chrome PWA :
- * la simple mutation setAttribute('content', ...) est souvent ignorée par WebKit/Chromium.
+ * Force le rafraîchissement immédiat sur iOS Safari/PWA et Android Chrome PWA.
  */
 function replaceThemeColorMeta(hexColor: string) {
   const head = document.head
@@ -187,28 +211,32 @@ export default function TopBarContainer() {
 
     const syncStatusBar = (forceRepaint = false) => {
       const resolved = resolveRouteColors(pathname)
-      const key = `${resolved.statusColor}|${resolved.bodyBg}|${resolved.isDarkBar}|${resolved.appDark}`
+      const key = `${resolved.statusColor}|${resolved.bodyBg}|${resolved.isDarkBar}|${resolved.appDark}|${resolved.isIOS}`
 
       if (!forceRepaint && lastAppliedRef.current === key) return
       lastAppliedRef.current = key
 
-      // 1. Variables CSS consommées par le bandeau safe-area et le document
       const root = document.documentElement
       root.style.setProperty('--status-bar-bg', resolved.statusColor)
       root.style.setProperty('--page-body-bg', resolved.bodyBg)
       root.style.colorScheme = resolved.appDark ? 'dark' : 'light'
 
-      // 2. html prend la couleur de l'en-tête (raccord 100 % sans ligne sur iOS Safari & PWA),
-      //    body prend la couleur neutre du corps de page (zéro bande bleue en bas de page).
+      // 🍎 FIX iOS 26 LIQUID GLASS / SAFARI PWA :
+      // Sur iOS, WebKit échantillonne à la fois html ET body au bord supérieur pour
+      // colorer la barre de statut et l'effet Liquid Glass. Aligner html + body sur
+      // statusColor élimine totalement le voile/flou blanc au-dessus du header bleu !
+      // (Les pages elles-mêmes ont leur fond min-h-screen bg-slate-50, donc aucun bleu en bas.)
       root.style.setProperty('background-color', resolved.statusColor, 'important')
-      document.body.style.setProperty('background-color', resolved.bodyBg, 'important')
+      document.body.style.setProperty(
+        'background-color',
+        resolved.isIOS ? resolved.statusColor : resolved.bodyBg,
+        'important'
+      )
 
-      // 3. Remplacement propre du nœud <meta name="theme-color"> (iOS PWA/Safari + Android PWA/Chrome)
+      // Remplacement propre du nœud <meta name="theme-color">
       replaceThemeColorMeta(resolved.statusColor)
 
-      // 4. Garder apple-mobile-web-app-status-bar-style STABLE sur "default"
-      //    (iOS 15+ adapte alors automatiquement la couleur de fond via theme-color
-      //     ET choisit automatiquement icônes noires sur clair / blanches sur bleu ou sombre)
+      // Maintien stable de apple-mobile-web-app-status-bar-style sur "default"
       let appleMeta = document.querySelector<HTMLMetaElement>(
         'meta[name="apple-mobile-web-app-status-bar-style"]'
       )
@@ -221,7 +249,7 @@ export default function TopBarContainer() {
         appleMeta.content = 'default'
       }
 
-      // 5. Barre de statut native Capacitor (Android APK & iOS natif)
+      // Barre de statut native Capacitor (Android APK & iOS natif)
       if (Capacitor.isNativePlatform()) {
         const platform = Capacitor.getPlatform()
         ;(async () => {
@@ -235,8 +263,6 @@ export default function TopBarContainer() {
             if (platform === 'android') {
               await StatusBar.setBackgroundColor({ color: resolved.statusColor })
             }
-            // Style.Dark => icônes blanches (fond bleu/sombre)
-            // Style.Light => icônes noires (fond blanc/clair)
             await StatusBar.setStyle({
               style: resolved.isDarkBar ? Style.Dark : Style.Light,
             })
@@ -259,14 +285,12 @@ export default function TopBarContainer() {
     syncStatusBar(true)
     const rafId = requestAnimationFrame(() => syncStatusBar(false))
 
-    // Observe les changements de thème clair/sombre sur <html>
     const htmlObserver = new MutationObserver(() => scheduleSync(20, true))
     htmlObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],
     })
 
-    // Observe l'ouverture/fermeture de modales plein écran (data-status-bar-color)
     const bodyObserver = new MutationObserver(() => scheduleSync(30, false))
     bodyObserver.observe(document.body, {
       childList: true,
@@ -275,6 +299,7 @@ export default function TopBarContainer() {
       attributeFilter: ['data-status-bar-color'],
     })
 
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
     const onThemeChange = () => scheduleSync(20, true)
     const onResize = () => scheduleSync(60, false)
     const onResume = () => {
@@ -284,6 +309,7 @@ export default function TopBarContainer() {
     }
     const onPageShow = () => scheduleSync(20, true)
 
+    mq?.addEventListener?.('change', onThemeChange)
     window.addEventListener('theme-change', onThemeChange)
     window.addEventListener('storage', onThemeChange)
     window.addEventListener('resize', onResize, { passive: true })
@@ -295,6 +321,7 @@ export default function TopBarContainer() {
       if (debounceRef.current !== null) window.clearTimeout(debounceRef.current)
       htmlObserver.disconnect()
       bodyObserver.disconnect()
+      mq?.removeEventListener?.('change', onThemeChange)
       window.removeEventListener('theme-change', onThemeChange)
       window.removeEventListener('storage', onThemeChange)
       window.removeEventListener('resize', onResize)
@@ -303,8 +330,6 @@ export default function TopBarContainer() {
     }
   }, [pathname])
 
-  // Bandeau global unique de safe-area haute (iOS encoche/Dynamic Island, Android edge-to-edge)
-  // Couvre TOUTES les routes (/, /login, /profile-selection, /hajj/*, /agence/*) sans doublon.
   return (
     <div
       data-status-bar-guard="true"

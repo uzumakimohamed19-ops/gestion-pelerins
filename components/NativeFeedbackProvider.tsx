@@ -60,16 +60,16 @@ export default function NativeFeedbackProvider() {
 
   return createPortal(
     <>
-      {/* Pilule toast globale tout en haut, hors des listes */}
+      {/* Pilule toast globale parfaitement centrée tout en haut, hors des listes */}
       {toast && (
         <div
-          className="fixed left-1/2 -translate-x-1/2 z-[100001] pointer-events-none w-[calc(100%-1.5rem)] max-w-md flex justify-center"
-          style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}
+          className="fixed inset-x-0 z-[100001] pointer-events-none flex justify-center px-4"
+          style={{ top: 'max(0.85rem, calc(env(safe-area-inset-top) + 0.5rem))' }}
         >
           <div
             role="status"
             aria-live="polite"
-            className={`pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-full shadow-2xl border backdrop-blur-md text-xs sm:text-sm font-bold animate-in fade-in slide-in-from-top-3 duration-200 max-w-full ${
+            className={`pointer-events-auto inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-full shadow-2xl border backdrop-blur-md text-xs sm:text-sm font-bold animate-in fade-in slide-in-from-top-3 duration-200 max-w-full sm:max-w-md ${
               toast.type === 'success'
                 ? 'bg-emerald-600/95 text-white border-emerald-400/40'
                 : toast.type === 'error'

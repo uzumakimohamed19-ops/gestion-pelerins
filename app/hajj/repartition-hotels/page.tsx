@@ -1210,7 +1210,13 @@ export default function RepartitionHotelsPage() {
       {/* =================================================================== */}
       <div className="lg:hidden">
         {/* 1. EN-TÊTE IMMERSIF BLEU ARRONDI */}
-        <div className="bg-gradient-to-b from-blue-600 to-blue-700 text-white px-4 pt-4 pb-5 rounded-b-[2rem] shadow-md shadow-blue-600/15 relative overflow-hidden">
+        <div
+          className="bg-gradient-to-b from-blue-600 to-blue-700 text-white px-4 pb-5 rounded-b-[2rem] shadow-md shadow-blue-600/15 relative overflow-hidden"
+          style={{
+            marginTop: 'calc(env(safe-area-inset-top) * -1)',
+            paddingTop: 'calc(1rem + env(safe-area-inset-top))',
+          }}
+        >
           <div className="absolute -right-8 -bottom-10 text-white/5 pointer-events-none select-none">
             <BedDouble size={160} />
           </div>

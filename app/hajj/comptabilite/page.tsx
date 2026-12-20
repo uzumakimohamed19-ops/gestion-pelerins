@@ -1955,22 +1955,27 @@ export default function ComptabiliteHajj() {
 
   return (
     <div className="min-h-screen bg-slate-50 md:bg-transparent text-slate-800">
-      {/* ── TOAST NATIF FLOTTANT ── */}
+      {/* ── TOAST NATIF FLOTTANT (centré sur tout l'écran) ── */}
       {toast && (
         <div
-          onClick={() => setToast(null)}
-          className={`fixed top-[max(1rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[10002] max-w-[calc(100vw-2rem)] px-4 py-2.5 rounded-full shadow-xl border flex items-center gap-2 text-xs font-bold cursor-pointer animate-in fade-in slide-in-from-top-2 duration-200 ${
-            toast.type === 'error'
-              ? 'bg-rose-600 text-white border-rose-500'
-              : 'bg-slate-900 text-white border-slate-700'
-          }`}
+          className="fixed inset-x-0 z-[10002] pointer-events-none flex justify-center px-4"
+          style={{ top: 'max(0.85rem, calc(env(safe-area-inset-top) + 0.5rem))' }}
         >
-          {toast.type === 'error' ? (
-            <AlertCircle size={15} className="shrink-0 text-white" />
-          ) : (
-            <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
-          )}
-          <span className="truncate">{toast.text}</span>
+          <div
+            onClick={() => setToast(null)}
+            className={`pointer-events-auto inline-flex items-center justify-center gap-2 max-w-full sm:max-w-md px-4 py-2.5 rounded-full shadow-xl border text-xs font-bold cursor-pointer animate-in fade-in slide-in-from-top-2 duration-200 ${
+              toast.type === 'error'
+                ? 'bg-rose-600 text-white border-rose-500'
+                : 'bg-slate-900 text-white border-slate-700'
+            }`}
+          >
+            {toast.type === 'error' ? (
+              <AlertCircle size={15} className="shrink-0 text-white" />
+            ) : (
+              <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
+            )}
+            <span className="truncate">{toast.text}</span>
+          </div>
         </div>
       )}
 

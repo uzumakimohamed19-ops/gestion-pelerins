@@ -8,7 +8,7 @@ import {
   User, CreditCard, ArrowLeft, Pencil, Printer, Receipt, Save, Syringe, 
   BookOpen, Hotel, Plane, Loader2, ShieldCheck, Tag, Building, 
   AlertTriangle, MessageCircle, Clock, TrendingUp, UserPlus, FileCheck, PlaneTakeoff,
-  UserCheck, UserRound, Globe, CheckCircle2, Eye, FileText, Camera, Download, X
+  UserCheck, UserRound, Globe, CheckCircle2, Eye, FileText, Camera, Download, Share2, X
 } from 'lucide-react'
 import Link from 'next/link'
 import jsPDF from 'jspdf'
@@ -19,7 +19,7 @@ import { useWorkProfile } from '@/lib/ProfileContext'
 import { getPassportPublicUrl, uploadPassportFile } from '@/lib/hajjPassport'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { hapticSuccess } from '@/lib/nativeHaptics'
-import { isMobileOrNativeDevice, shareBlobNatively } from '@/lib/nativeShare'
+import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
 import { formatAuthorInline, formatProfileRoleLabel, getProfileRoleBadgeClass } from '@/lib/profileAuthor'
 import {
   HAJJ_CURRENCIES,
@@ -886,7 +886,7 @@ export default function DetailsPelerin() {
   }
 
   // 📄 EXPORT PDF HAUTE DÉFINITION CONÇU POUR LE PÈLERIN
-  const exporterFichePelerinPDF = async () => {
+  const exporterFichePelerinPDF = async (mode: 'save' | 'share' = 'save') => {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
       const nomAgence = p.agences?.nom_agence || 'AGENCE HAJJ & OMRA'
@@ -1019,18 +1019,25 @@ export default function DetailsPelerin() {
       doc.text(`${nomAgence.toUpperCase()}  •  Plateforme de Gestion Hajj & Omra`, 105, 287, { align: 'center' })
 
       const pdfName = `Fiche Pelerin ${(p.prenom || '').trim()} ${p.nom_complet.trim()}.pdf`.replace(/\s+/g, ' ')
-      if (isMobileOrNativeDevice()) {
-        const pdfBlob = doc.output('blob')
+      const pdfBlob = doc.output('blob')
+      if (mode === 'share') {
         await shareBlobNatively({
           blob: pdfBlob,
           fileName: pdfName,
           title: `Fiche Pèlerin — ${p.prenom} ${p.nom_complet}`,
           mimeType: 'application/pdf',
         })
+        hapticSuccess()
+        nativeToast('PDF prêt au partage', 'success')
       } else {
-        doc.save(pdfName)
+        await saveBlobToDevice({
+          blob: pdfBlob,
+          fileName: pdfName,
+          mimeType: 'application/pdf',
+        })
+        hapticSuccess()
+        nativeToast('PDF enregistré dans vos fichiers', 'success')
       }
-      hapticSuccess()
       setShowPdfExportModal(false)
     } catch (err) {
       console.error(err)
@@ -2407,20 +2414,29 @@ export default function DetailsPelerin() {
               </label>
             </div>
 
-            <div className="flex gap-2.5 md:gap-2 pt-2">
+            <div className="space-y-2 pt-2">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => exporterFichePelerinPDF('save')}
+                  className="h-11 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-2xl md:rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-md active:scale-[0.98] transition"
+                >
+                  <Download size={14} /> Enregistrer PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => exporterFichePelerinPDF('share')}
+                  className="h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-2xl md:rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-md active:scale-[0.98] transition"
+                >
+                  <Share2 size={14} /> Partager
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowPdfExportModal(false)}
-                className="flex-1 h-12 md:h-auto md:py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-2xl md:rounded-xl cursor-pointer"
+                className="w-full h-10 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-2xl md:rounded-xl cursor-pointer"
               >
                 Annuler
-              </button>
-              <button
-                type="button"
-                onClick={exporterFichePelerinPDF}
-                className="flex-1 h-12 md:h-auto md:py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl md:rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
-              >
-                <Download size={14} /> Télécharger le PDF
               </button>
             </div>
           </div>

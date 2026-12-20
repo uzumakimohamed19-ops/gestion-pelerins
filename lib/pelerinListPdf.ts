@@ -10,7 +10,7 @@ import {
   type HajjCurrency,
 } from '@/lib/hajjCurrency'
 import { supabase } from '@/lib/supabase'
-import { shareBlobNatively } from '@/lib/nativeShare'
+import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { hapticError, hapticSuccess } from '@/lib/nativeHaptics'
 
@@ -59,8 +59,8 @@ export interface PelerinPdfOptions {
   /** Affiché UNIQUEMENT si includeFinance === true */
   includePaymentStatus: boolean
   orientation: 'auto' | 'portrait' | 'landscape'
-  /** Option transitoire : 'share' génère un vrai fichier .pdf partageable (WhatsApp/Mobile) */
-  deliveryMode?: 'print' | 'share'
+  /** Option transitoire : 'save' enregistre le .pdf directement sur l'appareil, 'share' ouvre le partage, 'print' imprime */
+  deliveryMode?: 'save' | 'share' | 'print'
 }
 
 export const DEFAULT_PELERIN_PDF_OPTIONS: PelerinPdfOptions = {
@@ -229,10 +229,13 @@ function formatSafePdfFilename(name: string): string {
 
 /**
  * Génère un vrai fichier PDF (jsPDF + autoTable) reprenant exactement le même
- * modèle (logo + nom d'agence en grande police + campagne en cours + miniatures + règle stricte finance)
- * et l'ouvre dans la feuille de partage native (WhatsApp, Fichiers, Mail) sur Android/iOS/mobile.
+ * modèle (logo + nom d'agence en grande police + campagne en cours + miniatures + règle stricte finance),
+ * puis soit l'enregistre directement sur l'appareil ('save'), soit l'ouvre dans le partage natif ('share').
  */
-export async function sharePelerinListPDF(params: GeneratePelerinPdfParams): Promise<void> {
+export async function sharePelerinListPDF(
+  params: GeneratePelerinPdfParams,
+  mode: 'share' | 'save' = 'share'
+): Promise<void> {
   const { items, title, campagne, branding, options, canViewAmounts = true, numberMap } = params
 
   const showFinance = Boolean(canViewAmounts && options.includeFinance)
@@ -245,7 +248,11 @@ export async function sharePelerinListPDF(params: GeneratePelerinPdfParams): Pro
     year: 'numeric',
   })
 
-  nativeToast('Préparation du PDF à partager...', 'info', 2200)
+  nativeToast(
+    mode === 'save' ? 'Enregistrement du PDF en cours...' : 'Préparation du PDF à partager...',
+    'info',
+    2200
+  )
 
   try {
     const normalizedItems = items.map((p) => ({
@@ -480,6 +487,17 @@ export async function sharePelerinListPDF(params: GeneratePelerinPdfParams): Pro
     const pdfBlob = doc.output('blob')
     const fileName = `${formatSafePdfFilename(`${title} ${nomAgence} ${campagneLabel}`)}.pdf`
 
+    if (mode === 'save') {
+      await saveBlobToDevice({
+        blob: pdfBlob,
+        fileName,
+        mimeType: 'application/pdf',
+      })
+      hapticSuccess()
+      nativeToast('PDF enregistré dans vos fichiers', 'success')
+      return
+    }
+
     const shareRes = await shareBlobNatively({
       blob: pdfBlob,
       fileName,
@@ -493,13 +511,17 @@ export async function sharePelerinListPDF(params: GeneratePelerinPdfParams): Pro
       nativeToast('PDF prêt au partage', 'success')
     } else if (shareRes === 'downloaded') {
       hapticSuccess()
-      nativeToast('PDF téléchargé avec succès', 'success')
+      nativeToast('PDF enregistré dans vos fichiers', 'success')
     }
   } catch (err) {
     console.error('Erreur génération partage PDF :', err)
     hapticError()
     nativeToast('Impossible de générer le fichier PDF', 'error')
   }
+}
+
+export async function downloadPelerinListPDF(params: GeneratePelerinPdfParams): Promise<void> {
+  return sharePelerinListPDF(params, 'save')
 }
 
 export function generateAndPrintPelerinListPDF({
@@ -511,17 +533,37 @@ export function generateAndPrintPelerinListPDF({
   canViewAmounts = true,
   numberMap,
 }: GeneratePelerinPdfParams) {
-  // Sur app native (Capacitor Android/iOS) ou demande explicite de partage : générer un vrai fichier PDF partageable (WhatsApp/Fichiers)
+  // Enregistrement direct dans le téléphone/PC sans partage ni impression
+  if (options.deliveryMode === 'save') {
+    void sharePelerinListPDF(
+      {
+        items,
+        title,
+        campagne,
+        branding,
+        options,
+        canViewAmounts,
+        numberMap,
+      },
+      'save'
+    )
+    return
+  }
+
+  // Partage direct ou repli Capacitor (Android/iOS natif)
   if (options.deliveryMode === 'share' || Capacitor.isNativePlatform()) {
-    void sharePelerinListPDF({
-      items,
-      title,
-      campagne,
-      branding,
-      options,
-      canViewAmounts,
-      numberMap,
-    })
+    void sharePelerinListPDF(
+      {
+        items,
+        title,
+        campagne,
+        branding,
+        options,
+        canViewAmounts,
+        numberMap,
+      },
+      options.deliveryMode === 'share' ? 'share' : 'save'
+    )
     return
   }
   // Règle stricte : si données financières désactivées, AUCUN montant ni statut de paiement !

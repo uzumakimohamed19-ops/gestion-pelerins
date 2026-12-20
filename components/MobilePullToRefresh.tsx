@@ -144,10 +144,10 @@ export default function MobilePullToRefresh({
 
   return (
     <div
-      className="lg:hidden fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none transition-transform duration-150"
+      className="lg:hidden fixed inset-x-0 z-[95] pointer-events-none flex justify-center px-4 transition-transform duration-150"
       style={{
         top: 'max(0.65rem, env(safe-area-inset-top))',
-        transform: `translate(-50%, ${Math.max(0, pullDistance - 16)}px)`,
+        transform: `translateY(${Math.max(0, pullDistance - 16)}px)`,
         opacity: Math.min(1, progress * 1.25),
       }}
     >

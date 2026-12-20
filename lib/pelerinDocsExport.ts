@@ -2,7 +2,7 @@ import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { supabase } from '@/lib/supabase'
-import { isMobileOrNativeDevice, shareBlobNatively } from '@/lib/nativeShare'
+import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
 import { hapticSuccess } from '@/lib/nativeHaptics'
 
 const PASSPORT_BUCKET = 'passeports'
@@ -20,6 +20,8 @@ export interface PelerinDocsExportOptions {
   includePhotos: boolean
   deliveryMode: 'zip' | 'direct'
   folderLayout: 'flat' | 'per_pelerin'
+  /** Option transitoire : 'save' enregistre directement sans ouvrir le partage, 'share' ouvre le partage natif */
+  actionMode?: 'save' | 'share'
 }
 
 export interface PelerinDocsExportResult {
@@ -445,7 +447,7 @@ export async function exportPelerinDocuments(params: {
   if (options.deliveryMode === 'direct') {
     if (downloaded.length === 1 && !rootDirHandle) {
       const only = downloaded[0]
-      if (isMobileOrNativeDevice()) {
+      if (options.actionMode === 'share') {
         await shareBlobNatively({
           blob: only.blob,
           fileName: only.fileName,
@@ -453,7 +455,10 @@ export async function exportPelerinDocuments(params: {
           text: `${only.task.pelerinName} — ${cleanAgence}`,
         })
       } else {
-        saveAs(only.blob, only.fileName)
+        await saveBlobToDevice({
+          blob: only.blob,
+          fileName: only.fileName,
+        })
       }
       hapticSuccess()
       return {
@@ -504,15 +509,16 @@ export async function exportPelerinDocuments(params: {
       }
     }
 
-    // Repli sans ZIP (mobile / Firefox / Safari) : téléchargement direct fichier par fichier
+    // Repli sans ZIP (mobile / Firefox / Safari) : enregistrement direct fichier par fichier
     for (let i = 0; i < downloaded.length; i++) {
       const item = downloaded[i]
-      onProgress?.(`Téléchargement direct : ${i + 1}/${downloaded.length} — ${item.fileName}`)
-      saveAs(item.blob, item.fileName)
+      onProgress?.(`Enregistrement direct : ${i + 1}/${downloaded.length} — ${item.fileName}`)
+      await saveBlobToDevice({ blob: item.blob, fileName: item.fileName })
       if (i < downloaded.length - 1) {
         await new Promise((r) => setTimeout(r, 240))
       }
     }
+    hapticSuccess()
 
     return {
       modeUsed: 'direct_files',
@@ -542,7 +548,7 @@ export async function exportPelerinDocuments(params: {
 
   const zipBlob = await zip.generateAsync({ type: 'blob' })
   const zipFileName = `${rootLabel}.zip`
-  if (isMobileOrNativeDevice()) {
+  if (options.actionMode === 'share') {
     await shareBlobNatively({
       blob: zipBlob,
       fileName: zipFileName,
@@ -551,7 +557,11 @@ export async function exportPelerinDocuments(params: {
       mimeType: 'application/zip',
     })
   } else {
-    saveAs(zipBlob, zipFileName)
+    await saveBlobToDevice({
+      blob: zipBlob,
+      fileName: zipFileName,
+      mimeType: 'application/zip',
+    })
   }
   hapticSuccess()
 

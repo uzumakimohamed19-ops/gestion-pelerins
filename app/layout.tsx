@@ -109,6 +109,10 @@ export default function RootLayout({
             else if (p === '/agence' || p === '/agence/dashboard') c = isMob ? (agenceDark ? '#1c1c1e' : '#1e293b') : (agenceDark ? '#000000' : '#fbfbfb');
             else if (p.indexOf('/agence') === 0) c = agenceDark ? '#161618' : (p === '/agence/compta' ? '#fafbfd' : '#ffffff');
             else if (p === '/hajj/documents' || p === '/hajj/nusuk' || p.indexOf('/hajj/admin') === 0) c = '#f8fafc';
+            var isAndroidWeb = /Android/i.test(navigator.userAgent || '') && !window.Capacitor;
+            var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var isLightHex = c === '#ffffff' || c === '#f9fafb' || c === '#f4f6f8' || c === '#f8fafc' || c === '#fafbfd' || c === '#fbfbfb';
+            if (isAndroidWeb && sysDark && !agenceDark && isLightHex) c = '#0f172a';
             document.documentElement.style.setProperty('--status-bar-bg', c);
             document.documentElement.style.setProperty('background-color', c, 'important');
             var tm = document.querySelector('meta[name="theme-color"]');

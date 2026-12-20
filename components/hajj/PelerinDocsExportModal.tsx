@@ -11,6 +11,7 @@ import {
   FolderArchive,
   FolderTree,
   Layers,
+  Share2,
   ShieldCheck,
   X,
 } from 'lucide-react'
@@ -98,11 +99,11 @@ export function PelerinDocsExportModal({
     (opts.includePhotos ? counts.photos : 0)
   const nothingSelected = !opts.includePassports && !opts.includePhotos
 
-  const handleConfirm = () => {
+  const handleConfirm = (actionMode: 'save' | 'share' = 'save') => {
     if (nothingSelected || busy) return
     hapticImpact('light')
     saveDocsExportOptions(opts)
-    onConfirm(opts)
+    onConfirm({ ...opts, actionMode })
   }
 
   const content = (
@@ -375,30 +376,40 @@ export function PelerinDocsExportModal({
           )}
         </div>
 
-        {/* Pied de modale */}
-        <div className="px-4 sm:px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center gap-2.5 shrink-0">
+        {/* Pied de modale : Enregistrer direct (téléphone/PC) OU Partager */}
+        <div className="px-4 sm:px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-100 bg-slate-50/70 space-y-2 shrink-0">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={nothingSelected || busy}
+              onClick={() => handleConfirm('save')}
+              className="h-11 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer disabled:opacity-50"
+            >
+              {opts.deliveryMode === 'zip' ? <FolderArchive size={15} /> : <Download size={15} />}
+              <span>
+                {opts.deliveryMode === 'zip' ? 'Enregistrer ZIP' : 'Enregistrer'}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={nothingSelected || busy}
+              onClick={() => handleConfirm('share')}
+              className="h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer disabled:opacity-50"
+            >
+              <Share2 size={15} />
+              <span>Partager</span>
+            </button>
+          </div>
           <button
             type="button"
             disabled={busy}
-            onClick={onClose}
-            className="flex-1 h-11 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-extrabold hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
+            onClick={() => {
+              hapticTap()
+              onClose()
+            }}
+            className="w-full h-10 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-extrabold hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
           >
             Annuler
-          </button>
-          <button
-            type="button"
-            disabled={nothingSelected || busy}
-            onClick={handleConfirm}
-            className="flex-[1.6] h-11 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-50"
-          >
-            {opts.deliveryMode === 'zip' ? <FolderArchive size={15} /> : <Download size={15} />}
-            <span>
-              {opts.deliveryMode === 'zip'
-                ? 'Télécharger en ZIP'
-                : totalSelectedFiles <= 1
-                ? 'Télécharger le document'
-                : 'Exporter sans zipper'}
-            </span>
           </button>
         </div>
       </div>

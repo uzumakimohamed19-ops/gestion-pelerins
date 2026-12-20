@@ -456,11 +456,17 @@ export default function DashboardAgence() {
       <div className="block md:hidden pb-10">
       
         {/* En-tête Immersif */}
-        <div className={`text-white px-5 pt-7 pb-14 rounded-b-[2.5rem] shadow-lg relative overflow-hidden transition-colors ${
-          isDark 
-            ? 'bg-gradient-to-b from-[#1C1C1E] to-[#121214] border-b border-[#2C2C2E]' 
-            : 'bg-gradient-to-b from-slate-800 to-slate-900 shadow-slate-900/10'
-        }`}>
+        <div
+          className={`text-white px-5 pb-14 rounded-b-[2.5rem] shadow-lg relative overflow-hidden transition-colors ${
+            isDark 
+              ? 'bg-gradient-to-b from-[#1C1C1E] to-[#121214] border-b border-[#2C2C2E]' 
+              : 'bg-gradient-to-b from-slate-800 to-slate-900 shadow-slate-900/10'
+          }`}
+          style={{
+            marginTop: 'calc(env(safe-area-inset-top) * -1)',
+            paddingTop: 'calc(1.75rem + env(safe-area-inset-top))',
+          }}
+        >
           
           <div className="absolute right-[-20px] bottom-[-20px] text-white/5 pointer-events-none transform -rotate-12 select-none">
             <Building2 size={220} />

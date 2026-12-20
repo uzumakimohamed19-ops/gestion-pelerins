@@ -536,7 +536,13 @@ export default function Dashboard() {
           AFFICHAGE MOBILE ORIGINAL
           ────────────────────────────────────────────────────────────────────── */}
       <div className="block md:hidden pb-10">
-        <div className="bg-gradient-to-b from-blue-600 to-blue-700 text-white px-5 pt-7 pb-14 rounded-b-[2.5rem] shadow-lg shadow-blue-600/10 relative overflow-hidden">
+        <div
+          className="bg-gradient-to-b from-blue-600 to-blue-700 text-white px-5 pb-14 rounded-b-[2.5rem] shadow-lg shadow-blue-600/10 relative overflow-hidden"
+          style={{
+            marginTop: 'calc(env(safe-area-inset-top) * -1)',
+            paddingTop: 'calc(1.75rem + env(safe-area-inset-top))',
+          }}
+        >
           <div className="absolute right-[-20px] bottom-[-20px] text-white/5 pointer-events-none transform -rotate-12 select-none">
             <Building2 size={220} />
           </div>
@@ -566,22 +572,22 @@ export default function Dashboard() {
             </Link>
           </div>
 
-          <div className="flex justify-between items-end mt-7 relative z-10 gap-3">
-            <div className="min-w-0">
+          <div className="flex flex-wrap justify-between items-end mt-7 relative z-10 gap-x-3 gap-y-2">
+            <div className="min-w-0 flex-1">
               <p className="text-xs text-blue-100 font-semibold tracking-wide uppercase opacity-90">
                 {singleActiveCurrency ? `Encaissé (${HAJJ_CURRENCY_MAP[singleActiveCurrency].label})` : 'Encaissé par devise'}
               </p>
-              <div className="flex items-start gap-2 mt-1">
+              <div className="flex items-center gap-2 mt-1 flex-wrap">
                 {loading ? (
                   <span className="text-3xl font-black tracking-tight tabular-nums">---</span>
                 ) : !financialVisible ? (
                   <span className="text-3xl font-black tracking-tight tabular-nums">•••••••</span>
                 ) : singleActiveCurrency ? (
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-3xl font-black tracking-tight tabular-nums">
+                  <div className="flex items-baseline gap-1.5 min-w-0">
+                    <span className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums whitespace-nowrap">
                       {recettesByCurrency[singleActiveCurrency].toLocaleString('fr-FR')}
                     </span>
-                    <span className="text-sm font-bold text-blue-200">{getHajjCurrencySymbol(singleActiveCurrency)}</span>
+                    <span className="text-xs sm:text-sm font-bold text-blue-200 whitespace-nowrap">{getHajjCurrencySymbol(singleActiveCurrency)}</span>
                   </div>
                 ) : (
                   <div className="space-y-0.5">
