@@ -33,6 +33,8 @@ import {
 } from '@/lib/pelerinListPdf'
 import { useAgencyBranding } from '@/lib/useAgencyBranding'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
+import MobileQuickSearchModal from '@/components/hajj/MobileQuickSearchModal'
+import { updateAppIconBadge } from '@/lib/nativeAppBadge'
 import { hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 
@@ -226,6 +228,7 @@ export default function Dashboard() {
   const financialVisible = canViewAmounts && showAmount
   const [pdfConfirmOpen, setPdfConfirmOpen] = useState(false)
   const [pdfExportTarget, setPdfExportTarget] = useState<{ items: Pelerin[]; title: string } | null>(null)
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false)
   const [nomAgence, setNomAgence] = useState('')
   const agencyBranding = useAgencyBranding(nomAgence)
   const [touchStartY, setTouchStartY] = useState<number | null>(null)
@@ -235,6 +238,12 @@ export default function Dashboard() {
   useEffect(() => {
     if (!canViewAmounts) setShowAmount(false)
   }, [canViewAmounts])
+
+  // Pastille numérique sur l'icône d'accueil (dossiers sans document en attente)
+  useEffect(() => {
+    if (loading) return
+    updateAppIconBadge(stats.sansDoc)
+  }, [loading, stats.sansDoc])
 
   const { data: rawPelerins, isLoading: powerSyncLoading } = useQuery<any>(`
     SELECT p.*, a.nom_agence AS agence_nom_agence
@@ -532,6 +541,13 @@ export default function Dashboard() {
         canViewAmounts={canViewAmounts}
       />
 
+      <MobileQuickSearchModal
+        open={quickSearchOpen}
+        onClose={() => setQuickSearchOpen(false)}
+        pelerins={allData}
+        canViewAmounts={canViewAmounts}
+      />
+
       {/* 📱 ───────────────────────────────────────────────────────────────────
           AFFICHAGE MOBILE ORIGINAL
           ────────────────────────────────────────────────────────────────────── */}
@@ -564,12 +580,26 @@ export default function Dashboard() {
                 </h2>
               </div>
             </div>
-            <Link
-              href="/hajj/ajouter-pelerin"
-              className="bg-white text-blue-600 px-3 py-1.5 rounded-full font-bold text-[11px] flex items-center gap-1 shadow-sm active:scale-95 transition-transform shrink-0"
-            >
-              <UserPlus size={12} /> Ajouter
-            </Link>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  hapticTap()
+                  setQuickSearchOpen(true)
+                }}
+                aria-label="Recherche rapide"
+                className="w-8 h-8 rounded-full bg-white/20 border border-white/25 text-white flex items-center justify-center backdrop-blur-md active:scale-90 transition-transform cursor-pointer"
+              >
+                <Search size={14} />
+              </button>
+              <Link
+                href="/hajj/ajouter-pelerin"
+                onTouchStart={() => router.prefetch('/hajj/ajouter-pelerin')}
+                className="bg-white text-blue-600 px-3 py-1.5 rounded-full font-bold text-[11px] flex items-center gap-1 shadow-sm active:scale-95 transition-transform shrink-0"
+              >
+                <UserPlus size={12} /> Ajouter
+              </Link>
+            </div>
           </div>
 
           <div className="flex flex-wrap justify-between items-end mt-7 relative z-10 gap-x-3 gap-y-2">

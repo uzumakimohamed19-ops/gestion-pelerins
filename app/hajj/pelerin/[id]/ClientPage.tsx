@@ -18,8 +18,9 @@ import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
 import { getPassportPublicUrl, uploadPassportFile } from '@/lib/hajjPassport'
 import { nativeToast } from '@/lib/nativeFeedback'
-import { hapticSuccess } from '@/lib/nativeHaptics'
+import { hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
+import NativeImageLightbox from '@/components/NativeImageLightbox'
 import { formatAuthorInline, formatProfileRoleLabel, getProfileRoleBadgeClass } from '@/lib/profileAuthor'
 import {
   HAJJ_CURRENCIES,
@@ -246,6 +247,7 @@ export default function DetailsPelerin() {
   const [updating, setUpdating] = useState(false)
   const [showScanModal, setShowScanModal] = useState(false)
   const [showPdfExportModal, setShowPdfExportModal] = useState(false)
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string; fileName: string } | null>(null)
   const [pdfIncludeFinances, setPdfIncludeFinances] = useState(false)
   const [photoError, setPhotoError] = useState(false)
   const [role, setRole] = useState<string>('staff')
@@ -2474,13 +2476,27 @@ export default function DetailsPelerin() {
             <div className="p-5 md:p-6 overflow-y-auto flex-1 flex flex-col items-center justify-center bg-slate-50 min-h-[300px] md:min-h-[350px]">
               {scanUrl ? (
                 <div className="w-full h-full flex flex-col items-center gap-4">
-                  <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-inner max-h-[50vh] w-full flex items-center justify-center bg-white p-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      hapticTap()
+                      setLightboxImage({
+                        src: scanUrl,
+                        title: `Passeport — ${p.prenom} ${p.nom_complet}`,
+                        fileName: `${`${p.prenom || ''} ${p.nom_complet || ''}`.replace(/_/g, ' ').replace(/\s+/g, ' ').trim() || 'Pelerin'} - Passeport.jpg`,
+                      })
+                    }}
+                    className="relative group border border-slate-200 rounded-2xl overflow-hidden shadow-inner max-h-[50vh] w-full flex items-center justify-center bg-white p-2 cursor-zoom-in"
+                  >
                     <img 
                       src={scanUrl} 
                       alt={`Scan Passeport - ${p.nom_complet}`} 
                       className="max-h-[45vh] w-auto max-w-full rounded-lg object-contain"
                     />
-                  </div>
+                    <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/80 text-white text-[10px] font-black backdrop-blur-xs">
+                      Plein écran / Zoom
+                    </span>
+                  </button>
                   <div className="flex gap-2 flex-wrap justify-center">
                     <a
                       href={scanUrl ?? undefined}
@@ -2557,6 +2573,13 @@ export default function DetailsPelerin() {
           </div>
         </div>
       )}
+      <NativeImageLightbox
+        open={Boolean(lightboxImage)}
+        src={lightboxImage?.src ?? null}
+        title={lightboxImage?.title}
+        fileName={lightboxImage?.fileName}
+        onClose={() => setLightboxImage(null)}
+      />
     </div>
   )
 }

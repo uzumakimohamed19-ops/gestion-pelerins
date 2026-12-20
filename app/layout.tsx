@@ -5,6 +5,7 @@ import TopBarContainer from '@/components/TopBarContainer'
 import ThemeColorSync from '@/components/ThemeColorSync'
 import NativeBackButton from '@/components/NativeBackButton'
 import NativeFeedbackProvider from '@/components/NativeFeedbackProvider'
+import NativeMobileExperience from '@/components/NativeMobileExperience'
 import ClientPowerSyncWrapper from '@/components/ClientPowerSyncWrapper'
 import AppCacheGuard from '@/components/AppCacheGuard'
 import AuthGuard from '@/components/AuthGuard'
@@ -145,6 +146,7 @@ export default function RootLayout({
                   <UIProvider>
                     <NativeBackButton />
                     <NativeFeedbackProvider />
+                    <NativeMobileExperience />
                     <ThemeColorSync />
 
                     {/* Bandeau d'arrière-plan sans décalage de contenu */}

@@ -1881,7 +1881,10 @@ export default function ListePelerins() {
                   return (
                     <div
                       key={p.id}
-                      onTouchStart={(e) => startCardLongPress(p.id, e)}
+                      onTouchStart={(e) => {
+                        if (!selectMode) router.prefetch(`/hajj/pelerin?id=${p.id}`)
+                        startCardLongPress(p.id, e)
+                      }}
                       onTouchMove={moveCardLongPress}
                       onTouchEnd={cancelCardLongPress}
                       onTouchCancel={cancelCardLongPress}

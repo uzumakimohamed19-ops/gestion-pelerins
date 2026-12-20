@@ -374,7 +374,8 @@ export default function NavbarAgence() {
         
         {/* BARRE DE NAVIGATION FIXE EN BAS */}
         <div 
-          className={`fixed bottom-0 left-0 right-0 backdrop-blur-md border-t rounded-t-[2.2rem] z-[90] flex items-center justify-between px-4 pt-1 transition-colors duration-150 ${
+          data-mobile-bottom-nav="true"
+          className={`fixed bottom-0 left-0 right-0 backdrop-blur-md border-t rounded-t-[2.2rem] z-[90] flex items-center justify-between px-4 pt-1 transition-all duration-200 ${
             isDark 
               ? 'bg-[#1C1C1E]/95 border-[#2C2C2E] shadow-[0_-10px_30px_rgba(0,0,0,0.5)]' 
               : 'bg-white/85 border-slate-100 shadow-[0_-10px_30px_rgba(0,0,0,0.04)]'
@@ -390,6 +391,7 @@ export default function NavbarAgence() {
               <Link
                 key={item.name}
                 href={item.href}
+                onTouchStart={() => router.prefetch(item.href)}
                 onClick={() => hapticNav()}
                 className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${
                   isDark ? 'text-[#8E8E93]' : 'text-slate-400'
@@ -424,6 +426,7 @@ export default function NavbarAgence() {
               <Link
                 key={item.name}
                 href={item.href}
+                onTouchStart={() => router.prefetch(item.href)}
                 onClick={() => hapticNav()}
                 className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${
                   isDark ? 'text-[#8E8E93]' : 'text-slate-400'

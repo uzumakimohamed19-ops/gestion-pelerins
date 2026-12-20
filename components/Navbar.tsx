@@ -381,7 +381,8 @@ export default function Navbar() {
         
         {/* BARRE FIXE BAS */}
         <div 
-          className="fixed bottom-0 left-0 right-0 bg-white/85 backdrop-blur-md border-t border-slate-100 rounded-t-[2.2rem] shadow-[0_-10px_30px_rgba(0,0,0,0.04)] z-[90] flex items-center justify-between px-4 pt-1"
+          data-mobile-bottom-nav="true"
+          className="fixed bottom-0 left-0 right-0 bg-white/85 backdrop-blur-md border-t border-slate-100 rounded-t-[2.2rem] shadow-[0_-10px_30px_rgba(0,0,0,0.04)] z-[90] flex items-center justify-between px-4 pt-1 transition-all duration-200"
           style={{
             minHeight: 'calc(4.75rem + env(safe-area-inset-bottom))',
             paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
@@ -395,6 +396,7 @@ export default function Navbar() {
                 <Link
                   key={item.name}
                   href={item.href}
+                  onTouchStart={() => router.prefetch(item.href)}
                   onClick={() => hapticNav()}
                   className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${isActive ? 'text-blue-600' : 'text-slate-400'}`}
                 >
@@ -427,6 +429,7 @@ export default function Navbar() {
               <Link
                 key={item.name}
                 href={item.href}
+                onTouchStart={() => router.prefetch(item.href)}
                 onClick={() => hapticNav()}
                 className="flex flex-col items-center justify-center gap-1 w-14 h-14 text-slate-400 active:scale-90 transition-transform duration-150"
               >

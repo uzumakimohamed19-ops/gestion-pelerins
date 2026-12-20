@@ -67,6 +67,31 @@ textarea {
   contain-intrinsic-size: auto 150px;
 }
 
+/* Masquage fluide de la barre de navigation mobile dès que le clavier virtuel s'ouvre */
+html[data-keyboard-open="1"] [data-mobile-bottom-nav="true"] {
+  transform: translateY(135%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Transition d'entrée ultra-rapide style app native */
+@keyframes nativeFadeSlideIn {
+  from {
+    opacity: 0.92;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 1023px) {
+  main {
+    animation: nativeFadeSlideIn 140ms ease-out;
+  }
+}
+
 /* Masquer proprement les scrollbars sur les rubans horizontaux natifs mobile */
 .no-scrollbar {
   -ms-overflow-style: none;

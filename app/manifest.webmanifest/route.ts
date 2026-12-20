@@ -68,6 +68,36 @@ export async function GET(request: NextRequest) {
     background_color: '#f9fafb',
     theme_color: '#f9fafb',
     icons,
+    shortcuts: [
+      {
+        name: 'Ajouter un pèlerin',
+        short_name: 'Scanner',
+        description: 'Scanner un passeport et enregistrer un nouveau pèlerin',
+        url: '/hajj/ajouter-pelerin',
+        icons: [{ src: '/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
+      },
+      {
+        name: 'Dossiers Pèlerins',
+        short_name: 'Pèlerins',
+        description: 'Accéder directement à la liste des pèlerins',
+        url: '/hajj/liste-pelerins',
+        icons: [{ src: '/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
+      },
+      {
+        name: 'Comptabilité Hajj',
+        short_name: 'Compta',
+        description: 'Suivre les encaissements et dépenses Hajj',
+        url: '/hajj/comptabilite',
+        icons: [{ src: '/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
+      },
+      {
+        name: 'Nouvelle vente Agence',
+        short_name: 'Vendre',
+        description: 'Enregistrer une nouvelle opération commerciale',
+        url: '/agence/nouvelle-operation',
+        icons: [{ src: '/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
+      },
+    ],
   }
 
   return new NextResponse(JSON.stringify(manifest, null, 2), {
