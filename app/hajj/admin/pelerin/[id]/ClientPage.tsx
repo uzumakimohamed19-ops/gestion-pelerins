@@ -7,6 +7,7 @@ import { User, FileText, ArrowLeft, Printer, Calendar, ShieldCheck, Building2, G
 import Link from 'next/link'
 import { YearSelector } from '@/components/YearSelector'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
+import { nativeToast } from '@/lib/nativeFeedback'
 
 export default function DetailsAdminPelerin() {
   const id = useSearchParams().get('id')
@@ -146,10 +147,10 @@ export default function DetailsAdminPelerin() {
       .eq('id', id)
 
     if (!error) {
-      alert("Informations de suivi enregistrées avec succès !")
+      nativeToast("Informations de suivi enregistrées avec succès !", "success")
     } else {
       console.error("Erreur mise à jour :", error.message)
-      alert("Une erreur est survenue lors de l'enregistrement.")
+      nativeToast("Une erreur est survenue lors de l'enregistrement.", "error")
     }
     setUpdating(false)
   }

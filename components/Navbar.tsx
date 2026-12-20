@@ -29,6 +29,8 @@ import {
 } from 'lucide-react'
 import { useWorkProfile } from '@/lib/ProfileContext'
 import { useQuery } from '@powersync/react'
+import { hapticNav, hapticImpact } from '@/lib/nativeHaptics'
+import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 
 // Rayon (en px) de la courbe concave "inverted border radius"
 const CONCAVE_R = 20
@@ -59,6 +61,7 @@ export default function Navbar() {
   const [userName, setUserName] = useState<string>('')
   const [role, setRole] = useState<string>('staff')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  useRegisterBackOverlay(isMenuOpen, () => setIsMenuOpen(false))
 
   // États pour la gestion du scroll du bouton mobile
   const [isButtonVisible, setIsButtonVisible] = useState(true)
@@ -205,7 +208,7 @@ export default function Navbar() {
       <style jsx global>{`
         @media (max-width: 1023px) {
           body {
-            padding-bottom: 6rem !important;
+            padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important;
           }
         }
       `}</style>
@@ -378,7 +381,11 @@ export default function Navbar() {
         
         {/* BARRE FIXE BAS */}
         <div 
-          className="fixed bottom-0 left-0 right-0 h-20 bg-white/80 backdrop-blur-md border-t border-slate-100 rounded-t-[2.2rem] shadow-[0_-10px_30px_rgba(0,0,0,0.04)] z-[90] flex items-center justify-between px-4 pb-2"
+          className="fixed bottom-0 left-0 right-0 bg-white/85 backdrop-blur-md border-t border-slate-100 rounded-t-[2.2rem] shadow-[0_-10px_30px_rgba(0,0,0,0.04)] z-[90] flex items-center justify-between px-4 pt-1"
+          style={{
+            minHeight: 'calc(4.75rem + env(safe-area-inset-bottom))',
+            paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
+          }}
         >
           {/* Gauche (Fixes) */}
           <div className="flex flex-1 justify-around items-center">
@@ -388,6 +395,7 @@ export default function Navbar() {
                 <Link
                   key={item.name}
                   href={item.href}
+                  onClick={() => hapticNav()}
                   className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${isActive ? 'text-blue-600' : 'text-slate-400'}`}
                 >
                   <item.icon size={22} className={isActive ? 'text-blue-600' : 'text-slate-400'} />
@@ -400,7 +408,10 @@ export default function Navbar() {
           {/* Bouton central surélevé */}
           <div className="relative w-16 h-16 flex items-center justify-center shrink-0 -translate-y-4">
             <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              onClick={() => {
+                hapticImpact('light')
+                setIsMenuOpen(!isMenuOpen)
+              }}
               className={`w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg transition-all duration-300 active:scale-95 border-4 border-white cursor-pointer
                 ${isMenuOpen 
                   ? 'bg-rose-500 rotate-45 shadow-rose-300' 
@@ -416,6 +427,7 @@ export default function Navbar() {
               <Link
                 key={item.name}
                 href={item.href}
+                onClick={() => hapticNav()}
                 className="flex flex-col items-center justify-center gap-1 w-14 h-14 text-slate-400 active:scale-90 transition-transform duration-150"
               >
                 <item.icon size={22} className="text-slate-400" />
@@ -429,13 +441,19 @@ export default function Navbar() {
         <div 
           className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[85] transition-opacity duration-300 
             ${isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
-          onClick={() => setIsMenuOpen(false)}
+          onClick={() => {
+            hapticNav()
+            setIsMenuOpen(false)
+          }}
         />
 
         {/* TIROIR MOBILE */}
         <div 
-          className={`fixed bottom-0 left-0 right-0 z-[88] bg-white rounded-t-[2.5rem] border-t border-slate-100 shadow-2xl p-6 pb-28 max-h-[75vh] overflow-y-auto transition-transform duration-500 cubic-bezier(0.32, 0.94, 0.6, 1)
+          className={`fixed bottom-0 left-0 right-0 z-[88] bg-white rounded-t-[2.5rem] border-t border-slate-100 shadow-2xl p-6 max-h-[78vh] overflow-y-auto transition-transform duration-500 cubic-bezier(0.32, 0.94, 0.6, 1)
             ${isMenuOpen ? 'translate-y-0' : 'translate-y-full'}`}
+          style={{
+            paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom))',
+          }}
         >
           <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
 
@@ -453,7 +471,10 @@ export default function Navbar() {
             {role === 'admin' && (
               <Link
                 href="/hajj/admin"
-                onClick={() => setIsMenuOpen(false)}
+                onClick={() => {
+                  hapticNav()
+                  setIsMenuOpen(false)
+                }}
                 className="flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-amber-50 border border-amber-100 text-amber-700 active:scale-[0.98] transition-transform"
               >
                 <ShieldCheck size={20} />
@@ -467,7 +488,10 @@ export default function Navbar() {
                 <Link
                   key={item.name}
                   href={item.href}
-                  onClick={() => setIsMenuOpen(false)}
+                  onClick={() => {
+                    hapticNav()
+                    setIsMenuOpen(false)
+                  }}
                   className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl border transition-all active:scale-[0.98]
                     ${isActive
                       ? 'bg-blue-600 border-blue-600 text-white font-bold shadow-lg'
@@ -486,7 +510,10 @@ export default function Navbar() {
             {role === 'admin' && (
               <Link
                 href="/hajj/admin/notifications"
-                onClick={() => setIsMenuOpen(false)}
+                onClick={() => {
+                  hapticNav()
+                  setIsMenuOpen(false)
+                }}
                 className="flex items-center justify-between gap-2 px-4 py-3.5 rounded-2xl bg-slate-900 text-white border border-slate-800 col-span-2 active:scale-[0.98] transition-transform"
               >
                 <span className="flex items-center gap-2.5">
@@ -501,7 +528,10 @@ export default function Navbar() {
 
             {/* Bouton de verrouillage */}
             <button
-              onClick={handleLock}
+              onClick={() => {
+                hapticNav()
+                handleLock()
+              }}
               className="flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-blue-50 text-blue-700 border border-blue-100 col-span-2 active:scale-[0.98] transition-transform cursor-pointer"
             >
               <LockKeyhole size={19} />
@@ -511,6 +541,7 @@ export default function Navbar() {
             {/* Bouton de déconnexion */}
             <button
               onClick={() => {
+                hapticImpact('medium')
                 setIsMenuOpen(false)
                 handleLogout()
               }}

@@ -5,6 +5,10 @@ import { requireSupabaseRows, supabase } from '@/lib/supabase'
 import { useYear } from '@/lib/YearContext'
 import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
+import { useRouter } from 'next/navigation'
+import { nativeConfirm } from '@/lib/nativeFeedback'
+import { hapticSuccess, hapticError } from '@/lib/nativeHaptics'
+import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
 import { formatAuthorInline, formatProfileRoleLabel, getProfileRoleBadgeClass } from '@/lib/profileAuthor'
@@ -916,6 +920,7 @@ function TargetPicker({
 /* ─────────────────────────── Page principale ─────────────────────────── */
 
 export default function ComptabiliteHajj() {
+  const router = useRouter()
   const { selectedYear } = useYear()
   const { setHideNavbar } = useUI()
   const { profile: workProfile } = useWorkProfile()
@@ -987,6 +992,8 @@ export default function ComptabiliteHajj() {
   const heroDragXRef = useRef(0)
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
+    if (type === 'error') hapticError()
+    else hapticSuccess()
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     setToast({ text, type })
     toastTimerRef.current = setTimeout(() => {
@@ -1515,7 +1522,13 @@ export default function ComptabiliteHajj() {
       setDeleteConfirmId(id)
       return
     }
-    if (!confirm('Supprimer cette écriture de dépense ?')) return
+    const ok = await nativeConfirm({
+      title: 'Supprimer la dépense',
+      message: 'Supprimer cette écriture de dépense ?',
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!ok) return
     await executeDeleteDepense(id)
   }
 
@@ -1964,6 +1977,13 @@ export default function ComptabiliteHajj() {
       {/* =================================================================== */}
       {/* 📱 VERSION MOBILE NATIVE 100% ÉPURÉE (`md:hidden`)                  */}
       {/* =================================================================== */}
+      <MobilePullToRefresh
+        onRefresh={async () => {
+          router.refresh()
+          await new Promise((r) => setTimeout(r, 350))
+        }}
+        label="Actualisation comptabilité..."
+      />
       <div className="md:hidden pb-28 min-h-screen bg-slate-50">
         {/* 1. EN-TÊTE BLANC FIXE ULTRA-PROPRE (1 seul bouton d'ajout, zéro encombrement) */}
         <div className="bg-white border-b border-slate-100 px-5 pt-4 pb-3 sticky top-0 z-40 shadow-[0_1px_8px_rgba(15,23,42,0.03)]">

@@ -24,6 +24,8 @@ import {
 } from 'lucide-react'
 import { useWorkProfile } from '@/lib/ProfileContext'
 import { useQuery } from '@powersync/react'
+import { hapticNav, hapticImpact } from '@/lib/nativeHaptics'
+import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 
 // Rayon (en px) de la courbe concave "inverted border radius"
 const CONCAVE_R = 20
@@ -42,6 +44,7 @@ export default function NavbarAgence() {
   const [userName, setUserName] = useState<string>('')
   const [role, setRole] = useState<string>('staff')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  useRegisterBackOverlay(isMenuOpen, () => setIsMenuOpen(false))
 
   // 🌓 GESTION DU THÈME SOMBRE SANS CONFLIT DE RENDU REACT
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -197,7 +200,7 @@ export default function NavbarAgence() {
       <style jsx global>{`
         @media (max-width: 767px) {
           body {
-            padding-bottom: 6rem !important;
+            padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important;
           }
         }
       `}</style>
@@ -371,11 +374,15 @@ export default function NavbarAgence() {
         
         {/* BARRE DE NAVIGATION FIXE EN BAS */}
         <div 
-          className={`fixed bottom-0 left-0 right-0 h-20 backdrop-blur-md border-t rounded-t-[2.2rem] z-[90] flex items-center justify-between px-4 pb-2 transition-colors duration-150 ${
+          className={`fixed bottom-0 left-0 right-0 backdrop-blur-md border-t rounded-t-[2.2rem] z-[90] flex items-center justify-between px-4 pt-1 transition-colors duration-150 ${
             isDark 
               ? 'bg-[#1C1C1E]/95 border-[#2C2C2E] shadow-[0_-10px_30px_rgba(0,0,0,0.5)]' 
-              : 'bg-white/80 border-slate-100 shadow-[0_-10px_30px_rgba(0,0,0,0.04)]'
+              : 'bg-white/85 border-slate-100 shadow-[0_-10px_30px_rgba(0,0,0,0.04)]'
           }`}
+          style={{
+            minHeight: 'calc(4.75rem + env(safe-area-inset-bottom))',
+            paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
+          }}
         >
           {/* Éléments de gauche */}
           <div className="flex flex-1 justify-around items-center">
@@ -383,6 +390,7 @@ export default function NavbarAgence() {
               <Link
                 key={item.name}
                 href={item.href}
+                onClick={() => hapticNav()}
                 className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${
                   isDark ? 'text-[#8E8E93]' : 'text-slate-400'
                 }`}
@@ -396,7 +404,10 @@ export default function NavbarAgence() {
           {/* Bouton central émeraude */}
           <div className="relative w-16 h-16 flex items-center justify-center shrink-0 -translate-y-4">
             <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              onClick={() => {
+                hapticImpact('light')
+                setIsMenuOpen(!isMenuOpen)
+              }}
               className={`w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg transition-all duration-300 active:scale-95 border-4 cursor-pointer
                 ${isDark ? 'border-[#1C1C1E]' : 'border-white'}
                 ${isMenuOpen 
@@ -413,6 +424,7 @@ export default function NavbarAgence() {
               <Link
                 key={item.name}
                 href={item.href}
+                onClick={() => hapticNav()}
                 className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${
                   isDark ? 'text-[#8E8E93]' : 'text-slate-400'
                 }`}
@@ -428,14 +440,20 @@ export default function NavbarAgence() {
         <div 
           className={`fixed inset-0 bg-black/60 backdrop-blur-xs z-[85] transition-opacity duration-300 
             ${isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
-          onClick={() => setIsMenuOpen(false)}
+          onClick={() => {
+            hapticNav()
+            setIsMenuOpen(false)
+          }}
         />
 
         {/* TIROIR DE NAVIGATION MOBILE */}
         <div 
-          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.5rem] border-t shadow-2xl p-6 pb-28 max-h-[75vh] overflow-y-auto transition-transform duration-500 cubic-bezier(0.32, 0.94, 0.6, 1)
+          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.5rem] border-t shadow-2xl p-6 max-h-[78vh] overflow-y-auto transition-transform duration-500 cubic-bezier(0.32, 0.94, 0.6, 1)
             ${isDark ? 'bg-[#1C1C1E] border-[#2C2C2E]' : 'bg-white border-slate-100'}
             ${isMenuOpen ? 'translate-y-0' : 'translate-y-full'}`}
+          style={{
+            paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom))',
+          }}
         >
           <div className={`w-12 h-1 rounded-full mx-auto mb-5 ${isDark ? 'bg-[#38383A]' : 'bg-slate-200'}`} />
 
@@ -456,7 +474,10 @@ export default function NavbarAgence() {
             {role === 'admin' && (
               <Link
                 href="/agence/admin"
-                onClick={() => setIsMenuOpen(false)}
+                onClick={() => {
+                  hapticNav()
+                  setIsMenuOpen(false)
+                }}
                 className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl border active:scale-[0.98] transition-transform ${
                   isDark ? 'bg-[#FF9F0A]/15 border-[#FF9F0A]/30 text-[#FF9F0A]' : 'bg-amber-50 border-amber-100 text-amber-700'
                 }`}
@@ -472,7 +493,10 @@ export default function NavbarAgence() {
                 <Link
                   key={item.name}
                   href={item.href}
-                  onClick={() => setIsMenuOpen(false)}
+                  onClick={() => {
+                    hapticNav()
+                    setIsMenuOpen(false)
+                  }}
                   className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl border transition-all active:scale-[0.98]
                     ${isActive
                       ? (isDark ? 'bg-[#34C759] border-[#34C759] text-black font-bold' : 'bg-emerald-600 border-emerald-600 text-white font-bold shadow-lg shadow-emerald-100')
@@ -489,7 +513,10 @@ export default function NavbarAgence() {
 
             {/* Bouton de verrouillage */}
             <button
-              onClick={handleLock}
+              onClick={() => {
+                hapticNav()
+                handleLock()
+              }}
               className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl border col-span-2 active:scale-[0.98] transition-transform cursor-pointer ${
                 isDark ? 'bg-[#0A84FF]/15 text-[#0A84FF] border-[#0A84FF]/30' : 'bg-blue-50 text-blue-700 border-blue-100'
               }`}
@@ -501,6 +528,7 @@ export default function NavbarAgence() {
             {/* Bouton de déconnexion */}
             <button
               onClick={() => {
+                hapticImpact('medium')
                 setIsMenuOpen(false)
                 handleLogout()
               }}

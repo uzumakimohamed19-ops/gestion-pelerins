@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { supabase, getUser } from '@/lib/supabase'
 import { cacheFirstFetch } from '@/lib/cacheFirst'
+import { nativeConfirm, nativeToast } from '@/lib/nativeFeedback'
 import { 
   FileText, Upload, Trash2, FolderPlus, Loader2, 
   CheckCircle, ExternalLink, Building2, X, Search, 
@@ -124,9 +125,10 @@ export default function PageDocuments() {
   async function createSection() {
     if (!newSectionName) return
     const { error } = await supabase.from('types_documents').insert([{ nom_section: newSectionName }])
-    if (error) alert("Erreur lors de la création")
+    if (error) nativeToast("Erreur lors de la création", "error")
     else {
       setNewSectionName('')
+      nativeToast("Section créée avec succès", "success")
       fetchData()
     }
   }
@@ -151,9 +153,10 @@ export default function PageDocuments() {
         file_name: file.name
       }])
       if (dbError) throw dbError
+      nativeToast("Document envoyé avec succès", "success")
       fetchData()
     } catch (error: any) {
-      alert("Erreur : " + error.message)
+      nativeToast("Erreur : " + error.message, "error")
     } finally {
       setUploadingId(null)
     }
@@ -179,9 +182,10 @@ export default function PageDocuments() {
         categorie: customCategory
       }])
       if (dbError) throw dbError
+      nativeToast("Document ajouté au coffre-fort", "success")
       fetchData()
     } catch (error: any) {
-      alert("Erreur coffre-fort : " + error.message)
+      nativeToast("Erreur coffre-fort : " + error.message, "error")
     } finally {
       setUploadingInternal(false)
     }
@@ -189,13 +193,20 @@ export default function PageDocuments() {
 
   // NOUVEAU : Suppression d'un document interne de son coffre-fort
   async function deleteInternalDoc(docId: string, filePath: string) {
-    if (!confirm("Voulez-vous vraiment supprimer ce document de vos archives ?")) return
+    const ok = await nativeConfirm({
+      title: 'Supprimer le document',
+      message: "Voulez-vous vraiment supprimer ce document de vos archives ?",
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!ok) return
     try {
       await supabase.storage.from('documents_agences').remove([filePath])
       await supabase.from('documents_internes_agence').delete().eq('id', docId)
+      nativeToast("Document supprimé", "success")
       fetchData()
     } catch (error: any) {
-      alert("Erreur suppression : " + error.message)
+      nativeToast("Erreur suppression : " + error.message, "error")
     }
   }
 

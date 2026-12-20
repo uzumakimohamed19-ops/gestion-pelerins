@@ -13,6 +13,7 @@ import {
   Hash,
   Hotel,
   Phone,
+  Share2,
   ShieldCheck,
   Wallet,
   X,
@@ -23,6 +24,8 @@ import {
   savePdfOptions,
   type PelerinPdfOptions,
 } from '@/lib/pelerinListPdf'
+import { hapticImpact, hapticTap } from '@/lib/nativeHaptics'
+import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 
 export interface PelerinPdfModalProps {
   isOpen: boolean
@@ -52,6 +55,8 @@ export function PelerinPdfModal({
     setMounted(true)
   }, [])
 
+  useRegisterBackOverlay(isOpen, onClose)
+
   useEffect(() => {
     if (isOpen) {
       setOpts(loadSavedPdfOptions(canViewAmounts))
@@ -70,6 +75,7 @@ export function PelerinPdfModal({
   if (!isOpen || !mounted) return null
 
   const toggle = (key: keyof PelerinPdfOptions) => {
+    hapticTap()
     setOpts((prev) => {
       const next = { ...prev, [key]: !prev[key] }
       // Règle stricte : si données financières décochées, statut de paiement forcé à false
@@ -84,6 +90,7 @@ export function PelerinPdfModal({
   }
 
   const applyPreset = (preset: 'officielle' | 'photos' | 'financiere') => {
+    hapticTap()
     if (preset === 'officielle') {
       setOpts({
         includePhotos: false,
@@ -129,14 +136,15 @@ export function PelerinPdfModal({
     }
   }
 
-  const handleConfirm = () => {
+  const handleConfirm = (deliveryMode: 'print' | 'share' = 'print') => {
+    hapticImpact('light')
     const clean: PelerinPdfOptions = {
       ...opts,
       includeFinance: canViewAmounts ? opts.includeFinance : false,
       includePaymentStatus: canViewAmounts && opts.includeFinance ? opts.includePaymentStatus : false,
     }
     savePdfOptions(clean)
-    onConfirm(clean)
+    onConfirm({ ...clean, deliveryMode })
   }
 
   const optionItems: Array<{
@@ -385,21 +393,32 @@ export function PelerinPdfModal({
         </div>
 
         {/* Actions */}
-        <div className="px-4 sm:px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center gap-2.5 shrink-0">
+        <div className="px-4 sm:px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={onClose}
-            className="flex-1 h-11 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-extrabold hover:bg-slate-50 transition cursor-pointer"
+            onClick={() => {
+              hapticTap()
+              onClose()
+            }}
+            className="px-3.5 h-11 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-extrabold hover:bg-slate-50 transition cursor-pointer"
           >
             Annuler
           </button>
           <button
             type="button"
-            onClick={handleConfirm}
-            className="flex-[1.5] h-11 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+            onClick={() => handleConfirm('share')}
+            className="flex-1 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
+          >
+            <Share2 size={15} />
+            <span>Partager PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleConfirm('print')}
+            className="flex-1 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
           >
             <FileText size={15} />
-            <span>Générer la liste PDF</span>
+            <span>Imprimer PDF</span>
           </button>
         </div>
       </div>

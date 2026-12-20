@@ -24,6 +24,8 @@ import {
   type PelerinDocsExportOptions,
   type PelerinExportDocItem,
 } from '@/lib/pelerinDocsExport'
+import { hapticImpact, hapticTap } from '@/lib/nativeHaptics'
+import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 
 export interface PelerinDocsExportModalProps {
   isOpen: boolean
@@ -50,6 +52,8 @@ export function PelerinDocsExportModal({
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  useRegisterBackOverlay(isOpen && !busy, onClose)
 
   useEffect(() => {
     if (isOpen) {
@@ -96,6 +100,7 @@ export function PelerinDocsExportModal({
 
   const handleConfirm = () => {
     if (nothingSelected || busy) return
+    hapticImpact('light')
     saveDocsExportOptions(opts)
     onConfirm(opts)
   }
@@ -147,9 +152,10 @@ export function PelerinDocsExportModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  hapticTap()
                   setOpts((prev) => ({ ...prev, includePassports: !prev.includePassports }))
-                }
+                }}
                 className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-start justify-between gap-2.5 ${
                   opts.includePassports
                     ? 'border-blue-600 bg-blue-50/70'
@@ -183,9 +189,10 @@ export function PelerinDocsExportModal({
 
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  hapticTap()
                   setOpts((prev) => ({ ...prev, includePhotos: !prev.includePhotos }))
-                }
+                }}
                 className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-start justify-between gap-2.5 ${
                   opts.includePhotos
                     ? 'border-emerald-600 bg-emerald-50/70'
@@ -236,7 +243,10 @@ export function PelerinDocsExportModal({
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => setOpts((prev) => ({ ...prev, deliveryMode: 'zip' }))}
+                onClick={() => {
+                  hapticTap()
+                  setOpts((prev) => ({ ...prev, deliveryMode: 'zip' }))
+                }}
                 className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                   opts.deliveryMode === 'zip'
                     ? 'border-blue-600 bg-blue-50/70'
@@ -257,7 +267,10 @@ export function PelerinDocsExportModal({
 
               <button
                 type="button"
-                onClick={() => setOpts((prev) => ({ ...prev, deliveryMode: 'direct' }))}
+                onClick={() => {
+                  hapticTap()
+                  setOpts((prev) => ({ ...prev, deliveryMode: 'direct' }))
+                }}
                 className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                   opts.deliveryMode === 'direct'
                     ? 'border-blue-600 bg-blue-50/70'
@@ -290,7 +303,10 @@ export function PelerinDocsExportModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => setOpts((prev) => ({ ...prev, folderLayout: 'flat' }))}
+                onClick={() => {
+                  hapticTap()
+                  setOpts((prev) => ({ ...prev, folderLayout: 'flat' }))
+                }}
                 className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                   opts.folderLayout === 'flat'
                     ? 'border-blue-600 bg-blue-50/70'
@@ -313,7 +329,10 @@ export function PelerinDocsExportModal({
 
               <button
                 type="button"
-                onClick={() => setOpts((prev) => ({ ...prev, folderLayout: 'per_pelerin' }))}
+                onClick={() => {
+                  hapticTap()
+                  setOpts((prev) => ({ ...prev, folderLayout: 'per_pelerin' }))
+                }}
                 className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                   opts.folderLayout === 'per_pelerin'
                     ? 'border-blue-600 bg-blue-50/70'

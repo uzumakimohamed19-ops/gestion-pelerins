@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import {
   HAJJ_CURRENCIES,
@@ -7,6 +10,9 @@ import {
   type HajjCurrency,
 } from '@/lib/hajjCurrency'
 import { supabase } from '@/lib/supabase'
+import { shareBlobNatively } from '@/lib/nativeShare'
+import { nativeToast } from '@/lib/nativeFeedback'
+import { hapticError, hapticSuccess } from '@/lib/nativeHaptics'
 
 export interface PelerinPdfItem {
   id?: string | number
@@ -53,6 +59,8 @@ export interface PelerinPdfOptions {
   /** Affiché UNIQUEMENT si includeFinance === true */
   includePaymentStatus: boolean
   orientation: 'auto' | 'portrait' | 'landscape'
+  /** Option transitoire : 'share' génère un vrai fichier .pdf partageable (WhatsApp/Mobile) */
+  deliveryMode?: 'print' | 'share'
 }
 
 export const DEFAULT_PELERIN_PDF_OPTIONS: PelerinPdfOptions = {
@@ -189,6 +197,311 @@ export interface GeneratePelerinPdfParams {
   numberMap?: Map<string, number>
 }
 
+async function loadImageAsDataUrl(src: string | null | undefined): Promise<string | null> {
+  if (!src) return null
+  if (src.startsWith('data:image/')) return src
+  try {
+    const res = await fetch(src, { mode: 'cors', credentials: 'omit' })
+    if (!res.ok) return null
+    const blob = await res.blob()
+    if (!blob || blob.size === 0) return null
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader()
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null)
+      reader.onerror = () => resolve(null)
+      reader.readAsDataURL(blob)
+    })
+  } catch {
+    return null
+  }
+}
+
+function formatSafePdfFilename(name: string): string {
+  return (
+    name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\\/:*?"<>|]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() || 'Liste Pelerins'
+  )
+}
+
+/**
+ * Génère un vrai fichier PDF (jsPDF + autoTable) reprenant exactement le même
+ * modèle (logo + nom d'agence en grande police + campagne en cours + miniatures + règle stricte finance)
+ * et l'ouvre dans la feuille de partage native (WhatsApp, Fichiers, Mail) sur Android/iOS/mobile.
+ */
+export async function sharePelerinListPDF(params: GeneratePelerinPdfParams): Promise<void> {
+  const { items, title, campagne, branding, options, canViewAmounts = true, numberMap } = params
+
+  const showFinance = Boolean(canViewAmounts && options.includeFinance)
+  const showPaymentStatus = Boolean(showFinance && options.includePaymentStatus)
+  const campagneLabel = formatCampagneLabel(campagne)
+  const nomAgence = (branding.nom_agence || 'AGENCE DE VOYAGE').trim().toUpperCase()
+  const datePrint = new Date().toLocaleDateString('fr-FR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  })
+
+  nativeToast('Préparation du PDF à partager...', 'info', 2200)
+
+  try {
+    const normalizedItems = items.map((p) => ({
+      ...p,
+      devise: normalizeHajjCurrency(p.devise),
+      total_paye: Number(p.total_paye || 0),
+      prix_package: Number(p.prix_package || 0),
+      sur_plateforme_gouv: Boolean(p.sur_plateforme_gouv),
+      sur_plateforme_nusuk: Boolean(p.sur_plateforme_nusuk),
+    }))
+
+    const hasAnyPackagePrice = normalizedItems.some((p) => p.prix_package > 0)
+
+    let colCount = 2
+    if (options.includePhotos) colCount += 1
+    if (options.includePassport) colCount += 1
+    if (options.includeBirthDate) colCount += 1
+    if (options.includeAgency) colCount += 1
+    if (options.includeReference) colCount += 1
+    if (options.includeHotels) colCount += 1
+    if (options.includeDossierStatus) colCount += 3
+    if (showFinance) colCount += hasAnyPackagePrice ? 3 : 1
+    if (showPaymentStatus) colCount += 1
+
+    const isLandscape =
+      options.orientation === 'landscape' ||
+      (options.orientation === 'auto' && colCount >= 7)
+
+    // Charger logo + miniatures photos en parallèle si demandées
+    const logoDataUrl = await loadImageAsDataUrl(branding.logo_url)
+    const photoMap = new Map<number, string>()
+    if (options.includePhotos) {
+      const limit = 4
+      let idx = 0
+      const workers = Array.from({ length: Math.min(limit, normalizedItems.length) }, async () => {
+        while (idx < normalizedItems.length) {
+          const i = idx++
+          const url = getPassportPublicUrl(normalizedItems[i].photo_url)
+          const dataUrl = await loadImageAsDataUrl(url)
+          if (dataUrl) photoMap.set(i, dataUrl)
+        }
+      })
+      await Promise.all(workers)
+    }
+
+    const doc = new jsPDF({
+      orientation: isLandscape ? 'landscape' : 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    })
+
+    const pageWidth = doc.internal.pageSize.getWidth()
+    const marginX = 10
+
+    // Bandeau bleu officiel d'en-tête
+    doc.setFillColor(30, 58, 138)
+    doc.roundedRect(marginX, 9, pageWidth - marginX * 2, 28, 3, 3, 'F')
+
+    let textStartX = marginX + 5
+    if (logoDataUrl) {
+      try {
+        doc.setFillColor(255, 255, 255)
+        doc.roundedRect(marginX + 4, 12, 22, 22, 2.5, 2.5, 'F')
+        const imgFmt = logoDataUrl.includes('image/png') ? 'PNG' : 'JPEG'
+        doc.addImage(logoDataUrl, imgFmt, marginX + 5.5, 13.5, 19, 19)
+        textStartX = marginX + 30
+      } catch {
+        // Ignore si format logo exotique
+      }
+    }
+
+    // Nom d'agence en très grande police
+    doc.setTextColor(255, 255, 255)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(19)
+    doc.text(nomAgence, textStartX, 19.5, { maxWidth: pageWidth - textStartX - 48 })
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(9.5)
+    doc.setTextColor(219, 234, 254)
+    doc.text(`${campagneLabel.toUpperCase()}  •  ${title}`, textStartX, 26.5, {
+      maxWidth: pageWidth - textStartX - 48,
+    })
+
+    const contactLine = [branding.telephone_agence, branding.adresse_agence]
+      .filter(Boolean)
+      .join(' • ')
+    if (contactLine) {
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      doc.text(contactLine, textStartX, 32.5, { maxWidth: pageWidth - textStartX - 48 })
+    }
+
+    // Date & compteur à droite
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(8.5)
+    doc.setTextColor(191, 219, 254)
+    doc.text(`Édité le ${datePrint}`, pageWidth - marginX - 4, 18, { align: 'right' })
+    doc.setFontSize(10.5)
+    doc.setTextColor(255, 255, 255)
+    doc.text(`${normalizedItems.length} pèlerin(s)`, pageWidth - marginX - 4, 26, {
+      align: 'right',
+    })
+
+    // En-têtes dynamiques
+    const headRow: string[] = ['#']
+    if (options.includePhotos) headRow.push('Photo')
+    headRow.push('Pèlerin')
+    if (options.includePassport) headRow.push('Passeport')
+    if (options.includeBirthDate) headRow.push('Naissance / Sexe')
+    if (options.includeAgency) headRow.push('Agence / Associé')
+    if (options.includeReference) headRow.push('Référence')
+    if (options.includeHotels) headRow.push('Hôtels')
+    if (options.includeDossierStatus) {
+      headRow.push('Dossier', 'Gouv', 'Nusuk')
+    }
+    if (showFinance) {
+      if (hasAnyPackagePrice) headRow.push('Forfait', 'Payé', 'Reste')
+      else headRow.push('Montant Payé')
+    }
+    if (showPaymentStatus) headRow.push('Statut')
+
+    const photoColIdx = options.includePhotos ? 1 : -1
+
+    const bodyRows = normalizedItems.map((p, i) => {
+      const displayNum =
+        p.id != null && numberMap?.has(String(p.id)) ? numberMap.get(String(p.id)) : i + 1
+      const fullName = `${p.prenom || ''} ${p.nom_complet || ''}`.trim().toUpperCase() || '—'
+      const pelerinText =
+        options.includePhone && p.telephone_pelerin
+          ? `${fullName}\n${p.telephone_pelerin}`
+          : fullName
+
+      const row: string[] = [String(displayNum)]
+      if (options.includePhotos) row.push('')
+      row.push(pelerinText)
+
+      if (options.includePassport) {
+        const exp = p.date_expiration ? `\nExp. ${formatDateShort(p.date_expiration)}` : ''
+        row.push(`${p.num_passeport || '—'}${exp}`)
+      }
+      if (options.includeBirthDate) {
+        const sx = p.sexe ? ` (${String(p.sexe).toUpperCase()})` : ''
+        row.push(`${formatDateShort(p.date_naissance)}${sx}`)
+      }
+      if (options.includeAgency) {
+        row.push(p.agences?.nom_agence || p.agence_ou_personne_associee || '—')
+      }
+      if (options.includeReference) {
+        row.push(p.reference || '—')
+      }
+      if (options.includeHotels) {
+        const hm = p.hotel_mecque ? `Mecque: ${p.hotel_mecque}` : ''
+        const hd = p.hotel_medine ? `Médine: ${p.hotel_medine}` : ''
+        row.push([hm, hd].filter(Boolean).join(' • ') || '—')
+      }
+      if (options.includeDossierStatus) {
+        row.push(
+          p.document_url ? 'OK' : '—',
+          p.sur_plateforme_gouv ? 'OK' : '—',
+          p.sur_plateforme_nusuk ? 'OK' : '—'
+        )
+      }
+      if (showFinance) {
+        const reste = Math.max(0, p.prix_package - p.total_paye)
+        if (hasAnyPackagePrice) {
+          row.push(
+            p.prix_package > 0 ? formatHajjMoney(p.prix_package, p.devise) : '—',
+            p.total_paye > 0 ? formatHajjMoney(p.total_paye, p.devise) : '—',
+            p.prix_package > 0 ? formatHajjMoney(reste, p.devise) : '—'
+          )
+        } else {
+          row.push(p.total_paye > 0 ? formatHajjMoney(p.total_paye, p.devise) : '—')
+        }
+      }
+      if (showPaymentStatus) {
+        row.push(getPaymentStatus(p).label)
+      }
+      return row
+    })
+
+    autoTable(doc, {
+      startY: 41,
+      margin: { left: marginX, right: marginX, bottom: 14 },
+      head: [headRow],
+      body: bodyRows,
+      styles: {
+        fontSize: options.includePhotos ? 8 : 8.5,
+        cellPadding: options.includePhotos ? 2 : 2.2,
+        valign: 'middle',
+        textColor: [15, 23, 42],
+        lineColor: [226, 232, 240],
+        lineWidth: 0.15,
+        minCellHeight: options.includePhotos ? 15 : 8,
+      },
+      headStyles: {
+        fillColor: [241, 245, 249],
+        textColor: [51, 65, 85],
+        fontStyle: 'bold',
+        fontSize: 7.5,
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: {
+        0: { cellWidth: 9, halign: 'center' },
+        ...(photoColIdx >= 0 ? { [photoColIdx]: { cellWidth: 13, halign: 'center' } } : {}),
+      },
+      didDrawCell: (data) => {
+        if (
+          options.includePhotos &&
+          data.section === 'body' &&
+          data.column.index === photoColIdx
+        ) {
+          const img = photoMap.get(data.row.index)
+          if (img) {
+            try {
+              const fmt = img.includes('image/png') ? 'PNG' : 'JPEG'
+              const imgW = 9.5
+              const imgH = 12.6
+              const x = data.cell.x + (data.cell.width - imgW) / 2
+              const y = data.cell.y + (data.cell.height - imgH) / 2
+              doc.addImage(img, fmt, x, y, imgW, imgH)
+            } catch {
+              // ignore image draw error
+            }
+          }
+        }
+      },
+    })
+
+    const pdfBlob = doc.output('blob')
+    const fileName = `${formatSafePdfFilename(`${title} ${nomAgence} ${campagneLabel}`)}.pdf`
+
+    const shareRes = await shareBlobNatively({
+      blob: pdfBlob,
+      fileName,
+      title: `${nomAgence} — ${title}`,
+      text: `${title} (${campagneLabel}) — ${normalizedItems.length} pèlerin(s)`,
+      mimeType: 'application/pdf',
+    })
+
+    if (shareRes === 'shared') {
+      hapticSuccess()
+      nativeToast('PDF prêt au partage', 'success')
+    } else if (shareRes === 'downloaded') {
+      hapticSuccess()
+      nativeToast('PDF téléchargé avec succès', 'success')
+    }
+  } catch (err) {
+    console.error('Erreur génération partage PDF :', err)
+    hapticError()
+    nativeToast('Impossible de générer le fichier PDF', 'error')
+  }
+}
+
 export function generateAndPrintPelerinListPDF({
   items,
   title,
@@ -198,6 +511,19 @@ export function generateAndPrintPelerinListPDF({
   canViewAmounts = true,
   numberMap,
 }: GeneratePelerinPdfParams) {
+  // Sur app native (Capacitor Android/iOS) ou demande explicite de partage : générer un vrai fichier PDF partageable (WhatsApp/Fichiers)
+  if (options.deliveryMode === 'share' || Capacitor.isNativePlatform()) {
+    void sharePelerinListPDF({
+      items,
+      title,
+      campagne,
+      branding,
+      options,
+      canViewAmounts,
+      numberMap,
+    })
+    return
+  }
   // Règle stricte : si données financières désactivées, AUCUN montant ni statut de paiement !
   const showFinance = Boolean(canViewAmounts && options.includeFinance)
   const showPaymentStatus = Boolean(showFinance && options.includePaymentStatus)
@@ -608,5 +934,16 @@ export function generateAndPrintPelerinListPDF({
     printWindow.document.open()
     printWindow.document.write(html)
     printWindow.document.close()
+  } else {
+    // Repli mobile si popup bloquée : génère directement le PDF partageable
+    void sharePelerinListPDF({
+      items,
+      title,
+      campagne,
+      branding,
+      options,
+      canViewAmounts,
+      numberMap,
+    })
   }
 }

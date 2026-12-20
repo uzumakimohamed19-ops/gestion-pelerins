@@ -22,6 +22,7 @@ import { useWorkProfile, type WorkProfile, type WorkProfileType } from '@/lib/Pr
 import { usePowerSync, useQuery } from '@powersync/react'
 import { requireSupabaseRows, supabase, getSession, getPersistedSupabaseUserId } from '@/lib/supabase'
 import AppSplashScreen from '@/components/AppSplashScreen'
+import { nativeConfirm, nativeToast } from '@/lib/nativeFeedback'
 
 export type ExtendedProfileType = WorkProfileType | 'intermediaire'
 
@@ -635,7 +636,13 @@ export default function ProfileSelectionPage() {
   }
 
   const executeDeleteProfile = async (profileId: string, profileName: string) => {
-    if (!window.confirm(`Confirmez-vous la suppression définitive du profil "${profileName}" ?`)) {
+    const confirmed = await nativeConfirm({
+      title: 'Supprimer le profil',
+      message: `Confirmez-vous la suppression définitive du profil "${profileName}" ?`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!confirmed) {
       return
     }
 

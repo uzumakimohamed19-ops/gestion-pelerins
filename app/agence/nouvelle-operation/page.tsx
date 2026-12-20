@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from 'react'
 import { usePowerSync, useQuery } from '@powersync/react'
 import { supabase, getUser } from '../../../lib/supabase'
 import { useRouter } from 'next/navigation'
+import { nativeToast } from '@/lib/nativeFeedback'
+import { hapticSuccess } from '@/lib/nativeHaptics'
 import {
   ArrowLeft, Save, Wallet, Plane, Globe, Receipt, FileText,
   User, Layers, CheckCircle, Clock, XCircle, Coins, Plus,
@@ -991,9 +993,10 @@ export default function NouvelleOperation() {
         `INSERT OR REPLACE INTO operations_agence (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
         values
       )
+      hapticSuccess()
       setShowRecu(true)
     } catch (err: any) {
-      alert("Erreur lors de l'enregistrement : " + (err?.message || 'Erreur SQL'))
+      nativeToast("Erreur lors de l'enregistrement : " + (err?.message || 'Erreur SQL'), 'error')
     }
     setLoading(false)
   }

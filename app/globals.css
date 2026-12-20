@@ -37,13 +37,20 @@ textarea {
   user-select: text !important;
 }
 
-/* Neutraliser le zoom au double-tap sur tous les éléments cliquables */
+/* Neutraliser le zoom au double-tap et le flash gris natif sur tous les éléments cliquables */
 button,
 a,
 input,
 select,
 textarea {
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Rendu virtualisé léger 60 FPS pour les longues listes de cartes mobile */
+.cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 150px;
 }
 
 /* Masquer proprement les scrollbars sur les rubans horizontaux natifs mobile */

@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useLayoutEffect, useState, useRef, useMemo, useCallback } from 'react'
+import { useEffect, useLayoutEffect, useState, useRef, useMemo, useCallback, useDeferredValue } from 'react'
 import { useQuery, usePowerSync } from '@powersync/react'
 import { requireSupabaseRows, supabase, getUser } from '@/lib/supabase'
 import { useYear } from '@/lib/YearContext'
@@ -29,6 +29,9 @@ import {
   type PelerinPdfOptions,
 } from '@/lib/pelerinListPdf'
 import { useAgencyBranding } from '@/lib/useAgencyBranding'
+import MobilePullToRefresh from '@/components/MobilePullToRefresh'
+import { hapticError, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
+import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
 import {
   HAJJ_CURRENCIES,
@@ -204,10 +207,15 @@ export default function ListePelerins() {
   const [mobileFilterSheetOpen, setMobileFilterSheetOpen] = useState(false)
   const [mobileExportSheetOpen, setMobileExportSheetOpen] = useState(false)
 
+  useRegisterBackOverlay(mobileFilterSheetOpen, () => setMobileFilterSheetOpen(false))
+  useRegisterBackOverlay(mobileExportSheetOpen, () => setMobileExportSheetOpen(false))
+
   // Toast natif flottant (remplace les alert() navigateur)
   const [toast, setToast] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const showToast = useCallback((text: string, type: 'success' | 'error' = 'success') => {
+    if (type === 'error') hapticError()
+    else hapticSuccess()
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     setToast({ text, type })
     toastTimerRef.current = setTimeout(() => {
@@ -604,9 +612,11 @@ export default function ListePelerins() {
     return Array.from(new Set(rawOptions.filter(Boolean)))
   }
 
+  const deferredSearchTerm = useDeferredValue(searchTerm)
+
   const pelerinsFiltrés = useMemo(() => {
     return pelerins.filter(p => {
-      const q = (searchTerm || '').trim().toLowerCase()
+      const q = (deferredSearchTerm || '').trim().toLowerCase()
       const matchesSearch = !q ||
         String(p.nom_complet || '').toLowerCase().includes(q) ||
         String(p.num_passeport || '').toLowerCase().includes(q) ||
@@ -643,7 +653,7 @@ export default function ListePelerins() {
       }
       return true
     })
-  }, [pelerins, searchTerm, deviseFilter, statutPaiementFilter, plateformeFilter, hotelFilter, selectedFilterValue, activeFilterType])
+  }, [pelerins, deferredSearchTerm, deviseFilter, statutPaiementFilter, plateformeFilter, hotelFilter, selectedFilterValue, activeFilterType])
 
   const deviseCounts = useMemo(() => countByCurrency(pelerins), [pelerins])
   const packageByCurrency = useMemo(() => groupTotalsByCurrency(pelerinsFiltrés, p => p.prix_package || 0), [pelerinsFiltrés])
@@ -1304,6 +1314,13 @@ export default function ListePelerins() {
           </div>
 
           {/* 2. CORPS DE PAGE AÉRÉ (z-0 isolé pour passer strictement sous l'en-tête fixe au scroll) */}
+          <MobilePullToRefresh
+            onRefresh={async () => {
+              router.refresh()
+              await new Promise((r) => setTimeout(r, 350))
+            }}
+            label="Actualisation des pèlerins..."
+          />
           <div className="relative z-0 px-5 pt-4 space-y-4">
             {/* Sélecteur de devise en 4 segments style Apple (teintes iOS douces au repos, vives au clic) */}
             <div className="grid grid-cols-4 gap-1.5">
@@ -1650,7 +1667,8 @@ export default function ListePelerins() {
                   className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
                 />
                 <input
-                  type="text"
+                  type="search"
+                  enterKeyHint="search"
                   placeholder="Nom, passeport, tél, agence…"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -1874,7 +1892,7 @@ export default function ListePelerins() {
                           router.push(`/hajj/pelerin?id=${p.id}`)
                         }
                       }}
-                      className={`bg-white rounded-2xl border p-3 space-y-2 transition select-none cursor-pointer active:scale-[0.99] ${
+                      className={`cv-card bg-white rounded-2xl border p-3 space-y-2 transition select-none cursor-pointer active:scale-[0.99] ${
                         isSelected
                           ? 'border-blue-600 ring-1 ring-blue-600/20 bg-blue-50/20 shadow-[0_4px_12px_-4px_rgba(37,99,235,0.18)]'
                           : 'border-blue-950/15 shadow-[0_4px_12px_-4px_rgba(15,23,42,0.10),0_1px_3px_rgba(15,23,42,0.06)] active:shadow-[0_1px_4px_rgba(15,23,42,0.08)]'
@@ -1983,11 +2001,42 @@ export default function ListePelerins() {
                         </div>
 
                         <div className="flex items-center gap-1.5">
+                          {p.telephone_pelerin && (
+                            <>
+                              <a
+                                href={`tel:${p.telephone_pelerin.replace(/[^\d+]/g, '')}`}
+                                onTouchStart={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  hapticTap()
+                                }}
+                                aria-label="Appeler"
+                                className="w-7 h-7 rounded-lg bg-blue-50 active:bg-blue-100 text-blue-600 flex items-center justify-center transition"
+                              >
+                                <Phone size={12} />
+                              </a>
+                              <a
+                                href={`https://wa.me/${p.telephone_pelerin.replace(/\D/g, '')}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onTouchStart={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  hapticTap()
+                                }}
+                                aria-label="WhatsApp"
+                                className="w-7 h-7 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-600 flex items-center justify-center transition"
+                              >
+                                <MessageCircle size={12} />
+                              </a>
+                            </>
+                          )}
                           <button
                             type="button"
                             onTouchStart={(e) => e.stopPropagation()}
                             onClick={(e) => {
                               e.stopPropagation()
+                              hapticTap()
                               setQuickViewPelerin(p)
                             }}
                             className="h-7 px-2.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"

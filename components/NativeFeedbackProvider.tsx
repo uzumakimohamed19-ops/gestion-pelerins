@@ -1,0 +1,161 @@
+'use client'
+
+import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react'
+import {
+  bindNativeFeedbackListeners,
+  type NativeDialogRequest,
+  type NativeToastPayload,
+} from '@/lib/nativeFeedback'
+import { hapticImpact, hapticTap } from '@/lib/nativeHaptics'
+import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+
+export default function NativeFeedbackProvider() {
+  const [mounted, setMounted] = useState(false)
+  const [toast, setToast] = useState<NativeToastPayload | null>(null)
+  const [dialog, setDialog] = useState<NativeDialogRequest | null>(null)
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const dialogQueueRef = useRef<NativeDialogRequest[]>([])
+
+  useEffect(() => {
+    setMounted(true)
+    const unbind = bindNativeFeedbackListeners({
+      onToast: (payload) => {
+        setToast(payload)
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+        toastTimerRef.current = setTimeout(() => {
+          setToast((prev) => (prev?.id === payload.id ? null : prev))
+        }, payload.durationMs)
+      },
+      onDialog: (req) => {
+        setDialog((current) => {
+          if (!current) return req
+          dialogQueueRef.current.push(req)
+          return current
+        })
+      },
+    })
+
+    return () => {
+      unbind()
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
+
+  const closeDialog = (accepted: boolean) => {
+    if (!dialog) return
+    if (accepted) hapticImpact('light')
+    else hapticTap()
+
+    const current = dialog
+    const next = dialogQueueRef.current.shift() || null
+    setDialog(next)
+    current.resolve(accepted)
+  }
+
+  useRegisterBackOverlay(Boolean(dialog), () => closeDialog(false))
+
+  if (!mounted || typeof document === 'undefined') return null
+
+  return createPortal(
+    <>
+      {/* Pilule toast globale tout en haut, hors des listes */}
+      {toast && (
+        <div
+          className="fixed left-1/2 -translate-x-1/2 z-[100001] pointer-events-none w-[calc(100%-1.5rem)] max-w-md flex justify-center"
+          style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}
+        >
+          <div
+            role="status"
+            aria-live="polite"
+            className={`pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-full shadow-2xl border backdrop-blur-md text-xs sm:text-sm font-bold animate-in fade-in slide-in-from-top-3 duration-200 max-w-full ${
+              toast.type === 'success'
+                ? 'bg-emerald-600/95 text-white border-emerald-400/40'
+                : toast.type === 'error'
+                  ? 'bg-rose-600/95 text-white border-rose-400/40'
+                  : toast.type === 'warning'
+                    ? 'bg-amber-500/95 text-slate-950 border-amber-300/50'
+                    : 'bg-slate-900/95 text-white border-slate-700/70'
+            }`}
+          >
+            {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+            {toast.type === 'error' && <XCircle className="w-4 h-4 shrink-0" />}
+            {toast.type === 'warning' && <AlertTriangle className="w-4 h-4 shrink-0" />}
+            {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-sky-400" />}
+            <span className="truncate leading-snug">{toast.message}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Feuille basse native (mobile) / Modale (PC) remplaçant alert() et confirm() */}
+      {dialog && (
+        <div
+          className="fixed inset-0 z-[100000] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
+          onClick={() => closeDialog(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md bg-white dark:bg-[#1C1C1E] rounded-t-[2rem] sm:rounded-3xl shadow-2xl border border-slate-200/80 dark:border-[#2C2C2E] px-5 pt-3 sm:pt-5"
+            style={{
+              paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
+            }}
+          >
+            {/* Poignée visuelle mobile */}
+            <div className="sm:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mb-4" />
+
+            <div className="flex items-start gap-3.5">
+              <div
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                  dialog.danger
+                    ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400'
+                    : 'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400'
+                }`}
+              >
+                {dialog.danger ? (
+                  <AlertTriangle className="w-5 h-5" />
+                ) : (
+                  <Info className="w-5 h-5" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-black text-slate-900 dark:text-white leading-snug">
+                  {dialog.title}
+                </h3>
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">
+                  {dialog.message}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+              {dialog.mode === 'confirm' && (
+                <button
+                  type="button"
+                  onClick={() => closeDialog(false)}
+                  className="w-full sm:w-auto px-4 py-3 sm:py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.98] transition cursor-pointer"
+                >
+                  {dialog.cancelLabel}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => closeDialog(true)}
+                className={`w-full sm:w-auto px-5 py-3 sm:py-2.5 rounded-2xl font-black text-sm text-white shadow-md active:scale-[0.98] transition cursor-pointer ${
+                  dialog.danger
+                    ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/25'
+                    : 'bg-[#2B3A67] hover:bg-[#222f55] shadow-slate-500/25'
+                }`}
+              >
+                {dialog.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>,
+    document.body
+  )
+}

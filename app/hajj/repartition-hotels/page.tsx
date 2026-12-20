@@ -6,6 +6,7 @@ import { useQuery, usePowerSync } from '@powersync/react'
 import { useYear } from '@/lib/YearContext'
 import { requireSupabaseRows, supabase, getUser } from '@/lib/supabase'
 import { useUI } from '@/lib/UIContext'
+import { nativeConfirm, nativeToast } from '@/lib/nativeFeedback'
 import jsPDF from 'jspdf'
 import {
   ArrowLeft,
@@ -464,8 +465,10 @@ export default function RepartitionHotelsPage() {
     if (countToAssign === 0 || isProcessing) return false
 
     if (countToAssign > placesRestantes) {
-      alert(
-        `Impossible d'assigner ${countToAssign} pèlerin(s) dans cette chambre : il ne reste que ${placesRestantes} place(s) disponible(s).`
+      nativeToast(
+        `Impossible d'assigner ${countToAssign} pèlerin(s) : il ne reste que ${placesRestantes} place(s) disponible(s).`,
+        'warning',
+        3600
       )
       return false
     }
@@ -489,7 +492,7 @@ export default function RepartitionHotelsPage() {
       return true
     } catch (e) {
       console.error('Erreur assignation groupée :', e)
-      alert("Erreur lors de l'attribution groupée.")
+      nativeToast("Erreur lors de l'attribution groupée.", 'error')
       return false
     } finally {
       setIsProcessing(false)
@@ -554,9 +557,12 @@ export default function RepartitionHotelsPage() {
 
   const handleDeleteChambre = async (chambre: Chambre) => {
     const identifiantChambre = chambre.numero_chambre ? `N° ${chambre.numero_chambre}` : getLabelTypeChambre(chambre.capacite)
-    const confirmDelete = window.confirm(
-      `Confirmez-vous la suppression de la chambre ${identifiantChambre} ?`
-    )
+    const confirmDelete = await nativeConfirm({
+      title: 'Supprimer la chambre',
+      message: `Confirmez-vous la suppression de la chambre ${identifiantChambre} ?`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
     if (!confirmDelete) return
 
     const champ = chambre.ville === 'Mecque' ? 'chambre_mecque_id' : 'chambre_medine_id'
@@ -583,9 +589,10 @@ export default function RepartitionHotelsPage() {
         await db.execute(`UPDATE pelerins SET ${champ} = NULL WHERE id IN (${placeholders})`, pelerinIds)
       }
       await db.execute(`DELETE FROM chambres WHERE id = ?`, [confirmedDeletedRooms[0].id])
+      nativeToast('Chambre supprimée', 'success')
     } catch (err) {
       console.error('Erreur suppression chambre :', err)
-      alert('Impossible de supprimer la chambre.')
+      nativeToast('Impossible de supprimer la chambre.', 'error')
     }
   }
 
@@ -594,9 +601,12 @@ export default function RepartitionHotelsPage() {
     const targetHotel = hotels.find((h) => h.id === selectedHotelId)
     if (!targetHotel) return
 
-    const confirmHotel = window.confirm(
-      `Voulez-vous supprimer l'hôtel "${targetHotel.nom}" ainsi que toutes ses chambres ?`
-    )
+    const confirmHotel = await nativeConfirm({
+      title: "Supprimer l'hôtel",
+      message: `Voulez-vous supprimer l'hôtel "${targetHotel.nom}" ainsi que toutes ses chambres ?`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
     if (!confirmHotel) return
 
     const champ = targetHotel.ville === 'Mecque' ? 'chambre_mecque_id' : 'chambre_medine_id'

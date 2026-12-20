@@ -11,6 +11,7 @@ import {
   Eye, EyeOff, FileText, Calendar, CheckCircle2
 } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
 import {
@@ -31,6 +32,9 @@ import {
   type PelerinPdfOptions,
 } from '@/lib/pelerinListPdf'
 import { useAgencyBranding } from '@/lib/useAgencyBranding'
+import MobilePullToRefresh from '@/components/MobilePullToRefresh'
+import { hapticTap } from '@/lib/nativeHaptics'
+import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 
 type Pelerin = {
   id?: string | number
@@ -195,6 +199,7 @@ function AlertPill({ alert, onClick }: { alert: AlertItem; onClick: () => void }
 
 // ─── Dashboard Principal ─────────────────────────────────────────────────────
 export default function Dashboard() {
+  const router = useRouter()
   const { selectedYear, setSelectedYear, availableYears } = useYear()
   const { canViewAmounts } = useWorkProfile()
 
@@ -212,6 +217,7 @@ export default function Dashboard() {
   const [allData, setAllData] = useState<Pelerin[]>([])
   const [agences, setAgences] = useState<string[]>([])
   const [modal, setModal] = useState<ModalState>(null)
+  useRegisterBackOverlay(Boolean(modal), () => setModal(null))
   const [searchQuery, setSearchQuery] = useState('')
   const [agenceFilter, setAgenceFilter] = useState('all')
   const [activeTab, setActiveTab] = useState('all')
@@ -349,6 +355,7 @@ export default function Dashboard() {
     const state = label.startsWith('Encaissé')
       ? map['Encaissé Global']
       : (map[label] || { items: allData, title: label })
+    hapticTap()
     setModal({ ...state, card })
     setSearchQuery(''); setAgenceFilter('all'); setActiveTab('all'); setNusukPaymentFilter('all')
   }
@@ -507,6 +514,13 @@ export default function Dashboard() {
 
   return (
     <div className="w-full min-h-screen bg-slate-50 select-none">
+      <MobilePullToRefresh
+        onRefresh={async () => {
+          router.refresh()
+          await new Promise((r) => setTimeout(r, 350))
+        }}
+        label="Actualisation du tableau de bord..."
+      />
       <PelerinPdfModal
         isOpen={pdfConfirmOpen}
         onClose={() => { setPdfConfirmOpen(false); setPdfExportTarget(null) }}

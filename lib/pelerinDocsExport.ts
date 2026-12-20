@@ -2,6 +2,8 @@ import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { supabase } from '@/lib/supabase'
+import { isMobileOrNativeDevice, shareBlobNatively } from '@/lib/nativeShare'
+import { hapticSuccess } from '@/lib/nativeHaptics'
 
 const PASSPORT_BUCKET = 'passeports'
 
@@ -443,7 +445,17 @@ export async function exportPelerinDocuments(params: {
   if (options.deliveryMode === 'direct') {
     if (downloaded.length === 1 && !rootDirHandle) {
       const only = downloaded[0]
-      saveAs(only.blob, only.fileName)
+      if (isMobileOrNativeDevice()) {
+        await shareBlobNatively({
+          blob: only.blob,
+          fileName: only.fileName,
+          title: only.fileName,
+          text: `${only.task.pelerinName} — ${cleanAgence}`,
+        })
+      } else {
+        saveAs(only.blob, only.fileName)
+      }
+      hapticSuccess()
       return {
         modeUsed: 'direct_files',
         passportsExpected,
@@ -529,7 +541,19 @@ export async function exportPelerinDocuments(params: {
   }
 
   const zipBlob = await zip.generateAsync({ type: 'blob' })
-  saveAs(zipBlob, `${rootLabel}.zip`)
+  const zipFileName = `${rootLabel}.zip`
+  if (isMobileOrNativeDevice()) {
+    await shareBlobNatively({
+      blob: zipBlob,
+      fileName: zipFileName,
+      title: rootLabel,
+      text: `${downloaded.length} document(s) — ${cleanAgence}`,
+      mimeType: 'application/zip',
+    })
+  } else {
+    saveAs(zipBlob, zipFileName)
+  }
+  hapticSuccess()
 
   return {
     modeUsed: 'zip',

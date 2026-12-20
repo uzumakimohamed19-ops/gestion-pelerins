@@ -5,6 +5,7 @@ import { usePowerSync, useQuery } from '@powersync/react'
 import { requireSupabaseRows, supabase, getUser } from '../../../lib/supabase'
 import { useYear } from '@/lib/YearContext'
 import { YearSelector } from '@/components/YearSelector'
+import { nativeConfirm, nativeToast } from '@/lib/nativeFeedback'
 import {
   ArrowLeft, TrendingUp, Wallet, PieChart,
   AlertCircle, CreditCard, RefreshCw, BarChart2,
@@ -438,13 +439,20 @@ function FormBudgetModulable({
       )
       setNouveauLabel('')
       setNouveauPlafond('')
+      nativeToast('Poste budgétaire ajouté', 'success')
     } catch (e: any) {
-      alert("Erreur lors de l'ajout en base : " + e?.message)
+      nativeToast("Erreur lors de l'ajout en base : " + e?.message, 'error')
     }
   }
 
   const handleSupprimerPoste = async (id: string, label: string) => {
-    if (!confirm(`Supprimer le poste budgétaire "${label}" de votre base de données ?`)) return
+    const ok = await nativeConfirm({
+      title: 'Supprimer le poste budgétaire',
+      message: `Supprimer le poste budgétaire "${label}" de votre base de données ?`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!ok) return
     try {
       const { data, error } = await supabase
         .from('budgets_agence')
@@ -454,8 +462,9 @@ function FormBudgetModulable({
         .select('id')
       requireSupabaseRows(data, error, 'suppression du poste budgétaire')
       await db.execute(`DELETE FROM budgets_agence WHERE id = ? AND agence_id = ?`, [id, agenceId])
+      nativeToast('Poste supprimé', 'success')
     } catch (e: any) {
-      alert("Erreur lors de la suppression : " + e?.message)
+      nativeToast("Erreur lors de la suppression : " + e?.message, 'error')
     }
   }
 
@@ -475,9 +484,10 @@ function FormBudgetModulable({
           [item.montant_plafond, updatedAt, item.id]
         )
       }
+      nativeToast('Plafonds enregistrés', 'success')
       onClose()
     } catch (e: any) {
-      alert("Erreur de synchronisation base : " + e?.message)
+      nativeToast("Erreur de synchronisation base : " + e?.message, 'error')
     }
     setSaving(false)
   }
@@ -660,10 +670,11 @@ function ModalReglerCreance({
          WHERE id = ?`,
         [nouveauTotalVerse, nouveauStatut, updatedAt, operation.id]
       )
+      nativeToast('Encaissement enregistré', 'success')
       onEncaisse()
       onClose()
     } catch {
-      alert("Erreur lors de l'enregistrement de l'encaissement")
+      nativeToast("Erreur lors de l'enregistrement de l'encaissement", 'error')
     }
     setSaving(false)
   }
@@ -947,7 +958,13 @@ export default function ComptabiliteAgence() {
   }, [operations])
 
   const delDep = async (dep: Depense) => {
-    if (!confirm(`Supprimer la dépense "${dep.libelle}" ?`)) return
+    const ok = await nativeConfirm({
+      title: 'Supprimer la dépense',
+      message: `Supprimer la dépense "${dep.libelle}" ?`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!ok) return
     const archive = {
       id: crypto.randomUUID(),
       agence_id: dep.agence_id,

@@ -17,6 +17,9 @@ import autoTable from 'jspdf-autotable'
 import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
 import { getPassportPublicUrl, uploadPassportFile } from '@/lib/hajjPassport'
+import { nativeToast } from '@/lib/nativeFeedback'
+import { hapticSuccess } from '@/lib/nativeHaptics'
+import { isMobileOrNativeDevice, shareBlobNatively } from '@/lib/nativeShare'
 import { formatAuthorInline, formatProfileRoleLabel, getProfileRoleBadgeClass } from '@/lib/profileAuthor'
 import {
   HAJJ_CURRENCIES,
@@ -311,9 +314,10 @@ export default function DetailsPelerin() {
 
       setPelerin({ ...p, devise: nextDevise })
       setPayments((prev) => prev.map((item) => ({ ...item, devise: nextDevise })))
+      nativeToast(`Devise mise à jour (${nextDevise})`, 'success')
     } catch (error: any) {
       console.error('Erreur changement devise', error)
-      alert(error?.message || 'Impossible de modifier la devise du pèlerin.')
+      nativeToast(error?.message || 'Impossible de modifier la devise du pèlerin.', 'error')
     } finally {
       setUpdatingDevise(false)
     }
@@ -361,7 +365,7 @@ export default function DetailsPelerin() {
 
     const amount = Number(paymentForm.amount.replace(/\D/g, ''))
     if (!amount || amount <= 0) {
-      alert('Veuillez saisir un montant de paiement valide.')
+      nativeToast('Veuillez saisir un montant de paiement valide.', 'warning')
       return
     }
 
@@ -414,10 +418,11 @@ export default function DetailsPelerin() {
         payments: [insertedPayment],
       })
       setPaymentForm({ amount: '', paymentMode: 'ESPECES', paymentDate: new Date().toISOString().slice(0, 10), notes: '' })
+      hapticSuccess()
       setShowReceiptModal(true)
     } catch (error: any) {
       console.error('Erreur enregistrement paiement', error)
-      alert(error.message || 'Impossible d’enregistrer le paiement.')
+      nativeToast(error.message || 'Impossible d’enregistrer le paiement.', 'error')
     } finally {
       setSavingPayment(false)
     }
@@ -476,10 +481,10 @@ export default function DetailsPelerin() {
         [...Object.values(updatedFields), p.id],
       )
       setPelerin({ ...p, document_url: nextDocumentUrl })
-      alert("🚀 Dossier mis à jour avec succès !")
+      nativeToast("Dossier mis à jour avec succès !", "success")
     } catch (error) {
       console.error(error)
-      alert("Erreur lors de l'enregistrement du dossier")
+      nativeToast("Erreur lors de l'enregistrement du dossier", "error")
     } finally {
       setUpdating(false)
     }
@@ -1013,11 +1018,23 @@ export default function DetailsPelerin() {
       doc.setTextColor(148, 163, 184)
       doc.text(`${nomAgence.toUpperCase()}  •  Plateforme de Gestion Hajj & Omra`, 105, 287, { align: 'center' })
 
-      doc.save(`Fiche_Pelerin_${(p.prenom || '').trim()}_${p.nom_complet.replace(/\s+/g, '_')}.pdf`)
+      const pdfName = `Fiche Pelerin ${(p.prenom || '').trim()} ${p.nom_complet.trim()}.pdf`.replace(/\s+/g, ' ')
+      if (isMobileOrNativeDevice()) {
+        const pdfBlob = doc.output('blob')
+        await shareBlobNatively({
+          blob: pdfBlob,
+          fileName: pdfName,
+          title: `Fiche Pèlerin — ${p.prenom} ${p.nom_complet}`,
+          mimeType: 'application/pdf',
+        })
+      } else {
+        doc.save(pdfName)
+      }
+      hapticSuccess()
       setShowPdfExportModal(false)
     } catch (err) {
       console.error(err)
-      alert("Erreur lors de l'exportation du PDF.")
+      nativeToast("Erreur lors de l'exportation du PDF.", "error")
     }
   }
 
@@ -2491,9 +2508,10 @@ export default function DetailsPelerin() {
                         try {
                           const uploaded = await uploadPassportFile(file)
                           handleChange('document_url', uploaded.path)
+                          nativeToast('Document mis à jour', 'success')
                         } catch (error) {
                           console.error(error)
-                          alert('Échec de l’upload du document')
+                          nativeToast('Échec de l’upload du document', 'error')
                         }
                       }}
                       className="hidden" 

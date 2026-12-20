@@ -4,6 +4,7 @@ import { UIProvider } from '@/lib/UIContext'
 import TopBarContainer from '@/components/TopBarContainer'
 import ThemeColorSync from '@/components/ThemeColorSync'
 import NativeBackButton from '@/components/NativeBackButton'
+import NativeFeedbackProvider from '@/components/NativeFeedbackProvider'
 import ClientPowerSyncWrapper from '@/components/ClientPowerSyncWrapper'
 import AppCacheGuard from '@/components/AppCacheGuard'
 import AuthGuard from '@/components/AuthGuard'
@@ -107,13 +108,6 @@ export default function RootLayout({
             document.addEventListener('touchstart', function(e) {
               if (e.touches.length > 1) e.preventDefault();
             }, { passive: false });
-
-            var lastTouchEnd = 0;
-            document.addEventListener('touchend', function(e) {
-              var now = (new Date()).getTime();
-              if (now - lastTouchEnd <= 300) e.preventDefault();
-              lastTouchEnd = now;
-            }, false);
           } catch (_) {}`
         }} />
       </head>
@@ -129,6 +123,7 @@ export default function RootLayout({
                 <ProfileRouteGuard>
                   <UIProvider>
                     <NativeBackButton />
+                    <NativeFeedbackProvider />
                     <ThemeColorSync />
 
                     {/* Bandeau d'arrière-plan sans décalage de contenu */}

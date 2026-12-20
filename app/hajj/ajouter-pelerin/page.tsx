@@ -73,6 +73,7 @@ import {
   FreeRectCropModal,
   NusukPhotoCropModal,
 } from '@/components/hajj/PassportCropModals'
+import { hapticError, hapticNav, hapticSuccess } from '@/lib/nativeHaptics'
 
 const DRAFT_STORAGE_KEY = 'hajj_add_pelerin_draft_v2'
 
@@ -307,6 +308,13 @@ export default function AjouterPelerin() {
     text: '',
     type: '',
   })
+
+  // Retour haptique intelligent (Android & iOS) à chaque succès (scan, photo, enregistrement) ou erreur
+  useEffect(() => {
+    if (!message.text) return
+    if (message.type === 'success') hapticSuccess()
+    else if (message.type === 'error') hapticError()
+  }, [message])
 
   const [agenceId, setAgenceId] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
@@ -1473,7 +1481,28 @@ export default function AjouterPelerin() {
           </button>
         </div>
 
-        <div className="px-4 pt-3.5 space-y-3.5">
+        {/* Navigation rapide 3 étapes à une main */}
+        <div className="sticky top-[64px] z-30 bg-slate-50/95 backdrop-blur-md border-b border-slate-200/70 px-4 py-2 flex items-center gap-1.5">
+          {[
+            { id: 'mobile-step-scan', label: '1. Scan & Docs' },
+            { id: 'mobile-step-identite', label: '2. Identité' },
+            { id: 'mobile-step-forfait', label: '3. Forfait' },
+          ].map((step) => (
+            <button
+              key={step.id}
+              type="button"
+              onClick={() => {
+                hapticNav()
+                document.getElementById(step.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+              className="flex-1 h-8 rounded-xl bg-white border border-slate-200/80 text-[11px] font-black text-slate-700 active:scale-95 active:bg-blue-50 active:text-blue-700 active:border-blue-300 transition cursor-pointer truncate px-2"
+            >
+              {step.label}
+            </button>
+          ))}
+        </div>
+
+        <div id="mobile-step-scan" className="px-4 pt-3.5 space-y-3.5 scroll-mt-28">
           {/* Barre compacte de conformité Nusuk */}
           <div className="bg-white rounded-2xl border border-blue-950/10 px-3 py-2.5 flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
             {nusukChecklist.map((item) => (
@@ -1767,7 +1796,7 @@ export default function AjouterPelerin() {
           {/* 4. FORMULAIRE MOBILE STRUCTURÉ PAR CARTES */}
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Carte Identité */}
-            <div className="bg-white rounded-3xl border border-blue-950/12 shadow-xs p-5 space-y-4">
+            <div id="mobile-step-identite" className="bg-white rounded-3xl border border-blue-950/12 shadow-xs p-5 space-y-4 scroll-mt-28">
               <h2 className="text-sm font-black text-slate-900">Identité</h2>
 
               <div>
@@ -2071,7 +2100,7 @@ export default function AjouterPelerin() {
             </div>
 
             {/* Carte Forfait & Paiement */}
-            <div className="bg-white rounded-3xl border border-blue-950/12 shadow-xs p-5 space-y-4">
+            <div id="mobile-step-forfait" className="bg-white rounded-3xl border border-blue-950/12 shadow-xs p-5 space-y-4 scroll-mt-28">
               <h2 className="text-sm font-black text-slate-900">Forfait & Paiement</h2>
 
               {smartSuggestions.packages.length > 0 && (
