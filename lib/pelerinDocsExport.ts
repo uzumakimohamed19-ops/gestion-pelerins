@@ -1,4 +1,3 @@
-import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { supabase } from '@/lib/supabase'
@@ -534,6 +533,7 @@ export async function exportPelerinDocuments(params: {
 
   // MODE 2 : Archive ZIP
   onProgress?.("Création de l'archive ZIP en cours...")
+  const { default: JSZip } = await import('jszip')
   const zip = new JSZip()
 
   for (const item of downloaded) {

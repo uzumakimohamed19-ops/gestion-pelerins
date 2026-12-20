@@ -1,6 +1,7 @@
 // Fichier public/sw.js
-const CACHE_NAME = 'hajj-v9'; // Pré-cache complet HTML + manifest dynamique + chunks JS/CSS Next.js
+const CACHE_NAME = 'hajj-v10'; // Web Share Target + pré-cache HTML/chunks optimisé
 const MEDIA_CACHE_NAME = 'hajj-media-v1';
+const SHARE_TARGET_CACHE = 'agencepro-share-target';
 const MAX_MEDIA_ENTRIES = 260;
 
 const CORE_PRECACHE_ASSETS = [
@@ -96,7 +97,12 @@ self.addEventListener('activate', (event) => {
       .then((cacheNames) =>
         Promise.all(
           cacheNames
-            .filter((name) => name !== CACHE_NAME && name !== MEDIA_CACHE_NAME)
+            .filter(
+              (name) =>
+                name !== CACHE_NAME &&
+                name !== MEDIA_CACHE_NAME &&
+                name !== SHARE_TARGET_CACHE
+            )
             .map((name) => caches.delete(name))
         )
       )
@@ -134,6 +140,30 @@ self.addEventListener('fetch', (event) => {
   const url = req.url;
 
   if (url.includes('tauri.localhost') || url.startsWith('tauri://')) {
+    return;
+  }
+
+  // Partage entrant depuis WhatsApp / Galerie (Web Share Target API)
+  if (req.method === 'POST' && new URL(url).pathname === '/share-target') {
+    event.respondWith(
+      (async () => {
+        try {
+          const formData = await req.formData();
+          const file = formData.get('passport') || formData.get('file');
+          if (file && typeof file !== 'string') {
+            const cache = await caches.open(SHARE_TARGET_CACHE);
+            const headers = new Headers({
+              'Content-Type': file.type || 'image/jpeg',
+              'X-Shared-Filename': encodeURIComponent(file.name || 'passeport-whatsapp.jpg'),
+            });
+            await cache.put('/shared-passport', new Response(file, { headers }));
+          }
+        } catch {
+          // Ignore erreur de lecture formData
+        }
+        return Response.redirect('/hajj/ajouter-pelerin?shared=1', 303);
+      })()
+    );
     return;
   }
 

@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { analyzeCanvasQuality } from '@/lib/passportFaceNusuk'
+import { notifyStatusBarChange } from '@/components/TopBarContainer'
 
 interface PassportCameraModalProps {
   open: boolean
@@ -37,6 +38,11 @@ export function PassportCameraModal({
   const [torchOn, setTorchOn] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [qualityStatus, setQualityStatus] = useState<'sharp' | 'glare' | 'blurry'>('blurry')
+
+  useEffect(() => {
+    notifyStatusBarChange()
+    return () => notifyStatusBarChange()
+  }, [open])
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {

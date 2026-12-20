@@ -6,6 +6,7 @@ import ThemeColorSync from '@/components/ThemeColorSync'
 import NativeBackButton from '@/components/NativeBackButton'
 import NativeFeedbackProvider from '@/components/NativeFeedbackProvider'
 import NativeMobileExperience from '@/components/NativeMobileExperience'
+import PrivacyBlurShield from '@/components/PrivacyBlurShield'
 import ClientPowerSyncWrapper from '@/components/ClientPowerSyncWrapper'
 import AppCacheGuard from '@/components/AppCacheGuard'
 import AuthGuard from '@/components/AuthGuard'
@@ -147,6 +148,7 @@ export default function RootLayout({
                     <NativeBackButton />
                     <NativeFeedbackProvider />
                     <NativeMobileExperience />
+                    <PrivacyBlurShield />
                     <ThemeColorSync />
 
                     {/* Bandeau d'arrière-plan sans décalage de contenu */}

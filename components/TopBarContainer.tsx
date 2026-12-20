@@ -200,6 +200,16 @@ function replaceThemeColorMeta(hexColor: string) {
   head.appendChild(meta)
 }
 
+/**
+ * Déclenche une synchronisation légère de la barre de statut
+ * (appelé uniquement à l'ouverture/fermeture des modales plein écran noires, zéro MutationObserver lourd).
+ */
+export function notifyStatusBarChange(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('agencepro:status-bar-sync'))
+  }
+}
+
 export default function TopBarContainer() {
   const pathname = usePathname()
   const lastAppliedRef = useRef<string | null>(null)
@@ -291,16 +301,9 @@ export default function TopBarContainer() {
       attributeFilter: ['class'],
     })
 
-    const bodyObserver = new MutationObserver(() => scheduleSync(30, false))
-    bodyObserver.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-status-bar-color'],
-    })
-
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
     const onThemeChange = () => scheduleSync(20, true)
+    const onStatusBarEvent = () => scheduleSync(10, false)
     const onResize = () => scheduleSync(60, false)
     const onResume = () => {
       if (document.visibilityState === 'visible') {
@@ -310,6 +313,7 @@ export default function TopBarContainer() {
     const onPageShow = () => scheduleSync(20, true)
 
     mq?.addEventListener?.('change', onThemeChange)
+    window.addEventListener('agencepro:status-bar-sync', onStatusBarEvent)
     window.addEventListener('theme-change', onThemeChange)
     window.addEventListener('storage', onThemeChange)
     window.addEventListener('resize', onResize, { passive: true })
@@ -320,8 +324,8 @@ export default function TopBarContainer() {
       cancelAnimationFrame(rafId)
       if (debounceRef.current !== null) window.clearTimeout(debounceRef.current)
       htmlObserver.disconnect()
-      bodyObserver.disconnect()
       mq?.removeEventListener?.('change', onThemeChange)
+      window.removeEventListener('agencepro:status-bar-sync', onStatusBarEvent)
       window.removeEventListener('theme-change', onThemeChange)
       window.removeEventListener('storage', onThemeChange)
       window.removeEventListener('resize', onResize)

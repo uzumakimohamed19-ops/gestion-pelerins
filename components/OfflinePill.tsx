@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { RefreshCw, Wifi, WifiOff } from 'lucide-react'
+import { Check, CloudUpload, RefreshCw, Wifi, WifiOff } from 'lucide-react'
 import { useNetworkStatus } from '@/lib/NetworkContext'
+import { useStatus } from '@powersync/react'
+import { hapticSuccess } from '@/lib/nativeHaptics'
 
 /**
  * Pilule hors-ligne flottante 60fps (zéro reflow, zéro saccade au scroll) :
@@ -23,6 +25,33 @@ export default function OfflinePill() {
     writeAlertMessage,
     recheckConnection,
   } = useNetworkStatus()
+
+  const syncStatus = useStatus()
+  const isSyncing = Boolean(
+    !isOffline &&
+      (syncStatus?.dataFlowStatus?.uploading || syncStatus?.dataFlowStatus?.downloading)
+  )
+  const [justSynced, setJustSynced] = useState(false)
+  const wasSyncingRef = useRef(false)
+
+  useEffect(() => {
+    if (isSyncing) {
+      wasSyncingRef.current = true
+      setJustSynced(false)
+      return
+    }
+    if (wasSyncingRef.current && !isOffline) {
+      wasSyncingRef.current = false
+      setJustSynced(true)
+      hapticSuccess()
+      const t = window.setTimeout(() => setJustSynced(false), 2000)
+      return () => window.clearTimeout(t)
+    }
+  }, [isSyncing, isOffline])
+
+  useEffect(() => {
+    if (justReconnected) hapticSuccess()
+  }, [justReconnected])
 
   const [isScrolled, setIsScrolled] = useState(false)
   const [manualExpand, setManualExpand] = useState(false)
@@ -106,7 +135,7 @@ export default function OfflinePill() {
     }
   }, [])
 
-  if (!isOffline && !justReconnected) return null
+  if (!isOffline && !justReconnected && !isSyncing && !justSynced) return null
 
   const isBubbleMode = isOffline && isScrolled && !manualExpand
   const bottomPositionClass = hasBottomNav
@@ -157,11 +186,18 @@ export default function OfflinePill() {
         aria-live="polite"
         className={`fixed right-3.5 lg:right-5 z-[82] pointer-events-none select-none ${bottomPositionClass}`}
       >
-        {justReconnected ? (
-          <div className="pointer-events-auto inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-emerald-600/65 backdrop-blur-sm text-white border border-emerald-200/35 shadow-sm">
-            <Wifi size={11} className="shrink-0" />
+        {justReconnected || justSynced ? (
+          <div className="pointer-events-auto inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-emerald-600/80 backdrop-blur-sm text-white border border-emerald-200/35 shadow-sm animate-in fade-in duration-150">
+            {justSynced ? <Check size={11} strokeWidth={3} className="shrink-0" /> : <Wifi size={11} className="shrink-0" />}
             <span className="text-[10.5px] font-semibold tracking-tight whitespace-nowrap">
-              En ligne
+              {justSynced ? 'Synchronisé' : 'En ligne'}
+            </span>
+          </div>
+        ) : isSyncing ? (
+          <div className="pointer-events-auto inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-slate-900/70 backdrop-blur-sm text-white border border-white/20 shadow-sm">
+            <CloudUpload size={11} className="text-sky-300 animate-pulse shrink-0" />
+            <span className="text-[10.5px] font-semibold tracking-tight whitespace-nowrap">
+              Synchronisation…
             </span>
           </div>
         ) : (

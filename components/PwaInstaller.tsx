@@ -44,6 +44,10 @@ export default function PwaInstaller() {
           .then((reg) => {
             const warmRoutes = () => {
               if (!navigator.onLine) return
+              try {
+                if (sessionStorage.getItem('ap_sw_warmed') === '1') return
+                sessionStorage.setItem('ap_sw_warmed', '1')
+              } catch {}
               const sw = reg.active || navigator.serviceWorker.controller
               if (!sw) return
               sw.postMessage({
@@ -54,18 +58,16 @@ export default function PwaInstaller() {
                   '/hajj/dashboard',
                   '/hajj/liste-pelerins',
                   '/hajj/ajouter-pelerin',
-                  '/hajj/pelerin',
                   '/hajj/comptabilite',
-                  '/hajj/virements',
-                  '/hajj/etat-general',
-                  '/hajj/repartition-hotels',
-                  '/hajj/documents',
-                  '/hajj/nusuk',
                   '/agence/dashboard',
                 ],
               })
             }
-            window.setTimeout(warmRoutes, 4000)
+            if (typeof window.requestIdleCallback === 'function') {
+              window.requestIdleCallback(warmRoutes, { timeout: 8000 })
+            } else {
+              globalThis.setTimeout(warmRoutes, 8000)
+            }
           })
           .catch(() => {})
       }

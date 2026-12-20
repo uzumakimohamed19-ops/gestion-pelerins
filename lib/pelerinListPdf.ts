@@ -1,6 +1,4 @@
 import { Capacitor } from '@capacitor/core'
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import {
   HAJJ_CURRENCIES,
@@ -297,6 +295,11 @@ export async function sharePelerinListPDF(
       })
       await Promise.all(workers)
     }
+
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable'),
+    ])
 
     const doc = new jsPDF({
       orientation: isLandscape ? 'landscape' : 'portrait',

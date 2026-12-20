@@ -15,7 +15,6 @@ import {
   ChevronDown, Eye, MessageCircle, Syringe, UserCheck, BookOpen, Globe,
   ArrowDown, ArrowUp, FolderArchive, Check
 } from 'lucide-react'
-import ExcelJS from 'exceljs'
 import { saveAs } from 'file-saver'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { PelerinPdfModal } from '@/components/hajj/PelerinPdfModal'
@@ -30,6 +29,9 @@ import {
 } from '@/lib/pelerinListPdf'
 import { useAgencyBranding } from '@/lib/useAgencyBranding'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
+import SwipeablePelerinRow from '@/components/hajj/SwipeablePelerinRow'
+import WhatsAppTemplatesSheet from '@/components/hajj/WhatsAppTemplatesSheet'
+import { useScreenWakeLock } from '@/lib/nativeWakeLock'
 import { hapticError, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
@@ -206,7 +208,9 @@ export default function ListePelerins() {
   // Tiroirs natifs dédiés à la version mobile
   const [mobileFilterSheetOpen, setMobileFilterSheetOpen] = useState(false)
   const [mobileExportSheetOpen, setMobileExportSheetOpen] = useState(false)
+  const [waTemplatePelerin, setWaTemplatePelerin] = useState<Pelerin | null>(null)
 
+  useScreenWakeLock(isDownloadingZip)
   useRegisterBackOverlay(mobileFilterSheetOpen, () => setMobileFilterSheetOpen(false))
   useRegisterBackOverlay(mobileExportSheetOpen, () => setMobileExportSheetOpen(false))
 
@@ -550,6 +554,7 @@ export default function ListePelerins() {
   }
 
   const exporterExcel = async () => {
+    const { default: ExcelJS } = await import('exceljs')
     const workbook = new ExcelJS.Workbook()
     const worksheet = workbook.addWorksheet('Liste Pèlerins')
     worksheet.columns = [
@@ -1266,6 +1271,13 @@ export default function ListePelerins() {
           busy={isDownloadingZip}
         />
 
+        <WhatsAppTemplatesSheet
+          open={Boolean(waTemplatePelerin)}
+          onClose={() => setWaTemplatePelerin(null)}
+          pelerin={waTemplatePelerin}
+          agencyName={agencyBranding.nom_agence}
+        />
+
         {/* =================================================================== */}
         {/* 📱 VERSION MOBILE NATIVE — APPROCHE ÉTAT GÉNÉRAL (`md:hidden`)      */}
         {/* =================================================================== */}
@@ -1879,8 +1891,22 @@ export default function ListePelerins() {
                   const reste = Math.max(0, (p.prix_package || 0) - (p.total_paye || 0))
 
                   return (
-                    <div
+                    <SwipeablePelerinRow
                       key={p.id}
+                      disabled={selectMode}
+                      hasPhone={Boolean(p.telephone_pelerin)}
+                      onCall={() => {
+                        if (p.telephone_pelerin) {
+                          window.location.href = `tel:${p.telephone_pelerin.replace(/[^\d+]/g, '')}`
+                        }
+                      }}
+                      onWhatsApp={() => setWaTemplatePelerin(p)}
+                      onQuickPay={() => {
+                        handlePersistScroll()
+                        router.push(`/hajj/pelerin?id=${p.id}`)
+                      }}
+                    >
+                    <div
                       onTouchStart={(e) => {
                         if (!selectMode) router.prefetch(`/hajj/pelerin?id=${p.id}`)
                         startCardLongPress(p.id, e)
@@ -1900,7 +1926,7 @@ export default function ListePelerins() {
                           router.push(`/hajj/pelerin?id=${p.id}`)
                         }
                       }}
-                      className={`cv-card bg-white rounded-2xl border p-3 space-y-2 transition select-none cursor-pointer active:scale-[0.99] ${
+                      className={`bg-white rounded-2xl border p-3 space-y-2 transition select-none cursor-pointer active:scale-[0.99] ${
                         isSelected
                           ? 'border-blue-600 ring-1 ring-blue-600/20 bg-blue-50/20 shadow-[0_4px_12px_-4px_rgba(37,99,235,0.18)]'
                           : 'border-blue-950/15 shadow-[0_4px_12px_-4px_rgba(15,23,42,0.10),0_1px_3px_rgba(15,23,42,0.06)] active:shadow-[0_1px_4px_rgba(15,23,42,0.08)]'
@@ -2023,20 +2049,19 @@ export default function ListePelerins() {
                               >
                                 <Phone size={12} />
                               </a>
-                              <a
-                                href={`https://wa.me/${p.telephone_pelerin.replace(/\D/g, '')}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                              <button
+                                type="button"
                                 onTouchStart={(e) => e.stopPropagation()}
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   hapticTap()
+                                  setWaTemplatePelerin(p)
                                 }}
-                                aria-label="WhatsApp"
-                                className="w-7 h-7 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-600 flex items-center justify-center transition"
+                                aria-label="WhatsApp rapide"
+                                className="w-7 h-7 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-600 flex items-center justify-center transition cursor-pointer"
                               >
                                 <MessageCircle size={12} />
-                              </a>
+                              </button>
                             </>
                           )}
                           <button
@@ -2056,6 +2081,7 @@ export default function ListePelerins() {
                         </div>
                       </div>
                     </div>
+                    </SwipeablePelerinRow>
                   )
                 })}
 

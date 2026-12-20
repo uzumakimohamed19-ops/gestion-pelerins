@@ -9,6 +9,7 @@ import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { formatHajjMoney, type HajjCurrency } from '@/lib/hajjCurrency'
 import { hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import VoiceMicButton from '@/components/VoiceMicButton'
 
 export interface QuickSearchPelerin {
   id?: string | number
@@ -92,18 +93,25 @@ export default function MobileQuickSearchModal({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Rechercher un pèlerin (nom, passeport, tél)…"
-              className="w-full h-11 pl-10 pr-9 rounded-2xl bg-slate-100 text-slate-900 text-sm font-bold placeholder:text-slate-400 outline-none focus:bg-slate-50 focus:ring-2 focus:ring-blue-500/30 transition"
+              className="w-full h-11 pl-10 pr-16 rounded-2xl bg-slate-100 text-slate-900 text-sm font-bold placeholder:text-slate-400 outline-none focus:bg-slate-50 focus:ring-2 focus:ring-blue-500/30 transition"
             />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Effacer"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center"
-              >
-                <X size={13} />
-              </button>
-            )}
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Effacer"
+                  className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              )}
+              <VoiceMicButton
+                onTranscript={(text) => setQuery(text)}
+                className="w-7 h-7 rounded-full"
+                size={13}
+              />
+            </div>
           </div>
 
           <button

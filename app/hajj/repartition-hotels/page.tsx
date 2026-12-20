@@ -7,6 +7,7 @@ import { useYear } from '@/lib/YearContext'
 import { requireSupabaseRows, supabase, getUser } from '@/lib/supabase'
 import { useUI } from '@/lib/UIContext'
 import { nativeConfirm, nativeToast } from '@/lib/nativeFeedback'
+import { useScreenWakeLock } from '@/lib/nativeWakeLock'
 import jsPDF from 'jspdf'
 import {
   ArrowLeft,
@@ -180,6 +181,7 @@ export default function RepartitionHotelsPage() {
   const [villeActive, setVilleActive] = useState<'Mecque' | 'Médine'>('Mecque')
   const [selectedHotelId, setSelectedHotelId] = useState<string>('all')
   const [isProcessing, setIsProcessing] = useState(false)
+  useScreenWakeLock(isProcessing)
   const [mobileTab, setMobileTab] = useState<'pelerins' | 'chambres'>('chambres')
 
   // États natifs dédiés à l'expérience mobile (bottom sheets & placement rapide)

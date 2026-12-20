@@ -74,6 +74,8 @@ import {
   NusukPhotoCropModal,
 } from '@/components/hajj/PassportCropModals'
 import { hapticError, hapticNav, hapticSuccess } from '@/lib/nativeHaptics'
+import { useScreenWakeLock } from '@/lib/nativeWakeLock'
+import { nativeToast } from '@/lib/nativeFeedback'
 
 const DRAFT_STORAGE_KEY = 'hajj_add_pelerin_draft_v2'
 
@@ -315,6 +317,39 @@ export default function AjouterPelerin() {
     if (message.type === 'success') hapticSuccess()
     else if (message.type === 'error') hapticError()
   }, [message])
+
+  // Maintien de l'écran actif pendant un scan ou un enregistrement (anti-veille terrain)
+  useScreenWakeLock(isScanning || loading)
+
+  // Réception d'un passeport partagé directement depuis WhatsApp (Web Share Target API)
+  const sharedHandledRef = useRef(false)
+  useEffect(() => {
+    if (sharedHandledRef.current || typeof window === 'undefined' || !('caches' in window)) return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('shared') !== '1') return
+    sharedHandledRef.current = true
+
+    ;(async () => {
+      try {
+        const cache = await caches.open('agencepro-share-target')
+        const res = await cache.match('/shared-passport')
+        if (!res) return
+        const blob = await res.blob()
+        const rawName = res.headers.get('X-Shared-Filename')
+        const fileName = rawName ? decodeURIComponent(rawName) : 'passeport-whatsapp.jpg'
+        await cache.delete('/shared-passport')
+        // Nettoyer le paramètre URL ?shared=1 sans recharger
+        window.history.replaceState({}, '', '/hajj/ajouter-pelerin')
+
+        const sharedFile = new File([blob], fileName, { type: blob.type || 'image/jpeg' })
+        nativeToast('Passeport reçu depuis WhatsApp — scan en cours…', 'info', 2800)
+        await executeFullPassportScan(sharedFile)
+      } catch {
+        // Silencieux si cache vide
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const [agenceId, setAgenceId] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)

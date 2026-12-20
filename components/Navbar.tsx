@@ -63,10 +63,6 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   useRegisterBackOverlay(isMenuOpen, () => setIsMenuOpen(false))
 
-  // États pour la gestion du scroll du bouton mobile
-  const [isButtonVisible, setIsButtonVisible] = useState(true)
-  const [lastScrollY, setLastScrollY] = useState(0)
-
   // 1. Détection immédiate du compte connecté
   useEffect(() => {
     async function loadCurrentUser() {
@@ -128,28 +124,6 @@ export default function Navbar() {
       }
     }
   }, [profileData, currentUserId])
-
-  // Défilement mobile
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY
-
-      if (isMenuOpen) {
-        setIsButtonVisible(true)
-        return
-      }
-
-      if (currentScrollY > lastScrollY && currentScrollY > 20) {
-        setIsButtonVisible(false)
-      } else {
-        setIsButtonVisible(true)
-      }
-      setLastScrollY(currentScrollY)
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [lastScrollY, isMenuOpen])
 
   const handleLogout = async () => {
     clearProfile()

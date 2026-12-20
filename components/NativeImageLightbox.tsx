@@ -8,6 +8,7 @@ import { hapticError, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
 import { nativeToast } from '@/lib/nativeFeedback'
+import { notifyStatusBarChange } from '@/components/TopBarContainer'
 
 interface NativeImageLightboxProps {
   open: boolean
@@ -59,6 +60,8 @@ export default function NativeImageLightbox({
       setOffset({ x: 0, y: 0 })
       setDismissY(0)
     }
+    notifyStatusBarChange()
+    return () => notifyStatusBarChange()
   }, [open, src])
 
   useRegisterBackOverlay(open, onClose)

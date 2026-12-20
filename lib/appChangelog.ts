@@ -1,74 +1,59 @@
-export type ChangelogIconKey =
-  | 'sparkles'
-  | 'smartphone'
-  | 'download'
-  | 'file'
-  | 'zoom'
-  | 'zap'
-
 export interface ChangelogItem {
   id: string
-  icon: ChangelogIconKey
-  accentClass: string
+  tag: string
   title: string
   description: string
 }
 
-export const APP_RELEASE_VERSION = '2.5.0'
-export const APP_RELEASE_TITLE = 'Expérience Mobile 100 % Native'
-export const APP_RELEASE_DATE = 'Mise à jour majeure'
+export const APP_RELEASE_VERSION = '2.6.0'
+export const APP_RELEASE_CODENAME = 'Fluidité & Terrain'
+export const APP_DEV_NAME = 'Mohamed Koné'
+export const APP_DEV_ROLE = 'Développeur Full Stack'
 
 /**
- * Liste complète des nouveautés affichée aux utilisateurs sur l'écran de mise à jour
- * (style mise à jour système iOS / Android).
+ * Journal de version affiché sur l'écran de mise à jour Agence Pro.
  */
 export const APP_RELEASE_HIGHLIGHTS: ChangelogItem[] = [
   {
-    id: 'native-feel',
-    icon: 'smartphone',
-    accentClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
-    title: 'Navigation & gestes 100 % natifs',
+    id: 'whatsapp-share-target',
+    tag: 'Terrain',
+    title: 'Partage direct depuis WhatsApp vers le scan',
     description:
-      'Vibrations haptiques intelligentes sur Android et iOS (barre de navigation, scans, paiements), geste retour depuis le bord gauche et masquage automatique de la barre du bas à l’ouverture du clavier.',
+      'Partagez un passeport reçu sur WhatsApp directement vers Agence Pro : il s’ouvre aussitôt dans Ajouter un pèlerin, prêt à être scanné.',
   },
   {
-    id: 'status-bar-ui',
-    icon: 'sparkles',
-    accentClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-    title: 'Barre de statut iOS & Android harmonisée',
+    id: 'receipt-badge-qr',
+    tag: 'Documents',
+    title: 'Reçu image HD WhatsApp & Carte QR pèlerin',
     description:
-      'Affichage adapté aux encoches et Dynamic Island, icônes toujours lisibles même en mode sombre Android, et alertes en pilule parfaitement centrées en haut de l’écran.',
+      'Générez un reçu de paiement visuel (PNG) ou une carte digitale pèlerin avec photo, hôtels et QR Code, à enregistrer ou envoyer en 1 clic.',
   },
   {
-    id: 'direct-save-share',
-    icon: 'download',
-    accentClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
-    title: 'Enregistrement direct & Partage 1-clic',
+    id: 'swipe-templates',
+    tag: 'Rapide',
+    title: 'Glisser pour agir & messages WhatsApp prêts',
     description:
-      'Nouveau bouton « Enregistrer » pour sauvegarder vos PDF, passeports et archives ZIP directement sur votre téléphone sans partager ni imprimer, plus partage WhatsApp en 1 clic.',
+      'Glissez une carte pèlerin pour appeler, encaisser ou envoyer un message WhatsApp pré-rempli (rappel de solde, pièces manquantes, infos vol/hôtel).',
   },
   {
-    id: 'pdf-nusuk-exports',
-    icon: 'file',
-    accentClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-    title: 'Listes PDF unifiées & Exports fiabilisés',
+    id: 'direct-save-zoom',
+    tag: 'Exports',
+    title: 'Enregistrement direct sur téléphone & zoom passeport',
     description:
-      'En-tête officiel avec logo et grand nom d’agence, campagne en cours, miniatures 480×640, option pour masquer totalement la finance et export passeports/photos garanti avec nommage propre « Prénom Nom ».',
+      'Nouveau bouton Enregistrer (sans partage ni impression) sur tous les PDF/ZIP, et visionneuse plein écran avec zoom à deux doigts sur les passeports.',
   },
   {
-    id: 'zoom-shortcuts',
-    icon: 'zoom',
-    accentClass: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
-    title: 'Visionneuse Zoom & raccourcis terrain',
+    id: 'privacy-wakelock-voice',
+    tag: 'Confort',
+    title: 'Confidentialité multitâche, anti-veille & dictée vocale',
     description:
-      'Zoom à deux doigts en plein écran sur les passeports, boutons Appeler et WhatsApp directs sur chaque carte pèlerin, tirer vers le bas pour actualiser et recherche rapide mobile.',
+      'Voile de confidentialité au changement d’application, écran maintenu éveillé pendant les scans/exports et micro vocal dans la recherche et les notes.',
   },
   {
-    id: 'speed-60fps',
-    icon: 'zap',
-    accentClass: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-    title: 'Fluidité 60 FPS & raccourcis d’icône',
+    id: 'lightweight-speed',
+    tag: 'Vitesse',
+    title: 'Application allégée & navigation 60 FPS',
     description:
-      'Préchargement instantané au toucher, écrans squelettes sans flash blanc, raccourcis par appui long sur l’icône d’accueil et pastille de suivi des dossiers incomplets.',
+      'Chargement à la demande des modules PDF/Excel/ZIP, zéro recalcul inutile au défilement, vibrations haptiques iOS/Android et barre de statut harmonisée.',
   },
 ]

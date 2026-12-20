@@ -98,6 +98,21 @@ export async function GET(request: NextRequest) {
         icons: [{ src: '/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
       },
     ],
+    share_target: {
+      action: '/share-target',
+      method: 'POST',
+      enctype: 'multipart/form-data',
+      params: {
+        title: 'title',
+        text: 'text',
+        files: [
+          {
+            name: 'passport',
+            accept: ['image/*', 'application/pdf'],
+          },
+        ],
+      },
+    },
   }
 
   return new NextResponse(JSON.stringify(manifest, null, 2), {

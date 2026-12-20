@@ -8,11 +8,9 @@ import {
   User, CreditCard, ArrowLeft, Pencil, Printer, Receipt, Save, Syringe, 
   BookOpen, Hotel, Plane, Loader2, ShieldCheck, Tag, Building, 
   AlertTriangle, MessageCircle, Clock, TrendingUp, UserPlus, FileCheck, PlaneTakeoff,
-  UserCheck, UserRound, Globe, CheckCircle2, Eye, FileText, Camera, Download, Share2, X
+  UserCheck, UserRound, Globe, CheckCircle2, Eye, FileText, Camera, Download, Share2, QrCode, Image as ImageIcon, X
 } from 'lucide-react'
 import Link from 'next/link'
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
 
 import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
@@ -20,7 +18,11 @@ import { getPassportPublicUrl, uploadPassportFile } from '@/lib/hajjPassport'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
+import { exportReceiptPng } from '@/lib/receiptImageGenerator'
+import { exportPelerinBadgeCard } from '@/lib/pelerinBadgeCard'
 import NativeImageLightbox from '@/components/NativeImageLightbox'
+import WhatsAppTemplatesSheet from '@/components/hajj/WhatsAppTemplatesSheet'
+import VoiceMicButton from '@/components/VoiceMicButton'
 import { formatAuthorInline, formatProfileRoleLabel, getProfileRoleBadgeClass } from '@/lib/profileAuthor'
 import {
   HAJJ_CURRENCIES,
@@ -247,6 +249,7 @@ export default function DetailsPelerin() {
   const [updating, setUpdating] = useState(false)
   const [showScanModal, setShowScanModal] = useState(false)
   const [showPdfExportModal, setShowPdfExportModal] = useState(false)
+  const [waTemplatesOpen, setWaTemplatesOpen] = useState(false)
   const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string; fileName: string } | null>(null)
   const [pdfIncludeFinances, setPdfIncludeFinances] = useState(false)
   const [photoError, setPhotoError] = useState(false)
@@ -890,6 +893,10 @@ export default function DetailsPelerin() {
   // 📄 EXPORT PDF HAUTE DÉFINITION CONÇU POUR LE PÈLERIN
   const exporterFichePelerinPDF = async (mode: 'save' | 'share' = 'save') => {
     try {
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'),
+        import('jspdf-autotable'),
+      ])
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
       const nomAgence = p.agences?.nom_agence || 'AGENCE HAJJ & OMRA'
 
@@ -1138,17 +1145,19 @@ export default function DetailsPelerin() {
           {/* 4 Actions rapides circulaires (1 tap) */}
           <div className="mt-5 grid grid-cols-4 gap-2">
             {p.telephone_pelerin ? (
-              <a
-                href={urlWhatsApp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex flex-col items-center gap-1.5 py-2 rounded-2xl bg-emerald-50/80 text-emerald-700 active:scale-95 transition"
+              <button
+                type="button"
+                onClick={() => {
+                  hapticTap()
+                  setWaTemplatesOpen(true)
+                }}
+                className="flex flex-col items-center gap-1.5 py-2 rounded-2xl bg-emerald-50/80 text-emerald-700 active:scale-95 transition cursor-pointer"
               >
                 <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs">
                   <MessageCircle size={18} />
                 </div>
                 <span className="text-[11px] font-bold">WhatsApp</span>
-              </a>
+              </button>
             ) : (
               <div className="flex flex-col items-center gap-1.5 py-2 rounded-2xl bg-slate-50 text-slate-300 opacity-60">
                 <div className="w-10 h-10 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center">
@@ -1385,7 +1394,17 @@ export default function DetailsPelerin() {
 
               {/* Notes & Consignes */}
               <div className="bg-white rounded-3xl border border-slate-100 shadow-xs p-5 space-y-2.5">
-                <h2 className="text-sm font-black text-slate-900">Notes & Consignes</h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-black text-slate-900">Notes & Consignes</h2>
+                  <VoiceMicButton
+                    onTranscript={(spoken) =>
+                      handleChange('notes', p.notes ? `${p.notes.trim()} ${spoken}` : spoken)
+                    }
+                    className="w-8 h-8 rounded-full"
+                    size={14}
+                    ariaLabel="Dicter une note"
+                  />
+                </div>
                 <textarea
                   rows={3}
                   value={p.notes || ''}
@@ -2357,11 +2376,63 @@ export default function DetailsPelerin() {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 p-3 border-t border-slate-100 bg-white shrink-0">
-              <button onClick={handleShareReceiptWhatsApp} className="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-12 md:h-auto md:py-3 rounded-2xl md:rounded-xl cursor-pointer">
-                <MessageCircle size={15} /> WhatsApp
+              <button
+                type="button"
+                onClick={() =>
+                  void exportReceiptPng(
+                    {
+                      agencyName: agenceInfo.nom_agence || 'Agence Hajj',
+                      agencyLogoUrl: agenceInfo.logo_url,
+                      agencyPhone: agenceInfo.telephone_agence,
+                      agencyAddress: agenceInfo.adresse_agence,
+                      pelerinName: `${p.prenom || ''} ${p.nom_complet || ''}`.trim(),
+                      numPasseport: p.num_passeport,
+                      amountLabel: formatHajjMoney(lastReceipt.amount, pelerinDevise),
+                      totalPaidLabel: formatHajjMoney(lastReceipt.total, pelerinDevise),
+                      remainingLabel: formatHajjMoney(lastReceipt.remaining, pelerinDevise),
+                      paymentMode: lastReceipt.mode,
+                      dateLabel: lastReceipt.date,
+                      reference: lastReceipt.ref,
+                      isTotalReceipt: lastReceipt.kind === 'total',
+                    },
+                    'share'
+                  )
+                }
+                className="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs h-11 rounded-2xl md:rounded-xl cursor-pointer active:scale-[0.98] transition"
+              >
+                <ImageIcon size={15} /> Image WhatsApp
               </button>
-              <button onClick={handlePrintReceipt} className="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs h-12 md:h-auto md:py-3 rounded-2xl md:rounded-xl cursor-pointer">
-                <Printer size={15} /> Imprimer
+              <button
+                type="button"
+                onClick={() =>
+                  void exportReceiptPng(
+                    {
+                      agencyName: agenceInfo.nom_agence || 'Agence Hajj',
+                      agencyLogoUrl: agenceInfo.logo_url,
+                      agencyPhone: agenceInfo.telephone_agence,
+                      agencyAddress: agenceInfo.adresse_agence,
+                      pelerinName: `${p.prenom || ''} ${p.nom_complet || ''}`.trim(),
+                      numPasseport: p.num_passeport,
+                      amountLabel: formatHajjMoney(lastReceipt.amount, pelerinDevise),
+                      totalPaidLabel: formatHajjMoney(lastReceipt.total, pelerinDevise),
+                      remainingLabel: formatHajjMoney(lastReceipt.remaining, pelerinDevise),
+                      paymentMode: lastReceipt.mode,
+                      dateLabel: lastReceipt.date,
+                      reference: lastReceipt.ref,
+                      isTotalReceipt: lastReceipt.kind === 'total',
+                    },
+                    'save'
+                  )
+                }
+                className="flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs h-11 rounded-2xl md:rounded-xl cursor-pointer active:scale-[0.98] transition"
+              >
+                <Download size={15} /> Enregistrer PNG
+              </button>
+              <button onClick={handleShareReceiptWhatsApp} className="flex items-center justify-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs h-10 rounded-xl cursor-pointer">
+                <MessageCircle size={14} /> Texte WhatsApp
+              </button>
+              <button onClick={handlePrintReceipt} className="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs h-10 rounded-xl cursor-pointer">
+                <Printer size={14} /> Imprimer
               </button>
             </div>
             <div className="px-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-3 bg-white shrink-0">
@@ -2416,7 +2487,7 @@ export default function DetailsPelerin() {
               </label>
             </div>
 
-            <div className="space-y-2 pt-2">
+            <div className="space-y-2.5 pt-2">
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -2430,9 +2501,68 @@ export default function DetailsPelerin() {
                   onClick={() => exporterFichePelerinPDF('share')}
                   className="h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-2xl md:rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-md active:scale-[0.98] transition"
                 >
-                  <Share2 size={14} /> Partager
+                  <Share2 size={14} /> Partager PDF
                 </button>
               </div>
+
+              {/* Carte Digitale Pèlerin avec QR Code */}
+              <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <QrCode size={12} className="text-blue-600" />
+                  Carte digitale pèlerin (Badge QR PNG)
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void exportPelerinBadgeCard(
+                        {
+                          agencyName: agenceInfo.nom_agence || 'Agence Hajj',
+                          agencyLogoUrl: agenceInfo.logo_url,
+                          agencyPhone: agenceInfo.telephone_agence,
+                          pelerinName: `${p.prenom || ''} ${p.nom_complet || ''}`.trim(),
+                          numPasseport: p.num_passeport,
+                          reference: p.reference,
+                          campagne: p.campagne,
+                          photoUrl: p.photo_url ? getPassportPublicUrl(p.photo_url) : null,
+                          hotelMecque: p.hotel_mecque,
+                          hotelMedine: p.hotel_medine,
+                          pelerinPhone: p.telephone_pelerin,
+                        },
+                        'save'
+                      )
+                    }
+                    className="h-10 bg-slate-900 hover:bg-slate-800 text-white font-black text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] transition"
+                  >
+                    <QrCode size={14} /> Enregistrer Carte
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void exportPelerinBadgeCard(
+                        {
+                          agencyName: agenceInfo.nom_agence || 'Agence Hajj',
+                          agencyLogoUrl: agenceInfo.logo_url,
+                          agencyPhone: agenceInfo.telephone_agence,
+                          pelerinName: `${p.prenom || ''} ${p.nom_complet || ''}`.trim(),
+                          numPasseport: p.num_passeport,
+                          reference: p.reference,
+                          campagne: p.campagne,
+                          photoUrl: p.photo_url ? getPassportPublicUrl(p.photo_url) : null,
+                          hotelMecque: p.hotel_mecque,
+                          hotelMedine: p.hotel_medine,
+                          pelerinPhone: p.telephone_pelerin,
+                        },
+                        'share'
+                      )
+                    }
+                    className="h-10 bg-indigo-50 text-indigo-700 border border-indigo-200 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] transition"
+                  >
+                    <Share2 size={14} /> Partager Carte
+                  </button>
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={() => setShowPdfExportModal(false)}
@@ -2579,6 +2709,13 @@ export default function DetailsPelerin() {
         title={lightboxImage?.title}
         fileName={lightboxImage?.fileName}
         onClose={() => setLightboxImage(null)}
+      />
+
+      <WhatsAppTemplatesSheet
+        open={waTemplatesOpen}
+        onClose={() => setWaTemplatesOpen(false)}
+        pelerin={p}
+        agencyName={agenceInfo.nom_agence || 'Votre agence'}
       />
     </div>
   )

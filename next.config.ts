@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
 
   serverExternalPackages: ["web-push"],
 
+  experimental: {
+    optimizePackageImports: ["lucide-react"],
+  },
+
   allowedDevOrigins: ["192.168.1.6"],
 
   images: {
