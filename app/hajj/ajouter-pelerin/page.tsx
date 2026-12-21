@@ -32,7 +32,11 @@ import {
   UserPlus,
   Undo2,
   CheckCircle2,
+  Eye,
+  ChevronDown,
+  Wallet,
 } from 'lucide-react'
+import VoiceMicButton from '@/components/VoiceMicButton'
 import Link from 'next/link'
 import { uploadPassportFile } from '@/lib/hajjPassport'
 import {
@@ -83,6 +87,10 @@ const FreeRectCropModal = dynamic(
 )
 const NusukPhotoCropModal = dynamic(
   () => import('@/components/hajj/PassportCropModals').then((m) => m.NusukPhotoCropModal),
+  { ssr: false }
+)
+const NativeImageLightbox = dynamic(
+  () => import('@/components/NativeImageLightbox'),
   { ssr: false }
 )
 
@@ -275,6 +283,13 @@ export default function AjouterPelerin() {
   const [isTwainScanning, setIsTwainScanning] = useState(false)
   const [isFullPageListening, setIsFullPageListening] = useState(false)
   const fullPageWsRef = useRef<WebSocket | null>(null)
+
+  // Confort PC : Glisser-Déposer, Ctrl+V, options secondaires discrètes, zoom & rafale
+  const [isDragOver, setIsDragOver] = useState(false)
+  const [showOtherScanners, setShowOtherScanners] = useState(false)
+  const [lightboxPreview, setLightboxPreview] = useState<{ src: string; title: string; fileName: string } | null>(null)
+  const saveAndContinueRef = useRef(false)
+  const pcFormRef = useRef<HTMLFormElement | null>(null)
 
   // États des 3 modales de recadrage précis
   const [cropModalOpen, setCropModalOpen] = useState(false)
@@ -499,15 +514,17 @@ export default function AjouterPelerin() {
   ])
 
   useEffect(() => {
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 1024
     setHideNavbar(
-      Boolean(
-        cameraModalOpen ||
-          mrzModalOpen ||
-          cropModalOpen ||
-          passportCropModalOpen ||
-          mobileScannerSheetOpen ||
-          savedSummary
-      )
+      isMobileViewport &&
+        Boolean(
+          cameraModalOpen ||
+            mrzModalOpen ||
+            cropModalOpen ||
+            passportCropModalOpen ||
+            mobileScannerSheetOpen ||
+            savedSummary
+        )
     )
     return () => setHideNavbar(false)
   }, [
@@ -519,6 +536,48 @@ export default function AjouterPelerin() {
     savedSummary,
     setHideNavbar,
   ])
+
+  // 📋 Coller direct d'une image passeport (Ctrl+V depuis WhatsApp Web) & Ctrl+Entrée sur PC
+  const executeFullPassportScanRef = useRef<((input: File | string) => Promise<void>) | null>(null)
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (isScanning || isTwainScanning) return
+      const items = e.clipboardData?.items
+      if (!items) return
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i]
+        if (item.type && item.type.startsWith('image/')) {
+          const blob = item.getAsFile()
+          if (blob) {
+            e.preventDefault()
+            const pastedFile = new File([blob], `passeport_colle_${Date.now()}.jpg`, {
+              type: blob.type || 'image/jpeg',
+            })
+            nativeToast('Image collée — lecture du passeport lancée…', 'info')
+            void executeFullPassportScanRef.current?.(pastedFile)
+            return
+          }
+        }
+      }
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        if (typeof window !== 'undefined' && window.innerWidth >= 768 && pcFormRef.current) {
+          e.preventDefault()
+          saveAndContinueRef.current = false
+          pcFormRef.current.requestSubmit()
+        }
+      }
+    }
+
+    window.addEventListener('paste', onPaste)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('paste', onPaste)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [isScanning, isTwainScanning])
 
   // ── Contrôles métier automatiques (Expiration, Âge, Doublon, Suggestions) ──
   const passportValidityInfo = useMemo(() => {
@@ -725,6 +784,24 @@ export default function AjouterPelerin() {
     e.target.value = ''
     if (!f) return
     await executeFullPassportScan(f)
+  }
+
+  executeFullPassportScanRef.current = executeFullPassportScan
+
+  const handlePassportDrop = async (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragOver(false)
+    if (isScanning || isTwainScanning) return
+    const dropped = e.dataTransfer?.files?.[0]
+    if (!dropped) return
+    if (dropped.type.startsWith('image/')) {
+      await executeFullPassportScan(dropped)
+    } else if (dropped.type === 'application/pdf') {
+      setFileToUpload(dropped)
+      setMessage({ text: '✅ Document PDF du passeport joint.', type: 'success' })
+    } else {
+      nativeToast('Déposez une image de passeport (JPG, PNG) ou un PDF.', 'warning')
+    }
   }
 
   // Ouverture manuelle de la zone MRZ si l'utilisateur veut recibler précisément les 2 lignes
@@ -1339,17 +1416,24 @@ export default function AjouterPelerin() {
         sessionStorage.removeItem(DRAFT_STORAGE_KEY)
       } catch {}
 
-      setSavedSummary({
-        id: newId,
-        nomComplet: `${nom.trim().toUpperCase()} ${prenom.trim().toUpperCase()}`.trim(),
-        numPasseport: passeport.trim().toUpperCase(),
-        reste: Math.max(0, total - paye),
-        devise,
-      })
-      setMessage({
-        text: '✅ Le dossier du pèlerin a été enregistré avec succès !',
-        type: 'success',
-      })
+      const createdFullName = `${nom.trim().toUpperCase()} ${prenom.trim().toUpperCase()}`.trim()
+      if (saveAndContinueRef.current) {
+        saveAndContinueRef.current = false
+        resetForm(true)
+        nativeToast(`${createdFullName} enregistré — prêt pour le suivant`, 'success')
+      } else {
+        setSavedSummary({
+          id: newId,
+          nomComplet: createdFullName,
+          numPasseport: passeport.trim().toUpperCase(),
+          reste: Math.max(0, total - paye),
+          devise,
+        })
+        setMessage({
+          text: '✅ Le dossier du pèlerin a été enregistré avec succès !',
+          type: 'success',
+        })
+      }
     } catch (err: unknown) {
       console.error(err)
       setMessage({
@@ -1491,7 +1575,7 @@ export default function AjouterPelerin() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 md:bg-gray-50 md:flex md:items-center md:justify-center p-0 md:p-6 lg:p-8">
+    <div className="min-h-screen bg-slate-50">
       {/* =================================================================== */}
       {/* 📱 VERSION MOBILE NATIVE (`md:hidden`)                              */}
       {/* =================================================================== */}
@@ -2411,367 +2495,454 @@ export default function AjouterPelerin() {
       </div>
 
       {/* =================================================================== */}
-      {/* 💻 VERSION PC / TABLETTE (`hidden md:block`)                        */}
+      {/* 💻 VERSION PC / TABLETTE — STUDIO PASSEPORT ÉPURÉ & SANS ÉTIREMENT  */}
       {/* =================================================================== */}
-      <div className="hidden md:block w-full max-w-6xl">
-        <div className="bg-white md:rounded-[2.5rem] shadow-xl border border-gray-100 p-5 md:p-10 min-h-screen md:min-h-0">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-gray-100">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-black text-gray-900 uppercase tracking-tight">
-                Nouveau Dossier Pèlerin
-              </h2>
-              <p className="text-gray-400 font-bold uppercase text-[10px] tracking-widest mt-1">
-                Lecture rapide du passeport • Photo d&apos;identité automatique
+      <div className="hidden md:block w-full max-w-[1160px] mx-auto px-6 py-6 pb-20 space-y-5">
+        {/* Barre supérieure compacte */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link
+              href="/hajj/liste-pelerins"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-200 text-xs font-bold shadow-2xs transition shrink-0"
+            >
+              <ArrowLeft size={14} />
+              <span>Dossiers</span>
+            </Link>
+            <div className="min-w-0">
+              <h1 className="text-xl font-black text-slate-950 tracking-tight leading-tight truncate">
+                Nouveau dossier pèlerin
+              </h1>
+              <p className="text-xs font-medium text-slate-400 mt-0.5">
+                Importez ou collez (<kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-600">Ctrl V</kbd>) un passeport pour remplir automatiquement la fiche
               </p>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              {nusukChecklist.map((item) => (
-                <div
-                  key={item.label}
-                  className={`px-3 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1.5 ${
-                    item.ok
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                      : 'bg-gray-50 text-gray-400 border border-gray-100'
-                  }`}
-                >
-                  <CheckCircle2
-                    size={13}
-                    className={item.ok ? 'text-emerald-600' : 'text-gray-300'}
-                  />
-                  <span>{item.label}</span>
-                </div>
-              ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            {/* BLOC GAUCHE */}
-            <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
-              {/* OPTIONS DE SCAN */}
-              <div className="p-5 bg-blue-50/70 rounded-3xl border-2 border-dashed border-blue-200 shadow-inner space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-black text-blue-900 uppercase flex items-center gap-2">
-                    <Smartphone size={14} /> 1. Mode de Scan Passeport
-                  </label>
-                  {(isScanning || isTwainScanning) && (
-                    <Loader2 className="animate-spin text-blue-600" size={18} />
+          <div className="flex items-center gap-2 flex-wrap">
+            {nusukChecklist.map((item) => (
+              <div
+                key={item.label}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 border ${
+                  item.ok
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                    : 'bg-white text-slate-400 border-slate-200/80'
+                }`}
+              >
+                <CheckCircle2
+                  size={12}
+                  className={item.ok ? 'text-emerald-600' : 'text-slate-300'}
+                />
+                <span>{item.label}</span>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              onClick={() => resetForm(false)}
+              title="Vider tout le formulaire"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-bold transition cursor-pointer"
+            >
+              <RotateCcw size={12} />
+              <span>Vider</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Grille équilibrée 2 colonnes : 380px fixe à gauche (Studio Passeport) + formulaire structuré à droite */}
+        <div className="grid grid-cols-1 lg:grid-cols-[380px_minmax(0,1fr)] gap-6 items-start">
+          {/* ── COLONNE GAUCHE STICKY : STUDIO PASSEPORT & PIÈCES ── */}
+          <aside className="lg:sticky lg:top-6 space-y-4">
+            {/* 1. CARTE PRINCIPALE : IMPORTER & SCANNER (MIS EN ÉVIDENCE) */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault()
+                if (!isDragOver) setIsDragOver(true)
+              }}
+              onDragLeave={() => setIsDragOver(false)}
+              onDrop={handlePassportDrop}
+              className={`bg-white rounded-3xl border shadow-xs p-5 space-y-4 transition-all ${
+                isDragOver
+                  ? 'border-blue-500 ring-4 ring-blue-100 bg-blue-50/30'
+                  : 'border-slate-200/80'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                    <ScanLine size={16} className="text-blue-600" />
+                    <span>Scanner un passeport</span>
+                  </h2>
+                  <p className="text-[11px] font-medium text-slate-400 mt-0.5">
+                    Remplissage automatique + photo 480×640
+                  </p>
+                </div>
+                {(isScanning || isTwainScanning) && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[10.5px] font-bold">
+                    <Loader2 size={12} className="animate-spin" />
+                    Analyse…
+                  </span>
+                )}
+              </div>
+
+              {/* Zone héroïque Importer & Scanner (clic, Glisser-Déposer ou Ctrl+V) */}
+              <label
+                className={`group flex flex-col items-center justify-center text-center px-5 py-6 rounded-2xl border-2 border-dashed transition-all cursor-pointer ${
+                  isDragOver
+                    ? 'border-blue-600 bg-blue-50'
+                    : 'border-blue-200/90 bg-blue-50/35 hover:bg-blue-50/70 hover:border-blue-400'
+                } ${isScanning ? 'opacity-70 pointer-events-none' : ''}`}
+              >
+                <div className="w-12 h-12 rounded-2xl bg-blue-600 group-hover:bg-blue-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 mb-3 transition-transform group-hover:scale-105">
+                  {isScanning ? (
+                    <Loader2 size={22} className="animate-spin" />
+                  ) : (
+                    <Upload size={22} />
                   )}
                 </div>
+                <span className="text-sm font-black text-slate-900">
+                  {isScanning ? scanStageText || 'Lecture rapide en cours…' : 'Importer & Scanner un passeport'}
+                </span>
+                <span className="text-xs font-medium text-slate-500 mt-1">
+                  Cliquez ici, glissez le fichier ou faites <strong className="text-blue-700">Ctrl + V</strong>
+                </span>
+                <span className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-blue-200/70 text-[10.5px] font-bold text-slate-600">
+                  Compatible WhatsApp Web · JPG, PNG
+                </span>
+                <input
+                  type="file"
+                  className="hidden"
+                  accept="image/*"
+                  onChange={handleGalleryScanInput}
+                  disabled={isScanning}
+                />
+              </label>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="flex flex-col items-center justify-center p-3 bg-white rounded-2xl border border-blue-100 cursor-pointer hover:border-blue-300 active:scale-95 transition shadow-xs text-center">
-                    <ScanLine className="text-blue-600 mb-1" size={18} />
-                    <span className="text-[9px] font-black text-blue-900 uppercase leading-tight">
-                      {isScanning ? 'Lecture rapide…' : 'Importer & Lire'}
-                    </span>
-                    <span className="text-[7.5px] text-slate-500">Photo / Scan fichier</span>
-                    <input
-                      type="file"
-                      className="hidden"
-                      accept="image/*"
-                      onChange={handleGalleryScanInput}
-                      disabled={isScanning}
+              {/* Miniature directe du passeport scanné + actions rapides */}
+              {passportSourceSrc && (
+                <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxPreview({
+                        src: passportSourceSrc,
+                        title: `Passeport — ${`${prenom} ${nom}`.trim() || 'Nouveau pèlerin'}`,
+                        fileName: `${`${prenom} ${nom}`.trim() || 'Passeport'}.jpg`,
+                      })
+                    }
+                    className="w-full h-32 rounded-xl overflow-hidden border border-slate-200 bg-white relative group cursor-zoom-in block"
+                  >
+                    <img
+                      src={passportSourceSrc}
+                      alt="Aperçu passeport scanné"
+                      className="w-full h-full object-cover"
                     />
-                  </label>
-
-                  <button
-                    type="button"
-                    onClick={() => setCameraModalOpen(true)}
-                    disabled={isScanning}
-                    className="flex flex-col items-center justify-center p-3 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl border border-slate-900 cursor-pointer active:scale-95 transition shadow-xs text-center disabled:opacity-50"
-                  >
-                    <Camera className="text-emerald-400 mb-1" size={18} />
-                    <span className="text-[9px] font-black uppercase leading-tight">
-                      Caméra Guidée
-                    </span>
-                    <span className="text-[7.5px] opacity-80">Cadre + Netteté live</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={triggerTwainScan}
-                    disabled={isTwainScanning}
-                    className="flex flex-col items-center justify-center p-3 rounded-2xl border bg-blue-600 hover:bg-blue-700 text-white border-blue-600 transition cursor-pointer active:scale-95 text-center shadow-xs disabled:opacity-50"
-                  >
-                    {isTwainScanning ? (
-                      <Loader2 size={18} className="animate-spin mb-1" />
-                    ) : (
-                      <Printer size={18} className="mb-1" />
-                    )}
-                    <span className="text-[9px] font-black uppercase leading-tight">
-                      Numériser
-                    </span>
-                    <span className="text-[7.5px] opacity-80">Scanner à plat / USB</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={toggleFullPageScanner}
-                    className={`flex flex-col items-center justify-center p-3 rounded-2xl border text-center transition cursor-pointer active:scale-95 ${
-                      isFullPageListening
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                        : 'bg-white text-slate-800 border-blue-100 hover:border-emerald-500 shadow-xs'
-                    }`}
-                  >
-                    <Radio
-                      size={18}
-                      className={
-                        isFullPageListening
-                          ? 'text-white mb-1 animate-pulse'
-                          : 'text-emerald-600 mb-1'
-                      }
-                    />
-                    <span className="text-[9px] font-black uppercase leading-tight">
-                      Pleine Page
-                    </span>
-                    <span className="text-[7.5px] opacity-75">
-                      {isFullPageListening ? 'Actif' : 'Vitre USB'}
+                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[10px] font-bold inline-flex items-center gap-1 opacity-90 group-hover:opacity-100">
+                      <Eye size={11} /> Agrandir
                     </span>
                   </button>
-                </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowPhysicalScannerInput((prev) => !prev)
-                      setTimeout(() => physicalInputRef.current?.focus(), 100)
-                    }}
-                    className={`py-2 px-3 rounded-xl border text-[10px] font-black uppercase flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                      showPhysicalScannerInput
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-blue-100 hover:border-blue-300'
-                    }`}
-                  >
-                    <Keyboard size={14} className="text-blue-600" />
-                    <span>Douchette USB</span>
-                  </button>
-
-                  {passportSourceSrc && (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={openPassportCropper}
+                      className="h-8 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Crop size={12} className="text-blue-600" />
+                      <span>Recadrer</span>
+                    </button>
                     <button
                       type="button"
                       onClick={openManualMrzModal}
                       disabled={isScanning}
-                      className="py-2 px-3 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-[10px] font-black uppercase flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      className="h-8 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                     >
-                      <ScanLine size={14} className="text-amber-600" />
+                      <ScanLine size={12} className="text-slate-600" />
                       <span>Relire le code</span>
                     </button>
-                  )}
+                  </div>
                 </div>
+              )}
 
-                {showPhysicalScannerInput && (
-                  <div className="p-3 bg-white rounded-2xl border-2 border-emerald-400 shadow-sm animate-in fade-in space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-black text-emerald-800 uppercase">
-                      <span className="flex items-center gap-1">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block mr-1" />
-                        Prêt pour la douchette
-                      </span>
+              {/* Autres méthodes de scan — DISCRÈTES et pliables */}
+              <div className="pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowOtherScanners((prev) => !prev)}
+                  className="w-full flex items-center justify-between text-[11px] font-bold text-slate-400 hover:text-slate-700 transition cursor-pointer py-1"
+                >
+                  <span>Autres modes (Caméra, Scanner USB, Douchette)</span>
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-150 ${showOtherScanners || showPhysicalScannerInput || isFullPageListening ? 'rotate-180 text-slate-600' : ''}`}
+                  />
+                </button>
+
+                {(showOtherScanners || showPhysicalScannerInput || isFullPageListening) && (
+                  <div className="mt-2.5 space-y-2 animate-in fade-in duration-150">
+                    <div className="grid grid-cols-2 gap-1.5">
                       <button
                         type="button"
-                        onClick={() => setShowPhysicalScannerInput(false)}
-                        className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                        onClick={() => setCameraModalOpen(true)}
+                        disabled={isScanning}
+                        className="h-9 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-700 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                       >
-                        <X size={14} />
+                        <Camera size={13} className="text-slate-500" />
+                        <span>Caméra guidée</span>
                       </button>
-                    </div>
-                    <input
-                      ref={physicalInputRef}
-                      type="text"
-                      value={mrzBuffer}
-                      onChange={handlePhysicalScanChange}
-                      onKeyDown={handlePhysicalScanKeyDown}
-                      placeholder="Glissez le passeport dans la douchette…"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                )}
-              </div>
 
-              {renderMrzVerificationBanner()}
+                      <button
+                        type="button"
+                        onClick={triggerTwainScan}
+                        disabled={isTwainScanning}
+                        className="h-9 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-700 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                      >
+                        {isTwainScanning ? (
+                          <Loader2 size={13} className="animate-spin text-blue-600" />
+                        ) : (
+                          <Printer size={13} className="text-slate-500" />
+                        )}
+                        <span>Scanner USB</span>
+                      </button>
 
-              {/* SECTION PHOTO D'IDENTITÉ NUSUK */}
-              <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black text-gray-700 uppercase flex items-center gap-1.5">
-                    <Camera size={14} className="text-blue-600" /> Photo d&apos;identité Nusuk
-                    (480×640)
-                  </span>
-                  {photoPreview && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPhotoFile(null)
-                        setPhotoPreview(null)
-                        setPhotoQuality(null)
-                        setOriginalPhotoBackup(null)
-                        setWhiteBgApplied(false)
-                      }}
-                      className="text-[9px] font-bold text-red-500 hover:text-red-700 uppercase cursor-pointer"
-                    >
-                      Supprimer
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="w-20 h-28 rounded-2xl border-2 border-dashed border-gray-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-inner relative">
-                    {photoPreview ? (
-                      <img
-                        src={photoPreview}
-                        alt="Aperçu Nusuk"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <ImageIcon size={24} className="text-gray-300" />
-                    )}
-                    {photoPreview && (
-                      <div
-                        className={`absolute bottom-0 inset-x-0 text-[8px] font-black text-white text-center py-0.5 uppercase ${
-                          photoQuality && !photoQuality.faceDetected
-                            ? 'bg-amber-600'
-                            : 'bg-emerald-600'
+                      <button
+                        type="button"
+                        onClick={toggleFullPageScanner}
+                        className={`h-9 px-2.5 rounded-xl border text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                          isFullPageListening
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                            : 'bg-slate-50 hover:bg-slate-100 border-slate-200/80 text-slate-700'
                         }`}
                       >
-                        {photoQuality && !photoQuality.faceDetected ? 'À ajuster' : 'Nusuk OK'}
+                        <Radio size={13} className={isFullPageListening ? 'text-emerald-600 animate-pulse' : 'text-slate-500'} />
+                        <span>{isFullPageListening ? 'Pleine page actif' : 'Pleine page'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowPhysicalScannerInput((prev) => !prev)
+                          setTimeout(() => physicalInputRef.current?.focus(), 100)
+                        }}
+                        className={`h-9 px-2.5 rounded-xl border text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                          showPhysicalScannerInput
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-slate-50 hover:bg-slate-100 border-slate-200/80 text-slate-700'
+                        }`}
+                      >
+                        <Keyboard size={13} className={showPhysicalScannerInput ? 'text-white' : 'text-slate-500'} />
+                        <span>Douchette USB</span>
+                      </button>
+                    </div>
+
+                    {showPhysicalScannerInput && (
+                      <div className="p-3 bg-slate-50 rounded-xl border border-emerald-300 space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-bold text-emerald-700 uppercase">
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                            Prêt pour la douchette
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowPhysicalScannerInput(false)}
+                            className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                        <input
+                          ref={physicalInputRef}
+                          type="text"
+                          value={mrzBuffer}
+                          onChange={handlePhysicalScanChange}
+                          onKeyDown={handlePhysicalScanKeyDown}
+                          placeholder="Glissez le passeport dans la douchette…"
+                          className="w-full h-9 px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 outline-none focus:border-emerald-500"
+                        />
                       </div>
                     )}
                   </div>
-
-                  <div className="flex-1 space-y-1.5">
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(photoSourceSrc || passportSourceSrc) && (
-                        <button
-                          type="button"
-                          onClick={openPhotoCropper}
-                          className="py-2 px-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-1 transition cursor-pointer"
-                        >
-                          <Crop size={12} />
-                          <span>Ajuster</span>
-                        </button>
-                      )}
-
-                      {photoPreview && (
-                        <button
-                          type="button"
-                          disabled={isRemovingBg}
-                          onClick={handleToggleWhiteBackground}
-                          className={`py-2 px-2 rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-1 transition cursor-pointer border ${
-                            whiteBgApplied
-                              ? 'bg-slate-900 text-white border-slate-900'
-                              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
-                          }`}
-                        >
-                          {isRemovingBg ? (
-                            <Loader2 size={12} className="animate-spin" />
-                          ) : whiteBgApplied ? (
-                            <Undo2 size={12} />
-                          ) : (
-                            <Sparkles size={12} />
-                          )}
-                          <span>{whiteBgApplied ? 'Origine' : 'Fond blanc'}</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <label className="block w-full py-2 px-2.5 bg-white border border-gray-200 hover:border-blue-300 rounded-xl text-center text-[10px] font-bold text-gray-700 cursor-pointer transition shadow-2xs">
-                      {photoFile ? 'Remplacer la photo' : 'Choisir une photo'}
-                      <input
-                        type="file"
-                        className="hidden"
-                        accept="image/*"
-                        onChange={handlePhotoFileChange}
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <p className="text-[9px] text-gray-500 font-semibold leading-tight">
-                  {photoFile
-                    ? `480×640 px • ${(photoFile.size / 1024).toFixed(0)} Ko / 100 Ko • Prête`
-                    : 'Format officiel : 480×640 pixels (< 100 Ko) • Cadrage automatique.'}
-                </p>
+                )}
               </div>
+            </div>
 
-              {/* SECTION PIÈCE JOINTE PASSEPORT */}
-              <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black text-gray-700 uppercase flex items-center gap-1.5">
-                    <FileCheck size={14} className="text-blue-600" /> Copie du Passeport (Nusuk &lt;
-                    400 Ko)
-                  </span>
-                  {fileToUpload && (
-                    <span className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
-                      {(fileToUpload.size / 1024).toFixed(0)} Ko (Prêt)
-                    </span>
-                  )}
-                </div>
+            {renderMrzVerificationBanner()}
 
-                <label className="flex items-center px-4 py-3 bg-white rounded-xl border-2 border-dashed border-gray-200 hover:border-blue-300 transition cursor-pointer shadow-xs">
-                  <Upload size={16} className="text-blue-600 mr-2.5 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-gray-700 truncate">
-                      {fileToUpload ? fileToUpload.name : 'Joindre la copie du passeport'}
-                    </p>
-                    <p className="text-[9px] text-gray-400">
-                      Couleurs préservées & poids garanti &lt; 400 Ko
-                    </p>
-                  </div>
-                  <input
-                    type="file"
-                    className="hidden"
-                    accept="image/*,.pdf"
-                    onChange={handlePassportFileChange}
-                  />
-                </label>
-
-                {passportSourceSrc && (
+            {/* 2. PHOTO D'IDENTITÉ NUSUK (480×640) */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                  <Camera size={14} className="text-slate-500" />
+                  <span>Photo d&apos;identité (480×640)</span>
+                </span>
+                {photoPreview && (
                   <button
                     type="button"
-                    onClick={openPassportCropper}
-                    className="w-full py-2 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-center text-[10px] font-black uppercase flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs"
+                    onClick={() => {
+                      setPhotoFile(null)
+                      setPhotoPreview(null)
+                      setPhotoQuality(null)
+                      setOriginalPhotoBackup(null)
+                      setWhiteBgApplied(false)
+                    }}
+                    className="text-[11px] font-bold text-slate-400 hover:text-rose-600 transition cursor-pointer"
                   >
-                    <Crop size={13} className="text-blue-600" />
-                    <span>Recadrer le passeport manuellement</span>
+                    Retirer
                   </button>
                 )}
               </div>
 
-              <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex items-center justify-between px-4">
-                <p className="text-[9px] font-black text-gray-400 uppercase tracking-tighter">
-                  2. Formulaire Pèlerin
-                </p>
+              <div className="flex items-center gap-3.5">
                 <button
                   type="button"
-                  onClick={() => resetForm(false)}
-                  className="text-[9px] font-black text-red-500 hover:text-red-700 flex items-center gap-1 uppercase bg-white px-3 py-1.5 rounded-xl border border-gray-200/60 shadow-sm transition-all active:scale-95 cursor-pointer"
+                  onClick={() => {
+                    if (!photoPreview) return
+                    setLightboxPreview({
+                      src: photoPreview,
+                      title: 'Photo d’identité 480×640',
+                      fileName: `${`${prenom} ${nom}`.trim() || 'Photo'}.jpg`,
+                    })
+                  }}
+                  className={`w-[72px] h-[96px] rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 relative ${
+                    photoPreview ? 'cursor-zoom-in' : ''
+                  }`}
                 >
-                  <RotateCcw size={10} /> Vider le formulaire
+                  {photoPreview ? (
+                    <img
+                      src={photoPreview}
+                      alt="Aperçu photo 480x640"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <ImageIcon size={22} className="text-slate-300" />
+                  )}
+                  {photoPreview && (
+                    <span
+                      className={`absolute bottom-0 inset-x-0 text-[8.5px] font-black text-white text-center py-0.5 uppercase ${
+                        photoQuality && !photoQuality.faceDetected ? 'bg-amber-600' : 'bg-emerald-600'
+                      }`}
+                    >
+                      {photoQuality && !photoQuality.faceDetected ? 'À ajuster' : 'Prête'}
+                    </span>
+                  )}
                 </button>
+
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(photoSourceSrc || passportSourceSrc) && (
+                      <button
+                        type="button"
+                        onClick={openPhotoCropper}
+                        className="h-8 px-2 bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
+                      >
+                        <Crop size={12} />
+                        <span>Ajuster</span>
+                      </button>
+                    )}
+
+                    {photoPreview && (
+                      <button
+                        type="button"
+                        disabled={isRemovingBg}
+                        onClick={handleToggleWhiteBackground}
+                        className={`h-8 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer border ${
+                          whiteBgApplied
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border-slate-200'
+                        }`}
+                      >
+                        {isRemovingBg ? (
+                          <Loader2 size={12} className="animate-spin" />
+                        ) : whiteBgApplied ? (
+                          <Undo2 size={12} />
+                        ) : (
+                          <Sparkles size={12} />
+                        )}
+                        <span>{whiteBgApplied ? 'Origine' : 'Fond blanc'}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <label className="flex items-center justify-center w-full h-8 px-2.5 bg-white border border-slate-200 hover:border-blue-300 rounded-xl text-[11px] font-bold text-slate-700 cursor-pointer transition">
+                    {photoFile ? 'Remplacer la photo' : 'Importer une photo'}
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handlePhotoFileChange}
+                    />
+                  </label>
+
+                  <p className="text-[10px] text-slate-400 font-medium leading-tight">
+                    {photoFile
+                      ? `${(photoFile.size / 1024).toFixed(0)} Ko / 100 Ko · 480×640 px`
+                      : 'Cadrage auto 480×640 (< 100 Ko)'}
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* BLOC DROIT : FORMULAIRE PC */}
-            <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-5">
-              {message.text && (
-                <div
-                  className={`p-4 rounded-2xl font-bold text-xs tracking-wide shadow-xs border ${
-                    message.type === 'success'
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : message.type === 'info'
-                      ? 'bg-blue-50 text-blue-800 border-blue-200'
-                      : 'bg-rose-50 text-rose-800 border-rose-200'
-                  }`}
-                >
-                  {message.text}
-                </div>
-              )}
+            {/* 3. COPIE DU PASSEPORT (< 400 Ko) */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                  <FileCheck size={14} className="text-slate-500" />
+                  <span>Copie du passeport</span>
+                </span>
+                {fileToUpload && (
+                  <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full tabular-nums">
+                    {(fileToUpload.size / 1024).toFixed(0)} Ko
+                  </span>
+                )}
+              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="flex items-center gap-2.5 px-3 py-2.5 bg-slate-50 hover:bg-slate-100/80 rounded-xl border border-dashed border-slate-200 hover:border-blue-300 transition cursor-pointer">
+                <Upload size={14} className="text-blue-600 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-slate-700 truncate">
+                    {fileToUpload ? fileToUpload.name : 'Joindre une copie (image ou PDF)'}
+                  </p>
+                  <p className="text-[10px] text-slate-400">Optimisé automatiquement &lt; 400 Ko</p>
+                </div>
+                <input
+                  type="file"
+                  className="hidden"
+                  accept="image/*,.pdf"
+                  onChange={handlePassportFileChange}
+                />
+              </label>
+            </div>
+          </aside>
+
+          {/* ── COLONNE DROITE : FORMULAIRE STRUCTURÉ EN 3 CARTES BLANCHES ── */}
+          <form ref={pcFormRef} onSubmit={handleSubmit} className="min-w-0 space-y-5">
+            {message.text && (
+              <div
+                className={`px-4 py-3 rounded-2xl font-bold text-xs border ${
+                  message.type === 'success'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : message.type === 'info'
+                    ? 'bg-blue-50 text-blue-800 border-blue-200'
+                    : 'bg-rose-50 text-rose-800 border-rose-200'
+                }`}
+              >
+                {message.text}
+              </div>
+            )}
+
+            {/* CARTE 1 : IDENTITÉ & PASSEPORT */}
+            <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                  <UserRound size={15} className="text-blue-600" />
+                  <span>Identité & Passeport</span>
+                </h2>
+                <span className="text-[11px] font-semibold text-slate-400">Champs * obligatoires</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3.5">
                 <div>
-                  <div className="flex items-center justify-between ml-4 mr-2 mb-1">
-                    <label className="text-[10px] font-black text-gray-400 uppercase">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider">
                       Nom de famille *
                     </label>
                     {renderFieldVerifyBadge('nom')}
@@ -2783,18 +2954,19 @@ export default function AjouterPelerin() {
                       setNom(e.target.value)
                       markFieldEdited('nom')
                     }}
-                    className={`w-full px-5 py-4 rounded-2xl border-2 text-gray-900 text-base font-bold outline-none transition-all uppercase ${
+                    className={`w-full h-11 px-3.5 rounded-xl border text-slate-900 text-sm font-bold outline-none transition uppercase ${
                       isFieldFlagged('nom')
                         ? 'border-amber-400 bg-amber-50/40'
-                        : 'border-gray-100 bg-gray-50 focus:border-blue-600 focus:bg-white'
+                        : 'border-slate-200 bg-slate-50 focus:border-blue-600 focus:bg-white'
                     }`}
                     placeholder="NOM DE FAMILLE"
                     required
                   />
                 </div>
+
                 <div>
-                  <div className="flex items-center justify-between ml-4 mr-2 mb-1">
-                    <label className="text-[10px] font-black text-gray-400 uppercase">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider">
                       Prénom(s) *
                     </label>
                     {renderFieldVerifyBadge('prenom')}
@@ -2806,10 +2978,10 @@ export default function AjouterPelerin() {
                       setPrenom(e.target.value)
                       markFieldEdited('prenom')
                     }}
-                    className={`w-full px-5 py-4 rounded-2xl border-2 text-gray-900 text-base font-bold outline-none transition-all uppercase ${
+                    className={`w-full h-11 px-3.5 rounded-xl border text-slate-900 text-sm font-bold outline-none transition uppercase ${
                       isFieldFlagged('prenom')
                         ? 'border-amber-400 bg-amber-50/40'
-                        : 'border-gray-100 bg-gray-50 focus:border-blue-600 focus:bg-white'
+                        : 'border-slate-200 bg-slate-50 focus:border-blue-600 focus:bg-white'
                     }`}
                     placeholder="TOUS LES PRÉNOMS"
                     required
@@ -2817,175 +2989,54 @@ export default function AjouterPelerin() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 gap-3.5">
+                {/* Sexe en 2 segments 1-clic */}
                 <div>
-                  <label className="text-[10px] font-black text-blue-600 uppercase ml-4 mb-1 flex items-center gap-1">
-                    <CalendarDays size={12} /> Inscription
-                  </label>
-                  <input
-                    type="date"
-                    value={dateInscription}
-                    onChange={(e) => setDateInscription(e.target.value)}
-                    className="w-full px-4 py-4 rounded-2xl border-2 border-blue-50 bg-blue-50/30 text-gray-900 font-bold text-sm focus:border-blue-600 outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase ml-4 mb-1 block">
-                    Campagne
-                  </label>
-                  <select
-                    value={campagne ?? ''}
-                    onChange={(e) =>
-                      setCampagne(e.target.value ? Number(e.target.value) : null)
-                    }
-                    className="w-full px-4 py-4 rounded-2xl border-2 border-gray-100 bg-gray-50 text-gray-900 font-bold text-sm focus:border-blue-600 outline-none"
-                  >
-                    <option value="">SÉLECTIONNER</option>
-                    {campaignOptions.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between ml-4 mr-2 mb-1">
-                    <label className="text-[10px] font-black text-gray-400 uppercase flex items-center gap-1">
-                      <UserRound size={12} /> Sexe
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider">
+                      Sexe
                     </label>
                     {renderFieldVerifyBadge('sexe')}
                   </div>
-                  <select
-                    value={sexe}
-                    onChange={(e) => {
-                      setSexe(e.target.value)
-                      markFieldEdited('sexe')
-                    }}
-                    className={`w-full px-4 py-4 rounded-2xl border-2 text-gray-900 font-bold text-sm outline-none transition-all cursor-pointer ${
+                  <div
+                    className={`grid grid-cols-2 gap-1 p-1 h-11 rounded-xl border ${
                       isFieldFlagged('sexe')
                         ? 'border-amber-400 bg-amber-50/40'
-                        : 'border-gray-100 bg-gray-50 focus:border-blue-600'
+                        : 'border-slate-200 bg-slate-100/80'
                     }`}
                   >
-                    <option value="">SÉLECTIONNER</option>
-                    <option value="HOMME">HOMME</option>
-                    <option value="FEMME">FEMME</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase ml-4 mb-1 block">
-                    Référence / Groupe
-                  </label>
-                  <input
-                    type="text"
-                    value={reference}
-                    onChange={(e) => setReference(e.target.value)}
-                    className="w-full px-5 py-4 rounded-2xl border-2 border-gray-100 bg-gray-50 text-gray-900 font-bold focus:border-blue-600 focus:bg-white outline-none uppercase"
-                    placeholder="GRP-A"
-                  />
-                  {smartSuggestions.references.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1.5 ml-1">
-                      {smartSuggestions.references.map((refName) => (
-                        <button
-                          key={refName}
-                          type="button"
-                          onClick={() => setReference(refName)}
-                          className="px-2 py-0.5 rounded-lg bg-gray-100 hover:bg-blue-50 text-gray-600 hover:text-blue-700 text-[10px] font-bold cursor-pointer"
-                        >
-                          {refName}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between ml-4 mr-2 mb-1">
-                    <label className="text-[10px] font-black text-gray-400 uppercase">
-                      N° Passeport
-                    </label>
-                    {renderFieldVerifyBadge('passeport')}
+                    {(['HOMME', 'FEMME'] as const).map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => {
+                          setSexe(opt)
+                          markFieldEdited('sexe')
+                        }}
+                        className={`rounded-lg text-xs font-bold transition cursor-pointer ${
+                          sexe === opt
+                            ? 'bg-white text-slate-950 shadow-xs'
+                            : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        {opt === 'HOMME' ? 'Homme' : 'Femme'}
+                      </button>
+                    ))}
                   </div>
-                  <input
-                    type="text"
-                    value={passeport}
-                    onChange={(e) => {
-                      setPasseport(e.target.value)
-                      markFieldEdited('passeport')
-                    }}
-                    className={`w-full px-5 py-4 rounded-2xl border-2 font-mono text-gray-900 font-bold outline-none uppercase ${
-                      duplicatePassportMatch?.isSameCampagne
-                        ? 'border-rose-400 bg-rose-50/40'
-                        : isFieldFlagged('passeport')
-                        ? 'border-amber-400 bg-amber-50/40'
-                        : 'border-gray-100 bg-gray-50 focus:border-blue-600 focus:bg-white'
-                    }`}
-                    placeholder="A000000"
-                  />
                 </div>
-              </div>
 
-              {renderDuplicateWarning()}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase ml-4 mb-1 block">
-                    Intermédiaire / Agence
-                  </label>
-                  <input
-                    type="text"
-                    value={associe}
-                    onChange={(e) => setAssocie(e.target.value)}
-                    className="w-full px-5 py-4 rounded-2xl border-2 border-gray-100 bg-gray-50 text-gray-900 font-bold focus:border-blue-600 focus:bg-white outline-none uppercase"
-                    placeholder="NOM DE L'ASSOCIÉ"
-                  />
-                  {smartSuggestions.associes.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1.5 ml-1">
-                      {smartSuggestions.associes.map((aName) => (
-                        <button
-                          key={aName}
-                          type="button"
-                          onClick={() => setAssocie(aName)}
-                          className="px-2 py-0.5 rounded-lg bg-gray-100 hover:bg-blue-50 text-gray-600 hover:text-blue-700 text-[10px] font-bold cursor-pointer"
-                        >
-                          {aName}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase ml-4 mb-1 block">
-                    Téléphone
-                  </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-5 py-4 rounded-2xl border-2 border-gray-100 bg-gray-50 text-gray-900 font-bold focus:border-blue-600 focus:bg-white outline-none"
-                    placeholder="70 00 00 00"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <div className="flex items-center justify-between ml-4 mr-2 mb-1">
-                    <label className="text-[10px] font-black text-gray-400 uppercase">
-                      Date de naissance
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider">
+                      Naissance
                     </label>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       {pilgrimAgeInfo && !pilgrimAgeInfo.invalid && (
                         <span
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md tabular-nums ${
                             pilgrimAgeInfo.age < 18
                               ? 'bg-amber-100 text-amber-800'
-                              : 'bg-gray-100 text-gray-700'
+                              : 'bg-slate-100 text-slate-600'
                           }`}
                         >
                           {pilgrimAgeInfo.age} ans
@@ -3001,23 +3052,63 @@ export default function AjouterPelerin() {
                       setDateNaissance(e.target.value)
                       markFieldEdited('dateNaissance')
                     }}
-                    className={`w-full px-4 py-4 rounded-2xl border-2 text-gray-900 font-bold text-sm outline-none ${
+                    className={`w-full h-11 px-3 rounded-xl border text-slate-900 font-bold text-xs outline-none transition ${
                       isFieldFlagged('dateNaissance') || pilgrimAgeInfo?.invalid
                         ? 'border-amber-400 bg-amber-50/40'
-                        : 'border-gray-100 bg-gray-50 focus:border-blue-600 focus:bg-white'
+                        : 'border-slate-200 bg-slate-50 focus:border-blue-600 focus:bg-white'
                     }`}
                   />
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between ml-4 mr-2 mb-1">
-                    <label className="text-[10px] font-black text-gray-400 uppercase">
-                      Exp. Passeport
+                  <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider block mb-1.5">
+                    Téléphone
+                  </label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-bold text-sm tabular-nums focus:border-blue-600 focus:bg-white outline-none transition"
+                    placeholder="70 00 00 00"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3.5">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider">
+                      N° Passeport
                     </label>
-                    <div className="flex items-center gap-1.5">
+                    {renderFieldVerifyBadge('passeport')}
+                  </div>
+                  <input
+                    type="text"
+                    value={passeport}
+                    onChange={(e) => {
+                      setPasseport(e.target.value)
+                      markFieldEdited('passeport')
+                    }}
+                    className={`w-full h-11 px-3.5 rounded-xl border font-mono text-slate-900 font-bold text-sm outline-none transition uppercase ${
+                      duplicatePassportMatch?.isSameCampagne
+                        ? 'border-rose-400 bg-rose-50/40'
+                        : isFieldFlagged('passeport')
+                        ? 'border-amber-400 bg-amber-50/40'
+                        : 'border-slate-200 bg-slate-50 focus:border-blue-600 focus:bg-white'
+                    }`}
+                    placeholder="A000000"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider">
+                      Expiration passeport
+                    </label>
+                    <div className="flex items-center gap-1">
                       {passportValidityInfo.status === 'valid' && (
-                        <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                          Valide (+{passportValidityInfo.monthsLeft} mois)
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">
+                          +{passportValidityInfo.monthsLeft} mois
                         </span>
                       )}
                       {renderFieldVerifyBadge('dateExpiration')}
@@ -3030,183 +3121,332 @@ export default function AjouterPelerin() {
                       setDateExpiration(e.target.value)
                       markFieldEdited('dateExpiration')
                     }}
-                    className={`w-full px-4 py-4 rounded-2xl border-2 text-gray-900 font-bold text-sm outline-none ${
+                    className={`w-full h-11 px-3 rounded-xl border text-slate-900 font-bold text-xs outline-none transition ${
                       passportValidityInfo.status === 'expired'
-                        ? 'border-rose-500 bg-rose-50 text-rose-900'
-                        : passportValidityInfo.status === 'soon' ||
-                          isFieldFlagged('dateExpiration')
-                        ? 'border-amber-500 bg-amber-50/40'
-                        : 'border-gray-100 bg-gray-50 focus:border-blue-600 focus:bg-white'
+                        ? 'border-rose-400 bg-rose-50 text-rose-900'
+                        : passportValidityInfo.status === 'soon' || isFieldFlagged('dateExpiration')
+                        ? 'border-amber-400 bg-amber-50/40'
+                        : 'border-slate-200 bg-slate-50 focus:border-blue-600 focus:bg-white'
                     }`}
                   />
                   {passportValidityInfo.status === 'expired' && (
-                    <p className="text-[10px] font-black text-rose-600 mt-1 ml-2 uppercase">
-                      ⛔ Passeport expiré — renouvellement requis
+                    <p className="text-[10.5px] font-bold text-rose-600 mt-1">
+                      Passeport expiré — renouvellement requis
                     </p>
                   )}
                   {passportValidityInfo.status === 'soon' && (
-                    <p className="text-[10px] font-black text-amber-600 mt-1 ml-2 uppercase">
-                      ⚠️ Expire dans moins de 6 mois ({passportValidityInfo.monthsLeft} mois)
+                    <p className="text-[10.5px] font-bold text-amber-600 mt-1">
+                      Expire dans moins de 6 mois ({passportValidityInfo.monthsLeft} mois)
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="space-y-3">
-                {smartSuggestions.packages.length > 0 && (
-                  <div>
-                    <span className="text-[10px] font-black text-gray-400 uppercase ml-4 mb-1.5 block">
-                      Forfaits rapides (pré-remplit le tarif)
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      {smartSuggestions.packages.map((pkg) => (
+              {renderDuplicateWarning()}
+            </section>
+
+            {/* CARTE 2 : DOSSIER & GROUPE */}
+            <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+              <div className="pb-3 border-b border-slate-100">
+                <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                  <CalendarDays size={15} className="text-slate-500" />
+                  <span>Campagne & Rattachement</span>
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider block mb-1.5">
+                    Campagne
+                  </label>
+                  <select
+                    value={campagne ?? ''}
+                    onChange={(e) =>
+                      setCampagne(e.target.value ? Number(e.target.value) : null)
+                    }
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-bold text-sm focus:border-blue-600 focus:bg-white outline-none transition"
+                  >
+                    <option value="">Sélectionner</option>
+                    {campaignOptions.map((y) => (
+                      <option key={y} value={y}>
+                        Campagne {y}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider block mb-1.5">
+                    Date d&apos;inscription
+                  </label>
+                  <input
+                    type="date"
+                    value={dateInscription}
+                    onChange={(e) => setDateInscription(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-bold text-xs focus:border-blue-600 focus:bg-white outline-none transition"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider block mb-1.5">
+                    Référence / Groupe
+                  </label>
+                  <input
+                    type="text"
+                    value={reference}
+                    onChange={(e) => setReference(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-bold text-sm focus:border-blue-600 focus:bg-white outline-none transition uppercase"
+                    placeholder="Ex : GRP-A"
+                  />
+                  {smartSuggestions.references.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {smartSuggestions.references.map((refName) => (
                         <button
-                          key={pkg.name}
+                          key={refName}
                           type="button"
-                          onClick={() => applyPackageSuggestion(pkg)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-black border transition cursor-pointer ${
-                            nomPackage.toUpperCase() === pkg.name
+                          onClick={() => setReference(refName)}
+                          className={`px-2 py-0.5 rounded-lg text-[10.5px] font-bold transition cursor-pointer border ${
+                            reference.toUpperCase() === refName
                               ? 'bg-blue-600 text-white border-blue-600'
-                              : 'bg-blue-50/60 hover:bg-blue-100 text-blue-900 border-blue-200'
+                              : 'bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-700 border-slate-200'
                           }`}
                         >
-                          {pkg.name}
-                          {pkg.price > 0
-                            ? ` • ${formatHajjMoney(pkg.price, pkg.devise)}`
-                            : ''}
+                          {refName}
                         </button>
                       ))}
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
 
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase ml-4 mb-1.5 block">
-                    Devise de paiement
+                  <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider block mb-1.5">
+                    Intermédiaire / Associé
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {HAJJ_CURRENCIES.map((cur) => {
-                      const active = devise === cur.code
-                      return (
+                  <input
+                    type="text"
+                    value={associe}
+                    onChange={(e) => setAssocie(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-bold text-sm focus:border-blue-600 focus:bg-white outline-none transition uppercase"
+                    placeholder="Nom de l'associé"
+                  />
+                  {smartSuggestions.associes.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {smartSuggestions.associes.map((aName) => (
                         <button
-                          key={cur.code}
+                          key={aName}
                           type="button"
-                          onClick={() => setDevise(cur.code)}
-                          className={`py-3 px-3 rounded-2xl border-2 font-black text-xs uppercase tracking-wider transition-all cursor-pointer active:scale-95 ${
-                            active
-                              ? cur.pillActiveClass
-                              : 'bg-gray-50 border-gray-100 text-gray-600 hover:border-gray-300'
+                          onClick={() => setAssocie(aName)}
+                          className={`px-2 py-0.5 rounded-lg text-[10.5px] font-bold transition cursor-pointer border ${
+                            associe.toUpperCase() === aName
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
                           }`}
                         >
-                          {cur.label}
+                          {aName}
                         </button>
-                      )
-                    })}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
+              </div>
+            </section>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-gray-900 p-4 rounded-2xl shadow-inner">
-                    <label className="text-[9px] font-black text-gray-400 uppercase mb-1 block">
-                      Prix Total ({getHajjCurrencySymbol(devise)}) *
-                    </label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9\s]*"
-                      value={totalInput}
-                      onChange={(e) => {
-                        setTotalInput(formatAmount(e.target.value))
-                        setTotal(parseAmount(e.target.value))
-                      }}
-                      placeholder="0"
-                      className="w-full bg-transparent text-white font-black text-lg tabular-nums outline-none"
-                      required
-                    />
-                  </div>
-                  <div
-                    className={`p-4 rounded-2xl shadow-inner ${
-                      isOverpaid ? 'bg-rose-600' : 'bg-green-600'
-                    }`}
-                  >
-                    <label className="text-[9px] font-black text-white/80 uppercase mb-1 block">
-                      Acompte ({getHajjCurrencySymbol(devise)})
-                    </label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9\s]*"
-                      value={payeInput}
-                      onChange={(e) => {
-                        setPayeInput(formatAmount(e.target.value))
-                        setPaye(parseAmount(e.target.value))
-                      }}
-                      placeholder="0"
-                      className="w-full bg-transparent text-white font-black text-lg tabular-nums outline-none"
-                    />
-                  </div>
+            {/* CARTE 3 : FORFAIT, PAIEMENT & NOTES */}
+            <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 flex-wrap">
+                <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                  <Wallet size={15} className="text-slate-500" />
+                  <span>Forfait, Paiement & Notes</span>
+                </h2>
+
+                <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-xl">
+                  {HAJJ_CURRENCIES.map((cur) => (
+                    <button
+                      key={cur.code}
+                      type="button"
+                      onClick={() => setDevise(cur.code)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                        devise === cur.code
+                          ? 'bg-white text-slate-950 shadow-xs'
+                          : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      {cur.shortLabel}
+                    </button>
+                  ))}
                 </div>
-
-                {isOverpaid && (
-                  <p className="text-xs font-black text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-4 py-2.5">
-                    ⚠️ L&apos;acompte dépasse le prix total du forfait !
-                  </p>
-                )}
               </div>
 
+              {smartSuggestions.packages.length > 0 && (
+                <div>
+                  <span className="text-[10.5px] font-bold text-slate-400 block mb-1.5">
+                    Forfaits habituels (1 clic = nom + tarif)
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {smartSuggestions.packages.map((pkg) => (
+                      <button
+                        key={pkg.name}
+                        type="button"
+                        onClick={() => applyPackageSuggestion(pkg)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                          nomPackage.toUpperCase() === pkg.name
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border-slate-200'
+                        }`}
+                      >
+                        {pkg.name}
+                        {pkg.price > 0 ? ` · ${formatHajjMoney(pkg.price, pkg.devise)}` : ''}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-3.5">
+                <div className="p-3.5 rounded-xl bg-slate-900 text-white">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                    Prix total ({getHajjCurrencySymbol(devise)}) *
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9\s]*"
+                    value={totalInput}
+                    onChange={(e) => {
+                      setTotalInput(formatAmount(e.target.value))
+                      setTotal(parseAmount(e.target.value))
+                    }}
+                    placeholder="0"
+                    className="w-full bg-transparent text-white font-black text-lg tabular-nums outline-none"
+                    required
+                  />
+                </div>
+
+                <div
+                  className={`p-3.5 rounded-xl border ${
+                    isOverpaid
+                      ? 'bg-rose-50 border-rose-300'
+                      : 'bg-emerald-50/70 border-emerald-200'
+                  }`}
+                >
+                  <label
+                    className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${
+                      isOverpaid ? 'text-rose-600' : 'text-emerald-700'
+                    }`}
+                  >
+                    Acompte ({getHajjCurrencySymbol(devise)})
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9\s]*"
+                    value={payeInput}
+                    onChange={(e) => {
+                      setPayeInput(formatAmount(e.target.value))
+                      setPaye(parseAmount(e.target.value))
+                    }}
+                    placeholder="0"
+                    className={`w-full bg-transparent font-black text-lg tabular-nums outline-none ${
+                      isOverpaid ? 'text-rose-700' : 'text-emerald-900'
+                    }`}
+                  />
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    Reste à payer
+                  </span>
+                  <span className="font-black text-lg text-slate-900 tabular-nums truncate">
+                    {formatHajjMoney(Math.max(0, total - paye), devise)}
+                  </span>
+                </div>
+              </div>
+
+              {isOverpaid && (
+                <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5">
+                  L&apos;acompte saisi dépasse le prix total du forfait.
+                </p>
+              )}
+
               <div>
-                <label className="text-[10px] font-black text-gray-400 uppercase ml-4 mb-1 block">
-                  Nom du Package (Optionnel)
+                <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider block mb-1.5">
+                  Nom du package (optionnel)
                 </label>
                 <input
                   type="text"
                   value={nomPackage}
                   onChange={(e) => setNomPackage(e.target.value)}
-                  className="w-full px-5 py-4 rounded-2xl border-2 border-gray-100 bg-gray-50 text-gray-900 text-base font-bold focus:border-blue-600 focus:bg-white outline-none transition-all uppercase"
-                  placeholder="Ex: PREMIUM, ÉCONOMIQUE, ETC."
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm font-bold focus:border-blue-600 focus:bg-white outline-none transition uppercase"
+                  placeholder="Ex : PREMIUM, ÉCONOMIQUE…"
                 />
               </div>
 
               <div>
-                <label className="text-[10px] font-black text-gray-400 uppercase ml-4 mb-1 flex items-center gap-1.5">
-                  <FileText size={12} className="text-blue-600" /> Notes & Commentaires (Optionnel)
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <FileText size={12} className="text-slate-400" /> Notes & observations
+                  </label>
+                  <VoiceMicButton
+                    onTranscript={(spoken) =>
+                      setNotes((prev) => (prev ? `${prev.trim()} ${spoken}` : spoken))
+                    }
+                    className="w-7 h-7 rounded-full"
+                    size={13}
+                    ariaLabel="Dicter une note"
+                  />
+                </div>
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Observations médicales, demandes particulières, régime alimentaire, statut spécial…"
-                  className="w-full px-5 py-3.5 rounded-2xl border-2 border-gray-100 bg-gray-50 text-gray-900 font-semibold text-sm focus:border-blue-600 focus:bg-white outline-none transition-all resize-none"
+                  placeholder="Observations médicales, régime alimentaire, demandes particulières…"
+                  className="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-medium text-sm focus:border-blue-600 focus:bg-white outline-none transition resize-none"
                 />
               </div>
+            </section>
 
-              <div className="flex justify-between items-center px-5 py-4 bg-gray-100 rounded-2xl border border-gray-200/50 shadow-sm">
-                <span className="text-[10px] font-black uppercase text-gray-500 tracking-wider">
-                  Reste à payer :
-                </span>
-                <span className="font-black text-lg text-gray-900 tabular-nums">
-                  {formatHajjMoney(Math.max(0, total - paye), devise)}
-                </span>
-              </div>
+            {/* BARRE D'ACTION FINALE : ENREGISTRER & ENCHAÎNER */}
+            <div className="flex items-center justify-end gap-3 pt-1">
+              <button
+                type="submit"
+                disabled={loading || !agenceId || !profileReady || isOverpaid}
+                onClick={() => {
+                  saveAndContinueRef.current = true
+                }}
+                className="h-12 px-5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-xs inline-flex items-center justify-center gap-2 shadow-2xs transition cursor-pointer disabled:opacity-50"
+              >
+                <UserPlus size={15} className="text-blue-600" />
+                <span>Enregistrer &amp; suivant (même groupe)</span>
+              </button>
 
               <button
                 type="submit"
                 disabled={loading || !agenceId || !profileReady || isOverpaid}
-                className={`w-full py-5 rounded-2xl text-white font-black text-lg shadow-lg active:scale-95 transition-all flex items-center justify-center gap-3 cursor-pointer ${
+                onClick={() => {
+                  saveAndContinueRef.current = false
+                }}
+                className={`h-12 px-6 rounded-xl text-white font-black text-sm shadow-md transition inline-flex items-center justify-center gap-2 cursor-pointer ${
                   loading || !agenceId || !profileReady || isOverpaid
-                    ? 'bg-gray-400 cursor-not-allowed'
+                    ? 'bg-slate-400 cursor-not-allowed shadow-none'
                     : 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/20'
                 }`}
               >
-                {loading ? <Loader2 className="animate-spin" /> : <Save size={20} />}
-                {loading
-                  ? 'ENREGISTREMENT EN COURS…'
-                  : !profileReady
-                  ? 'CHARGEMENT…'
-                  : 'ENREGISTRER LE DOSSIER'}
+                {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                <span>
+                  {loading
+                    ? 'Enregistrement…'
+                    : !profileReady
+                    ? 'Chargement…'
+                    : 'Enregistrer le dossier'}
+                </span>
+                <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-bold">
+                  Ctrl ↵
+                </kbd>
               </button>
-            </form>
-          </div>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -3315,6 +3555,14 @@ export default function AjouterPelerin() {
         onRotate90={handleRotatePassportSource}
         onCancel={() => setMrzModalOpen(false)}
         onConfirm={handleConfirmManualMrzRescan}
+      />
+
+      <NativeImageLightbox
+        open={Boolean(lightboxPreview)}
+        src={lightboxPreview?.src ?? null}
+        title={lightboxPreview?.title}
+        fileName={lightboxPreview?.fileName}
+        onClose={() => setLightboxPreview(null)}
       />
     </div>
   )

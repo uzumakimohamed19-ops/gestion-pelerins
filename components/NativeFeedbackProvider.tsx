@@ -62,11 +62,10 @@ export default function NativeFeedbackProvider() {
 
   return createPortal(
     <>
-      {/* Pilule toast globale parfaitement centrée tout en haut, hors des listes */}
+      {/* Pilule toast globale : centrée en haut sur mobile, discrète en bas à droite sur PC */}
       {toast && (
         <div
-          className="fixed inset-x-0 z-[100001] pointer-events-none flex justify-center px-4"
-          style={{ top: 'max(0.85rem, calc(env(safe-area-inset-top) + 0.5rem))' }}
+          className="fixed inset-x-0 md:inset-x-auto md:right-6 md:bottom-6 z-[100001] pointer-events-none flex justify-center md:justify-end px-4 md:px-0 top-[max(0.85rem,calc(env(safe-area-inset-top)+0.5rem))] md:top-auto"
         >
           <div
             role="status"

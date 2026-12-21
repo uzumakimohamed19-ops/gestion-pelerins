@@ -650,7 +650,10 @@ export default function ListePelerins() {
       cell.alignment = { vertical: 'middle', horizontal: 'center' }
       cell.border = { top: { style: 'thin', color: { argb: 'FF1E40AF' } }, bottom: { style: 'medium', color: { argb: 'FF0F172A' } } }
     })
-    pelerinsFiltrés.forEach((p) => {
+    const excelRows = selectedIds.size > 0
+      ? pelerinsTries.filter((p) => selectedIds.has(p.id))
+      : pelerinsTries
+    excelRows.forEach((p) => {
       const fixedNum = pelerinNumberMap.get(p.id) || '-'
       const row = worksheet.addRow({
         num: fixedNum,
