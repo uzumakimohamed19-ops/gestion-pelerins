@@ -90,7 +90,6 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       { kind: 'nav', id: 'nav-ajouter', label: 'Nouveau pèlerin', sub: 'Scanner un passeport ou créer un dossier', href: '/hajj/ajouter-pelerin', icon: UserPlus },
       { kind: 'nav', id: 'nav-hotels', label: 'Hôtels & Chambres', sub: 'Répartition La Mecque & Médine', href: '/hajj/repartition-hotels', icon: BedDouble },
       { kind: 'nav', id: 'nav-documents', label: 'Documents', sub: 'Passeports et photos d’identité', href: '/hajj/documents', icon: FileText },
-      { kind: 'nav', id: 'nav-nusuk', label: 'Plateforme MDH & Nusuk', sub: 'Suivi des inscriptions plateformes', href: '/hajj/nusuk', icon: Globe },
       ...(isDirection
         ? [{ kind: 'nav' as const, id: 'nav-etat', label: 'État général', sub: 'Pilotage global direction', href: '/hajj/etat-general', icon: BarChart3 }]
         : []),

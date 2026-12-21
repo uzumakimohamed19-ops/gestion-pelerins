@@ -150,7 +150,6 @@ export default function Navbar() {
     { name: 'Ajouter', href: '/hajj/ajouter-pelerin', icon: UserPlus },
     { name: 'Hôtels & Chambres', href: '/hajj/repartition-hotels', icon: BedDouble },
     { name: 'Documents', href: '/hajj/documents', icon: FileText },
-    { name: 'Plateforme MDH et nusuk', href: '/hajj/nusuk', icon: Globe }, 
     ...(isDirection ? [{ name: 'État général', href: '/hajj/etat-general', icon: BarChart3 }] : []),
     ...(canAccessCompta ? [{ name: 'Comptabilité', href: '/hajj/comptabilite', icon: PieChart }] : []),
     ...(canAccessCompta ? [{ name: 'Virements', href: '/hajj/virements', icon: Landmark }] : []),

@@ -1197,14 +1197,14 @@ export default function ListePelerins() {
 
           return (
             <div
-              className="fixed inset-0 z-[9999] flex items-end md:items-stretch justify-center md:justify-end p-0 bg-slate-950/45 md:bg-slate-950/35 backdrop-blur-xs animate-in fade-in duration-150 touch-none"
+              className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-950/50 backdrop-blur-xs animate-in fade-in duration-150 touch-none"
               onClick={() => {
                 hapticTap()
                 setQuickViewPelerin(null)
               }}
             >
               <div
-                className="relative bg-white rounded-t-[2rem] md:rounded-none md:rounded-l-2xl shadow-2xl w-full md:w-[460px] md:max-w-[460px] overflow-hidden border-t md:border-t-0 md:border-l border-slate-200/90 flex flex-col max-h-[92dvh] md:h-full md:max-h-screen animate-in slide-in-from-bottom md:slide-in-from-right duration-200 transition-transform touch-auto"
+                className="relative bg-white rounded-t-[2rem] md:rounded-3xl shadow-2xl w-full md:max-w-[460px] overflow-hidden border-t md:border border-slate-200/90 flex flex-col max-h-[92dvh] md:max-h-[88vh] animate-in slide-in-from-bottom md:zoom-in-95 duration-200 transition-transform touch-auto"
                 style={sheetDragY > 0 ? { transform: `translateY(${sheetDragY}px)`, transition: 'none' } : undefined}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -3179,12 +3179,11 @@ export default function ListePelerins() {
                 })}
               </div>
 
-              {/* ── TABLEAU DESKTOP PRO : EN-TÊTE COLLANT, TRIABLE, COPIE 1-CLIC & SÉLECTION DIRECTE ── */}
-              <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                <div className="overflow-auto max-h-[72vh] overscroll-contain">
-                  <table className="w-full text-left border-collapse">
-                    <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs shadow-[inset_0_-1px_0_rgba(226,232,240,1)]">
-                      <tr>
+              {/* ── TABLEAU DESKTOP PLEINE PAGE : SCROLL NATUREL, TRIABLE, COPIE 1-CLIC & SÉLECTION DIRECTE ── */}
+              <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-slate-50/90 border-b border-slate-200">
+                    <tr>
                         <th className="pl-5 pr-1 py-3.5 w-10">
                           <button
                             type="button"
@@ -3456,7 +3455,6 @@ export default function ListePelerins() {
                       })}
                     </tbody>
                   </table>
-                </div>
               </div>
 
               {/* Barre flottante d'actions groupées PC dès que ≥ 1 pèlerin est coché */}

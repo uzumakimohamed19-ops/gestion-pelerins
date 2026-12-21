@@ -329,8 +329,8 @@ export function buildPushDigest(params: {
   if (stats.notGouvCount > 0) {
     candidates.push({
       title,
-      body: `${campagneTag} • Plateforme Gouv\n${stats.notGouvPct}% des pèlerins (${stats.notGouvCount}/${stats.total}) ne sont pas encore inscrits sur Gouv.`,
-      url: '/hajj/nusuk',
+      body: `${campagneTag} • Suivi administratif\n${stats.notGouvPct}% des pèlerins (${stats.notGouvCount}/${stats.total}) nécessitent encore une validation administrative.`,
+      url: '/hajj/dashboard',
       category: 'plateformes',
       tag,
     })

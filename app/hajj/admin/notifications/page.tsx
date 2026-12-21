@@ -615,7 +615,6 @@ export default function AdminNotificationsPage() {
                   <option value="/hajj/dashboard">Tableau de bord</option>
                   <option value="/hajj/liste-pelerins">Liste des pèlerins</option>
                   <option value="/hajj/comptabilite">Comptabilité</option>
-                  <option value="/hajj/nusuk">Plateforme Gouv & Nusuk</option>
                   <option value="/hajj/etat-general">État général</option>
                 </select>
               </div>

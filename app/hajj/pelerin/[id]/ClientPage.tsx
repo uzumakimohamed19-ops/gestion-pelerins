@@ -2054,165 +2054,181 @@ export default function DetailsPelerin() {
             <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-6 items-start">
               {/* ── COLONNE GAUCHE FIXE (340px — zéro étirement) ── */}
               <aside className="lg:sticky lg:top-6 space-y-4">
-                {/* 1. Carte Identité Contact (même clarté que la carte mobile) */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
-                  <div className="flex flex-col items-center text-center">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!photoIdentiteUrl || photoError) return
-                        setLightboxImage({
-                          src: photoIdentiteUrl,
-                          title: `${p.prenom || ''} ${p.nom_complet || ''}`.trim(),
-                          fileName: `${`${p.prenom || ''} ${p.nom_complet || ''}`.trim() || 'Pelerin'} - Photo.jpg`,
-                        })
-                      }}
-                      title={photoIdentiteUrl && !photoError ? 'Cliquer pour agrandir la photo' : undefined}
-                      className={`w-20 h-20 rounded-2xl border-2 shadow-xs overflow-hidden flex items-center justify-center transition ${
-                        photoIdentiteUrl && !photoError ? 'cursor-zoom-in hover:scale-[1.03]' : ''
-                      } ${estFemme ? 'bg-pink-50 border-pink-100' : 'bg-blue-50 border-blue-100'}`}
-                    >
-                      {photoIdentiteUrl && !photoError ? (
-                        <img
-                          src={photoIdentiteUrl}
-                          alt={`Photo de ${p.nom_complet}`}
-                          className="w-full h-full object-cover object-top"
-                          onError={() => setPhotoError(true)}
-                        />
-                      ) : estFemme ? (
-                        estVieux ? <AvatarFemmeVieille size={76} /> : <AvatarFemmeJeune size={76} />
-                      ) : (
-                        estVieux ? <AvatarHommeVieux size={76} /> : <AvatarHommeJeune size={76} />
-                      )}
-                    </button>
-
-                    <h1 className="text-lg font-black text-slate-900 tracking-tight mt-3 leading-snug">
-                      {p.prenom ? `${p.prenom} ` : ''}
-                      {p.nom_complet}
-                    </h1>
-
-                    {p.telephone_pelerin && (
-                      <button
-                        type="button"
-                        onClick={() => void handleCopyField(p.telephone_pelerin, 'tel', 'Téléphone')}
-                        title="Cliquer pour copier le téléphone"
-                        className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 tabular-nums transition cursor-pointer"
-                      >
-                        <span>{p.telephone_pelerin}</span>
-                        {copiedKey === 'tel' ? (
-                          <Check size={12} className="text-emerald-600" />
-                        ) : (
-                          <Copy size={11} className="text-slate-400" />
-                        )}
-                      </button>
-                    )}
-
-                    {/* Statut clair + pastille explicite de complétude */}
-                    <div className="flex items-center justify-center gap-1.5 flex-wrap mt-3">
-                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${statutColor}`}>
-                        {statutDynamique}
-                      </span>
-                      <span
-                        title={missingPoints.length > 0 ? `À compléter : ${missingPoints.join(', ')}` : 'Tous les éléments clés sont validés'}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 ${
-                          missingPoints.length === 0
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : passeportDanger
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-amber-50 text-amber-700 border-amber-200'
-                        }`}
-                      >
-                        {missingPoints.length === 0 ? (
-                          <>
-                            <CheckCircle2 size={11} /> Dossier prêt
-                          </>
-                        ) : (
-                          <>
-                            <AlertTriangle size={11} /> {missingPoints.length} à compléter
-                          </>
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="mt-2.5 flex items-center justify-center gap-2 text-[11px] font-semibold text-slate-400 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => p.reference && void handleCopyField(p.reference, 'ref', 'Référence')}
-                        className="inline-flex items-center gap-1 hover:text-slate-700 transition cursor-pointer"
-                      >
-                        <span>Réf :</span>
-                        <span className="text-slate-700 font-bold">{p.reference || '—'}</span>
-                        {p.reference && (copiedKey === 'ref' ? <Check size={10} className="text-emerald-600" /> : null)}
-                      </button>
-                      <span>•</span>
-                      <span className="text-slate-700 font-bold">{p.nom_package || 'Sur Mesure'}</span>
-                    </div>
+                {/* 1. Carte Identité Contact (finition Apple/Linear sobre & raffinée) */}
+                <div className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.14)] overflow-hidden">
+                  {/* Bande architecturale douce + badge statut discret */}
+                  <div className="h-20 bg-gradient-to-br from-slate-100 via-blue-50/80 to-slate-100/70 border-b border-slate-100 px-4 pt-3.5 flex items-start justify-between">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                      {p.campagne ? `Hajj ${p.campagne}` : 'Fiche pèlerin'}
+                    </span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${statutColor}`}>
+                      {statutDynamique}
+                    </span>
                   </div>
 
-                  {/* 4 Actions rapides propres et uniformes (style mobile) */}
-                  <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-4 gap-2">
-                    {p.telephone_pelerin ? (
+                  <div className="px-5 pb-5">
+                    <div className="flex flex-col items-center text-center -mt-11">
                       <button
                         type="button"
-                        onClick={() => setWaTemplatesOpen(true)}
-                        className="flex flex-col items-center gap-1.5 py-2 rounded-xl bg-emerald-50/75 hover:bg-emerald-100/80 text-emerald-700 transition cursor-pointer"
+                        onClick={() => {
+                          if (!photoIdentiteUrl || photoError) return
+                          setLightboxImage({
+                            src: photoIdentiteUrl,
+                            title: `${p.prenom || ''} ${p.nom_complet || ''}`.trim(),
+                            fileName: `${`${p.prenom || ''} ${p.nom_complet || ''}`.trim() || 'Pelerin'} - Photo.jpg`,
+                          })
+                        }}
+                        title={photoIdentiteUrl && !photoError ? 'Cliquer pour agrandir la photo' : undefined}
+                        className={`w-[88px] h-[88px] rounded-[1.4rem] ring-4 ring-white shadow-md overflow-hidden flex items-center justify-center transition ${
+                          photoIdentiteUrl && !photoError ? 'cursor-zoom-in hover:scale-[1.03]' : ''
+                        } ${estFemme ? 'bg-rose-50' : 'bg-blue-50'}`}
                       >
-                        <span className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
-                          <MessageCircle size={16} />
-                        </span>
-                        <span className="text-[10.5px] font-bold">WhatsApp</span>
+                        {photoIdentiteUrl && !photoError ? (
+                          <img
+                            src={photoIdentiteUrl}
+                            alt={`Photo de ${p.nom_complet}`}
+                            className="w-full h-full object-cover object-top"
+                            onError={() => setPhotoError(true)}
+                          />
+                        ) : estFemme ? (
+                          estVieux ? <AvatarFemmeVieille size={84} /> : <AvatarFemmeJeune size={84} />
+                        ) : (
+                          estVieux ? <AvatarHommeVieux size={84} /> : <AvatarHommeJeune size={84} />
+                        )}
                       </button>
-                    ) : (
-                      <div className="flex flex-col items-center gap-1.5 py-2 rounded-xl bg-slate-50 text-slate-300">
-                        <span className="w-9 h-9 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center">
-                          <MessageCircle size={16} />
+
+                      <h1 className="text-[19px] font-black text-slate-950 tracking-tight mt-3 leading-snug">
+                        {p.prenom ? `${p.prenom} ` : ''}
+                        {p.nom_complet}
+                      </h1>
+
+                      {p.telephone_pelerin && (
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyField(p.telephone_pelerin, 'tel', 'Téléphone')}
+                          title="Cliquer pour copier le téléphone"
+                          className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 tabular-nums transition cursor-pointer"
+                        >
+                          <span>{p.telephone_pelerin}</span>
+                          {copiedKey === 'tel' ? (
+                            <Check size={12} className="text-emerald-600" />
+                          ) : (
+                            <Copy size={11} className="text-slate-400" />
+                          )}
+                        </button>
+                      )}
+
+                      {/* Pastille explicite de complétude */}
+                      <div className="mt-3 flex items-center justify-center gap-1.5 flex-wrap">
+                        <span
+                          title={missingPoints.length > 0 ? `À compléter : ${missingPoints.join(', ')}` : 'Tous les éléments clés sont validés'}
+                          className={`px-3 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1.5 ${
+                            missingPoints.length === 0
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                              : passeportDanger
+                              ? 'bg-rose-50 text-rose-700 border-rose-200/80'
+                              : 'bg-slate-50 text-slate-700 border-slate-200/90'
+                          }`}
+                        >
+                          {missingPoints.length === 0 ? (
+                            <>
+                              <CheckCircle2 size={12} /> Dossier prêt
+                            </>
+                          ) : (
+                            <>
+                              <span className={`w-1.5 h-1.5 rounded-full ${passeportDanger ? 'bg-rose-500' : 'bg-amber-500'}`} />
+                              {missingPoints.length} élément{missingPoints.length > 1 ? 's' : ''} à compléter
+                            </>
+                          )}
                         </span>
-                        <span className="text-[10.5px] font-bold">WhatsApp</span>
                       </div>
-                    )}
 
-                    <button
-                      type="button"
-                      onClick={() => setShowScanModal(true)}
-                      className="relative flex flex-col items-center gap-1.5 py-2 rounded-xl bg-blue-50/75 hover:bg-blue-100/80 text-blue-700 transition cursor-pointer"
-                    >
-                      <span
-                        className={`absolute top-1.5 right-2 w-2 h-2 rounded-full ${
-                          scanUrl ? 'bg-emerald-500' : 'bg-amber-400'
-                        }`}
-                        title={scanUrl ? 'Scan passeport joint' : 'Aucun scan passeport'}
-                      />
-                      <span className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-2xs">
-                        <FileCheck size={16} />
-                      </span>
-                      <span className="text-[10.5px] font-bold">Passeport</span>
-                    </button>
+                      <div className="mt-3 w-full grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 text-left">
+                        <button
+                          type="button"
+                          onClick={() => p.reference && void handleCopyField(p.reference, 'ref', 'Référence')}
+                          className="px-2.5 py-2 rounded-xl bg-slate-50/90 hover:bg-slate-100/80 border border-slate-100 transition cursor-pointer text-left min-w-0"
+                        >
+                          <span className="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Référence</span>
+                          <span className="mt-0.5 flex items-center gap-1 text-xs font-black text-slate-800 truncate">
+                            <span className="truncate">{p.reference || '—'}</span>
+                            {p.reference && copiedKey === 'ref' && <Check size={10} className="text-emerald-600 shrink-0" />}
+                          </span>
+                        </button>
+                        <div className="px-2.5 py-2 rounded-xl bg-slate-50/90 border border-slate-100 min-w-0">
+                          <span className="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Offre</span>
+                          <span className="mt-0.5 block text-xs font-black text-slate-800 truncate">
+                            {p.nom_package || 'Sur Mesure'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setShowPdfExportModal(true)}
-                      className="flex flex-col items-center gap-1.5 py-2 rounded-xl bg-slate-100/80 hover:bg-slate-200/80 text-slate-700 transition cursor-pointer"
-                    >
-                      <span className="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center shadow-2xs">
-                        <QrCode size={16} />
-                      </span>
-                      <span className="text-[10.5px] font-bold">PDF & QR</span>
-                    </button>
+                    {/* 4 Actions rapides raffinées et homogènes */}
+                    <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-4 gap-2">
+                      {p.telephone_pelerin ? (
+                        <button
+                          type="button"
+                          onClick={() => setWaTemplatesOpen(true)}
+                          className="flex flex-col items-center gap-1.5 py-2.5 rounded-2xl bg-slate-50/80 hover:bg-emerald-50 border border-slate-200/70 hover:border-emerald-200 text-slate-700 hover:text-emerald-700 hover:-translate-y-0.5 transition-all cursor-pointer"
+                        >
+                          <span className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                            <MessageCircle size={15} />
+                          </span>
+                          <span className="text-[10px] font-bold">WhatsApp</span>
+                        </button>
+                      ) : (
+                        <div className="flex flex-col items-center gap-1.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-100 text-slate-300">
+                          <span className="w-8 h-8 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center">
+                            <MessageCircle size={15} />
+                          </span>
+                          <span className="text-[10px] font-bold">WhatsApp</span>
+                        </div>
+                      )}
 
-                    <Link
-                      href={`/hajj/modifier-pelerin?id=${p.id}`}
-                      className="flex flex-col items-center gap-1.5 py-2 rounded-xl bg-slate-100/80 hover:bg-slate-200/80 text-slate-700 transition"
-                    >
-                      <span className="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-800 flex items-center justify-center shadow-2xs">
-                        <Pencil size={15} />
-                      </span>
-                      <span className="text-[10.5px] font-bold">Modifier</span>
-                    </Link>
+                      <button
+                        type="button"
+                        onClick={() => setShowScanModal(true)}
+                        className="relative flex flex-col items-center gap-1.5 py-2.5 rounded-2xl bg-slate-50/80 hover:bg-blue-50 border border-slate-200/70 hover:border-blue-200 text-slate-700 hover:text-blue-700 hover:-translate-y-0.5 transition-all cursor-pointer"
+                      >
+                        <span
+                          className={`absolute top-2 right-2 w-2 h-2 rounded-full ring-2 ring-white ${
+                            scanUrl ? 'bg-emerald-500' : 'bg-amber-400'
+                          }`}
+                          title={scanUrl ? 'Scan passeport joint' : 'Aucun scan passeport'}
+                        />
+                        <span className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-xs">
+                          <FileCheck size={15} />
+                        </span>
+                        <span className="text-[10px] font-bold">Passeport</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowPdfExportModal(true)}
+                        className="flex flex-col items-center gap-1.5 py-2.5 rounded-2xl bg-slate-50/80 hover:bg-slate-100 border border-slate-200/70 text-slate-700 hover:-translate-y-0.5 transition-all cursor-pointer"
+                      >
+                        <span className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-xs">
+                          <QrCode size={15} />
+                        </span>
+                        <span className="text-[10px] font-bold">PDF & QR</span>
+                      </button>
+
+                      <Link
+                        href={`/hajj/modifier-pelerin?id=${p.id}`}
+                        className="flex flex-col items-center gap-1.5 py-2.5 rounded-2xl bg-slate-50/80 hover:bg-slate-100 border border-slate-200/70 text-slate-700 hover:-translate-y-0.5 transition-all"
+                      >
+                        <span className="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-800 flex items-center justify-center shadow-xs">
+                          <Pencil size={14} />
+                        </span>
+                        <span className="text-[10px] font-bold">Modifier</span>
+                      </Link>
+                    </div>
                   </div>
                 </div>
 
-                {/* 2. Carte Balance Comptable sobre (ardoise #0F172A, zéro cyan néon) */}
-                <div className="bg-slate-900 text-white rounded-2xl p-5 shadow-sm space-y-4">
+                {/* 2. Carte Balance Comptable sobre & raffinée (ardoise #0F172A) */}
+                <div className="bg-[#0F172A] text-white rounded-3xl p-5 shadow-[0_12px_30px_-14px_rgba(15,23,42,0.45)] ring-1 ring-white/10 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
                       Reste à payer
@@ -2237,7 +2253,7 @@ export default function DetailsPelerin() {
                     </div>
                   </div>
 
-                  <p className="text-2xl font-black tabular-nums tracking-tight leading-none text-white">
+                  <p className="text-[28px] font-black tabular-nums tracking-tight leading-none text-white">
                     {resteAPayer > 0 ? (
                       <>
                         {resteAPayer.toLocaleString('fr-FR')}{' '}
@@ -2261,7 +2277,7 @@ export default function DetailsPelerin() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
+                  <div className="grid grid-cols-2 gap-3 pt-3.5 border-t border-white/10">
                     <div>
                       <p className="text-[10.5px] text-slate-400 font-semibold">Forfait fixé</p>
                       <p className="text-xs font-black tabular-nums mt-0.5 text-slate-100">
@@ -2303,22 +2319,22 @@ export default function DetailsPelerin() {
 
               {/* ── COLONNE DROITE (Contenu segmenté façon mobile, max ~770px) ── */}
               <div className="min-w-0 space-y-5">
-                {/* Barre d'onglets segmentés (exactement comme mobile) */}
-                <div className="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-xs grid grid-cols-3 gap-1">
+                {/* Barre d'onglets segmentés style Apple / mobile clair (léger & raffiné) */}
+                <div className="bg-slate-200/70 p-1 rounded-2xl grid grid-cols-3 gap-1">
                   <button
                     type="button"
                     onClick={() => setMobileTab('dossier')}
                     className={`h-10 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       mobileTab === 'dossier'
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-600 hover:bg-slate-50'
+                        ? 'bg-white text-slate-950 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    <User size={14} className={mobileTab === 'dossier' ? 'text-blue-300' : 'text-slate-400'} />
+                    <User size={14} className={mobileTab === 'dossier' ? 'text-blue-600' : 'text-slate-400'} />
                     <span>Dossier</span>
                     <span
                       className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                        mobileTab === 'dossier' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
+                        mobileTab === 'dossier' ? 'bg-blue-50 text-blue-700' : 'bg-white/60 text-slate-500'
                       }`}
                     >
                       {etapesReussies}/6
@@ -2330,15 +2346,15 @@ export default function DetailsPelerin() {
                     onClick={() => setMobileTab('paiements')}
                     className={`h-10 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       mobileTab === 'paiements'
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-600 hover:bg-slate-50'
+                        ? 'bg-white text-slate-950 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    <CreditCard size={14} className={mobileTab === 'paiements' ? 'text-emerald-300' : 'text-slate-400'} />
+                    <CreditCard size={14} className={mobileTab === 'paiements' ? 'text-blue-600' : 'text-slate-400'} />
                     <span>Paiements</span>
                     <span
                       className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                        mobileTab === 'paiements' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
+                        mobileTab === 'paiements' ? 'bg-blue-50 text-blue-700' : 'bg-white/60 text-slate-500'
                       }`}
                     >
                       {payments.length + (initialDeposit > 0 ? 1 : 0)}
@@ -2350,11 +2366,11 @@ export default function DetailsPelerin() {
                     onClick={() => setMobileTab('voyage')}
                     className={`h-10 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       mobileTab === 'voyage'
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-600 hover:bg-slate-50'
+                        ? 'bg-white text-slate-950 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    <Plane size={14} className={mobileTab === 'voyage' ? 'text-blue-300' : 'text-slate-400'} />
+                    <Plane size={14} className={mobileTab === 'voyage' ? 'text-blue-600' : 'text-slate-400'} />
                     <span>Voyage & Hôtels</span>
                   </button>
                 </div>
@@ -2419,14 +2435,14 @@ export default function DetailsPelerin() {
                       </div>
 
                       <div className="grid grid-cols-3 gap-3">
-                        <div className="bg-slate-50 border border-slate-100 rounded-xl p-3.5">
+                        <div className="bg-slate-50/90 border border-slate-100 rounded-xl p-3.5">
                           <p className="text-[10px] font-black uppercase text-slate-400">Âge</p>
                           <p className="text-base font-black text-slate-900 mt-1 tabular-nums">
                             {age !== null ? `${age} ans` : '--'}
                           </p>
                         </div>
 
-                        <div className="bg-slate-50 border border-slate-100 rounded-xl p-3.5">
+                        <div className="bg-slate-50/90 border border-slate-100 rounded-xl p-3.5">
                           <p className="text-[10px] font-black uppercase text-slate-400">N° Passeport</p>
                           {p.num_passeport ? (
                             <button
@@ -2451,7 +2467,7 @@ export default function DetailsPelerin() {
                           className={`rounded-xl p-3.5 border ${
                             passeportDanger
                               ? 'bg-rose-50 border-rose-200'
-                              : 'bg-slate-50 border-slate-100'
+                              : 'bg-slate-50/90 border-slate-100'
                           }`}
                         >
                           <p className={`text-[10px] font-black uppercase ${passeportDanger ? 'text-rose-500' : 'text-slate-400'}`}>
@@ -2465,6 +2481,40 @@ export default function DetailsPelerin() {
                           )}
                         </div>
                       </div>
+
+                      {/* Aperçu direct du scan passeport s'il est joint */}
+                      {scanUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxImage({
+                              src: scanUrl,
+                              title: `Passeport — ${p.prenom || ''} ${p.nom_complet || ''}`.trim(),
+                              fileName: `${`${p.prenom || ''} ${p.nom_complet || ''}`.trim() || 'Pelerin'} - Passeport.jpg`,
+                            })
+                          }
+                          className="w-full flex items-center gap-3.5 p-2.5 rounded-xl bg-slate-50/80 hover:bg-blue-50/60 border border-slate-200/70 hover:border-blue-200 transition text-left cursor-zoom-in group"
+                        >
+                          <div className="w-20 h-14 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
+                            <img
+                              src={scanUrl}
+                              alt="Miniature scan passeport"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-black text-slate-800 group-hover:text-blue-700 transition">
+                              Scan du passeport joint
+                            </p>
+                            <p className="text-[11px] font-medium text-slate-400 mt-0.5">
+                              Cliquer pour ouvrir en plein écran et zoomer
+                            </p>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600 group-hover:text-blue-700 group-hover:border-blue-200 shrink-0">
+                            Agrandir
+                          </span>
+                        </button>
+                      )}
                     </div>
 
                     {/* Formalités Santé & Formation (liste d'interrupteurs style mobile) */}

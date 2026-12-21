@@ -100,29 +100,20 @@ type ModalState = {
   card?: TileCard
 } | null
 
-// ─── Stat Card PC — Épurée et cohérente ───────────────────────────────────────
+// ─── Stat Card PC — Sobre, monochrome ardoise + bleu signature ───────────────
 function Tile({ card, loading, onClick }: { card: TileCard; loading: boolean; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       disabled={loading}
-      className={`
-        text-left rounded-2xl p-4
-        dashboard-tile bg-white border ${card.borderColor}
-        shadow-xs hover:border-slate-300
-        transition-colors duration-150
-        flex flex-col justify-between w-full min-h-[120px]
-      `}
+      className="text-left rounded-2xl p-4 dashboard-tile bg-white border border-slate-200/80 shadow-xs hover:border-blue-300/80 hover:shadow-sm transition-all duration-150 flex flex-col justify-between w-full min-h-[120px] cursor-pointer"
     >
       <div className="flex items-start justify-between w-full mb-3">
-        <div className={`p-2.5 rounded-xl ${card.light} border border-slate-100`}>
-          <card.icon size={18} className={card.textColor} />
+        <div className={`p-2 rounded-xl ${card.light} border border-slate-200/60`}>
+          <card.icon size={17} className={card.textColor} />
         </div>
         {card.tag && (
-          <span
-            className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider border
-              ${card.light} ${card.textColor} ${card.borderColor}`}
-          >
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-slate-100 text-slate-600">
             {card.tag}
           </span>
         )}
@@ -132,23 +123,23 @@ function Tile({ card, loading, onClick }: { card: TileCard; loading: boolean; on
         {loading ? (
           <div className="h-7 w-24 bg-slate-100 rounded-lg mb-1.5" />
         ) : (
-          <p className="text-[25px] font-black text-slate-900 leading-tight tabular-nums tracking-tight mb-1 truncate">
+          <p className="text-[24px] font-black text-slate-900 leading-tight tabular-nums tracking-tight mb-1 truncate">
             {card.value}
           </p>
         )}
-        <p className="text-[11px] text-slate-600 font-extrabold tracking-wider uppercase truncate">
+        <p className="text-[11px] text-slate-500 font-bold tracking-wider uppercase truncate">
           {card.label}
         </p>
       </div>
 
       {card.subtext && !loading && (
-        <p className={`text-[10px] font-extrabold mt-2 ${card.textColor} ${card.light} px-2 py-0.5 rounded-md inline-block w-max max-w-full truncate border border-slate-100`}>
+        <p className="text-[11px] font-semibold mt-2 text-slate-500 truncate">
           {card.subtext}
         </p>
       )}
 
       {card.progress != null && !loading && (
-        <Bar value={card.progress} color={card.progressColor ?? 'bg-slate-300'} />
+        <Bar value={card.progress} color={card.progressColor ?? 'bg-blue-600'} />
       )}
     </button>
   )
@@ -166,23 +157,23 @@ function Bar({ value, color }: { value: number; color: string }) {
   )
 }
 
-// ─── Alertes latérales PC — Bicolore Bleu & Ambre ─────────────────────────────
+// ─── Alertes latérales PC — Surfaces blanches sobres + point discret ─────────
 const alertConfig = {
   amber: {
     dot: 'bg-amber-500',
-    border: 'border-amber-200',
-    bg: 'bg-amber-50/70',
-    hoverBg: 'hover:bg-amber-100/60',
-    text: 'text-amber-900',
-    icon: 'text-amber-600',
+    border: 'border-slate-200/80',
+    bg: 'bg-white',
+    hoverBg: 'hover:bg-slate-50',
+    text: 'text-slate-700',
+    icon: 'text-slate-400',
   },
   blue: {
-    dot: 'bg-blue-500',
-    border: 'border-blue-200',
-    bg: 'bg-blue-50/70',
-    hoverBg: 'hover:bg-blue-100/60',
-    text: 'text-blue-900',
-    icon: 'text-blue-600',
+    dot: 'bg-blue-600',
+    border: 'border-slate-200/80',
+    bg: 'bg-white',
+    hoverBg: 'hover:bg-slate-50',
+    text: 'text-slate-700',
+    icon: 'text-slate-400',
   },
 }
 
@@ -464,35 +455,35 @@ export default function Dashboard() {
     })
   }, [pelerinsEligiblesNusuk, nusukPaymentFilter])
 
-  // ─── CHARTE STRICTE : BLEU (Info/Action), ÉMERAUDE (Validé/Payé), AMBRE (En cours/Attente)
+  // ─── PALETTE SOBRE MULTINATIONALE : Blanc / Ardoise + 1 accent Bleu #2563EB
   const mainCards = [
     {
       label: 'Total inscrits', value: stats.total, icon: Users,
-      light: 'bg-blue-50', textColor: 'text-blue-600', borderColor: 'border-blue-100',
-      bgMobile: 'bg-blue-50/90 border-blue-100 text-blue-900', progress: 100, progressColor: 'bg-blue-600'
+      light: 'bg-blue-50', textColor: 'text-blue-600', borderColor: 'border-slate-200/80',
+      bgMobile: 'bg-white border-slate-200/80 text-slate-900', progress: 100, progressColor: 'bg-blue-600'
     },
     {
       label: 'Dossiers complets', value: stats.avecDoc, icon: FileCheck,
-      light: 'bg-emerald-50', textColor: 'text-emerald-600', borderColor: 'border-emerald-100',
-      bgMobile: 'bg-emerald-50/90 border-emerald-100 text-emerald-900', subtext: `${stats.tauxCompletion}% Validés`,
-      progress: stats.tauxCompletion, progressColor: 'bg-emerald-600'
+      light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
+      bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${stats.tauxCompletion}% Validés`,
+      progress: stats.tauxCompletion, progressColor: 'bg-blue-600'
     },
     {
       label: 'Dossiers incomplets', value: stats.sansDoc, icon: FileWarning,
-      light: 'bg-amber-50', textColor: 'text-amber-600', borderColor: 'border-amber-100',
-      bgMobile: 'bg-amber-50/90 border-amber-100 text-amber-900', subtext: `${100 - stats.tauxCompletion}% Restants`,
-      progress: 100 - stats.tauxCompletion, progressColor: 'bg-amber-500'
+      light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
+      bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${100 - stats.tauxCompletion}% Restants`,
+      progress: 100 - stats.tauxCompletion, progressColor: 'bg-slate-400'
     },
     {
       label: 'Plateforme Gouv', value: stats.totalGouv, icon: ShieldCheck,
-      light: 'bg-blue-50', textColor: 'text-blue-600', borderColor: 'border-blue-100',
-      bgMobile: 'bg-blue-50/90 border-blue-100 text-blue-900', subtext: `${stats.tauxGouv}% Synchro`,
+      light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
+      bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${stats.tauxGouv}% Synchro`,
       progress: stats.tauxGouv, progressColor: 'bg-blue-600'
     },
     {
       label: 'Portail Nusuk', value: stats.totalNusuk, icon: Globe,
-      light: 'bg-blue-50', textColor: 'text-blue-600', borderColor: 'border-blue-100',
-      bgMobile: 'bg-blue-50/90 border-blue-100 text-blue-900', subtext: `${stats.tauxNusuk}% Synchro`,
+      light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
+      bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${stats.tauxNusuk}% Synchro`,
       progress: stats.tauxNusuk, progressColor: 'bg-blue-600'
     },
     {
@@ -505,8 +496,8 @@ export default function Dashboard() {
             ? activeCurrenciesInView.map(c => formatHajjMoney(recettesByCurrency[c.code], c.code, { compact: true })).join(' · ')
             : '0 FCFA',
       icon: Wallet,
-      light: 'bg-emerald-50', textColor: 'text-emerald-600', borderColor: 'border-emerald-100',
-      bgMobile: 'bg-emerald-50/90 border-emerald-100 text-emerald-900',
+      light: 'bg-blue-50', textColor: 'text-blue-600', borderColor: 'border-slate-200/80',
+      bgMobile: 'bg-white border-slate-200/80 text-slate-900',
       subtext: singleActiveCurrency
         ? `Moy: ${financialVisible ? formatHajjMoney(stats.montantMoyen, singleActiveCurrency, { compact: true }) : '••••••'}`
         : 'Totaux séparés par devise',
@@ -514,20 +505,20 @@ export default function Dashboard() {
     },
     {
       label: 'Versements Reçus', value: stats.avecPaiement, icon: TrendingUp,
-      light: 'bg-emerald-50', textColor: 'text-emerald-600', borderColor: 'border-emerald-100',
-      bgMobile: 'bg-emerald-50/90 border-emerald-100 text-emerald-900', subtext: `${stats.tauxPaiement}% à jour`,
-      progress: stats.tauxPaiement, progressColor: 'bg-emerald-600', tag: 'Finance'
+      light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
+      bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${stats.tauxPaiement}% à jour`,
+      progress: stats.tauxPaiement, progressColor: 'bg-blue-600', tag: 'Finance'
     },
     {
       label: 'En attente paiement', value: stats.sansPaiement, icon: AlertCircle,
-      light: 'bg-amber-50', textColor: 'text-amber-600', borderColor: 'border-amber-100',
-      bgMobile: 'bg-amber-50/90 border-amber-100 text-amber-900', subtext: `${100 - stats.tauxPaiement}% Restant`,
-      progress: 100 - stats.tauxPaiement, progressColor: 'bg-amber-500', tag: 'Attente'
+      light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
+      bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${100 - stats.tauxPaiement}% Restant`,
+      progress: 100 - stats.tauxPaiement, progressColor: 'bg-slate-400', tag: 'Attente'
     },
     {
       label: 'Éligibles Nusuk', value: stats.eligiblesNusuk, icon: CheckCircle2,
-      light: 'bg-blue-50', textColor: 'text-blue-600', borderColor: 'border-blue-100',
-      bgMobile: 'bg-blue-50/90 border-blue-100 text-blue-900', subtext: `Prêts à inscrire`,
+      light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
+      bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `Prêts à inscrire`,
       progress: stats.total > 0 ? Math.round((stats.eligiblesNusuk / stats.total) * 100) : 0, progressColor: 'bg-blue-600', tag: 'Nusuk'
     },
   ]
@@ -810,7 +801,7 @@ export default function Dashboard() {
                     className={`w-full text-left border rounded-2xl p-4 shadow-sm active:scale-[0.97] transition-transform flex flex-col justify-between h-[125px] ${card.bgMobile}`}
                   >
                     <div className="flex items-center justify-between w-full">
-                      <div className="p-2 rounded-xl bg-white/60 border border-white/80 shadow-sm">
+                      <div className={`p-2 rounded-xl ${card.light} border border-slate-200/60`}>
                         <card.icon size={16} className={card.textColor} />
                       </div>
                     </div>
@@ -835,15 +826,11 @@ export default function Dashboard() {
                   <div key={i} className="w-[290px] shrink-0 snap-start">
                     <button
                       onClick={() => openModal(a.filter)}
-                      className={`w-full text-left flex items-center gap-3 p-3.5 rounded-2xl shadow-sm border ${
-                        a.type === 'amber'
-                          ? 'bg-amber-50 border-amber-200 text-amber-950'
-                          : 'bg-blue-50 border-blue-200 text-blue-950'
-                      }`}
+                      className="w-full text-left flex items-center gap-3 p-3.5 rounded-2xl shadow-2xs border bg-white border-slate-200/80 text-slate-800"
                     >
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${a.type === 'amber' ? 'bg-amber-500' : 'bg-blue-500'}`} />
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${a.type === 'amber' ? 'bg-amber-500' : 'bg-blue-600'}`} />
                       <p className="text-xs font-semibold leading-snug flex-1 truncate">{a.msg}</p>
-                      <ChevronRight size={14} className="opacity-40 shrink-0" />
+                      <ChevronRight size={14} className="text-slate-400 shrink-0" />
                     </button>
                   </div>
                 ))}
@@ -856,9 +843,9 @@ export default function Dashboard() {
               <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Conformité et synchronisation</p>
               <div className="space-y-3.5">
                 {[
-                  { label: 'Dossiers justificatifs', pct: stats.tauxCompletion, color: 'bg-emerald-500' },
-                  { label: 'Paiements encaissés', pct: stats.tauxPaiement, color: 'bg-emerald-500' },
-                  { label: 'Validations Gouv', pct: stats.tauxGouv, color: 'bg-blue-600' },
+                  { label: 'Dossiers justificatifs', pct: stats.tauxCompletion, color: 'bg-blue-600' },
+                  { label: 'Paiements encaissés', pct: stats.tauxPaiement, color: 'bg-blue-600' },
+                  { label: 'Validations Gouv', pct: stats.tauxGouv, color: 'bg-slate-800' },
                   { label: 'Inscriptions Nusuk', pct: stats.tauxNusuk, color: 'bg-blue-600' },
                 ].map((r, i) => (
                   <div key={i} className="space-y-1">
@@ -1076,38 +1063,40 @@ export default function Dashboard() {
 
               {/* Éligibles Nusuk */}
               {!loading && stats.eligiblesNusuk > 0 && (
-                <div className="bg-white border border-blue-100 rounded-2xl overflow-hidden shadow-xs">
-                  <div className="px-5 py-3.5 border-b border-blue-50 flex justify-between items-center bg-blue-50/40">
+                <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
+                  <div className="px-5 py-3.5 border-b border-slate-100 flex justify-between items-center bg-white">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-xl bg-blue-600 shadow-xs">
-                        <CheckCircle2 size={16} className="text-white" />
+                      <div className="p-2 rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
+                        <CheckCircle2 size={16} />
                       </div>
                       <div>
-                        <p className="text-sm font-black text-blue-900 tracking-tight">Éligibles Nusuk</p>
-                        <p className="text-[10px] text-blue-600 font-semibold">
+                        <p className="text-sm font-black text-slate-900 tracking-tight">Éligibles Nusuk</p>
+                        <p className="text-[10.5px] text-slate-500 font-medium">
                           {stats.eligiblesNusuk} pèlerins avec dossier + validation Gouv
                         </p>
                       </div>
                     </div>
                     <button
                       onClick={() => openModal('Éligibles Nusuk')}
-                      className="text-xs text-blue-600 font-black hover:text-blue-800 flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100/70 border border-blue-200 px-3 py-1.5 rounded-xl transition-all"
+                      className="text-xs text-slate-700 font-bold hover:text-blue-600 flex items-center gap-1.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 px-3 py-1.5 rounded-xl transition-all cursor-pointer"
                     >
                       Voir tout <ArrowRight size={12} />
                     </button>
                   </div>
 
-                  <div className="px-5 py-2.5 border-b border-slate-100 bg-white flex gap-2 flex-wrap">
+                  <div className="px-5 py-2.5 border-b border-slate-100 bg-slate-50/50 flex gap-2 flex-wrap">
                     {[
-                      { key: 'all',  label: `Tous (${pelerinsEligiblesNusuk.length})`,   active: 'bg-blue-600 text-white',   inactive: 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100' },
-                      { key: 'full', label: `Payés (${pelerinsEligiblesNusuk.filter(p => (p.total_paye ?? 0) > 0).length})`, active: 'bg-emerald-600 text-white', inactive: 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100' },
-                      { key: 'none', label: `Non payés (${pelerinsEligiblesNusuk.filter(p => (p.total_paye ?? 0) === 0).length})`, active: 'bg-amber-600 text-white', inactive: 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100' },
+                      { key: 'all',  label: `Tous (${pelerinsEligiblesNusuk.length})` },
+                      { key: 'full', label: `Payés (${pelerinsEligiblesNusuk.filter(p => (p.total_paye ?? 0) > 0).length})` },
+                      { key: 'none', label: `Non payés (${pelerinsEligiblesNusuk.filter(p => (p.total_paye ?? 0) === 0).length})` },
                     ].map(f => (
                       <button
                         key={f.key}
                         onClick={() => setNusukPaymentFilter(f.key)}
-                        className={`text-xs font-black px-3 py-1.5 rounded-xl transition-all ${
-                          nusukPaymentFilter === f.key ? f.active : f.inactive
+                        className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+                          nusukPaymentFilter === f.key
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
                         }`}
                       >
                         {f.label}
@@ -1262,12 +1251,12 @@ export default function Dashboard() {
                 <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
                   <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                     <div className="flex items-center gap-2.5">
-                      <div className="p-1.5 rounded-lg bg-amber-100">
-                        <AlertTriangle size={13} className="text-amber-700" />
+                      <div className="p-1.5 rounded-lg bg-slate-100">
+                        <AlertTriangle size={13} className="text-slate-600" />
                       </div>
-                      <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Anomalies</p>
+                      <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Points d'attention</p>
                     </div>
-                    <span className="text-[10px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-black bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
                       {alerts.length}
                     </span>
                   </div>
@@ -1280,7 +1269,7 @@ export default function Dashboard() {
                 </div>
               )}
 
-              {/* Répartition des paiements (Anneau SVG ultra-léger) */}
+              {/* Répartition des paiements (Anneau SVG sobre monochrome bleu/ardoise) */}
               {!loading && stats.total > 0 && (() => {
                 const nbSoldes = allData.filter((p) => (p.prix_package ?? 0) > 0 && (p.total_paye ?? 0) >= (p.prix_package ?? 0)).length
                 const nbNonPayes = allData.filter((p) => (p.total_paye ?? 0) <= 0).length
@@ -1302,7 +1291,7 @@ export default function Dashboard() {
                         </div>
                         <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Paiements</p>
                       </div>
-                      <span className="text-[11px] font-black text-slate-400 tabular-nums">{stats.total} dossiers</span>
+                      <span className="text-[11px] font-bold text-slate-400 tabular-nums">{stats.total} dossiers</span>
                     </div>
 
                     <div className="flex items-center gap-4">
@@ -1315,7 +1304,7 @@ export default function Dashboard() {
                               cy="44"
                               r={r}
                               fill="none"
-                              stroke="#10b981"
+                              stroke="#2563eb"
                               strokeWidth="10"
                               strokeDasharray={`${lenSolde} ${c}`}
                               strokeDashoffset={0}
@@ -1327,7 +1316,7 @@ export default function Dashboard() {
                               cy="44"
                               r={r}
                               fill="none"
-                              stroke="#2563eb"
+                              stroke="#93c5fd"
                               strokeWidth="10"
                               strokeDasharray={`${lenPartiel} ${c}`}
                               strokeDashoffset={-lenSolde}
@@ -1339,7 +1328,7 @@ export default function Dashboard() {
                               cy="44"
                               r={r}
                               fill="none"
-                              stroke="#f59e0b"
+                              stroke="#cbd5e1"
                               strokeWidth="10"
                               strokeDasharray={`${lenNonPaye} ${c}`}
                               strokeDashoffset={-(lenSolde + lenPartiel)}
@@ -1354,9 +1343,9 @@ export default function Dashboard() {
 
                       <div className="flex-1 min-w-0 space-y-2">
                         {[
-                          { label: 'Soldés', count: nbSoldes, dot: 'bg-emerald-500' },
-                          { label: 'Partiels', count: nbPartiels, dot: 'bg-blue-600' },
-                          { label: 'Non payés', count: nbNonPayes, dot: 'bg-amber-500' },
+                          { label: 'Soldés', count: nbSoldes, dot: 'bg-blue-600' },
+                          { label: 'Partiels', count: nbPartiels, dot: 'bg-blue-300' },
+                          { label: 'Non payés', count: nbNonPayes, dot: 'bg-slate-300' },
                         ].map((row) => (
                           <div key={row.label} className="flex items-center justify-between gap-2 text-xs">
                             <span className="flex items-center gap-2 text-slate-600 font-semibold truncate">
@@ -1379,26 +1368,26 @@ export default function Dashboard() {
                     <div className="p-1.5 rounded-lg bg-slate-100">
                       <TrendingUp size={13} className="text-slate-600" />
                     </div>
-                    <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Processus</p>
+                    <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Avancement</p>
                   </div>
 
                   <div className="flex flex-col gap-4">
                     {[
-                      { label: 'Dossiers', pct: stats.tauxCompletion, color: 'bg-emerald-500', textColor: 'text-emerald-700', bg: 'bg-emerald-50' },
-                      { label: 'Paiements', pct: stats.tauxPaiement, color: 'bg-emerald-500', textColor: 'text-emerald-700', bg: 'bg-emerald-50' },
-                      { label: 'Gouv', pct: stats.tauxGouv, color: 'bg-blue-600', textColor: 'text-blue-700', bg: 'bg-blue-50' },
-                      { label: 'Nusuk', pct: stats.tauxNusuk, color: 'bg-blue-600', textColor: 'text-blue-700', bg: 'bg-blue-50' },
+                      { label: 'Dossiers', pct: stats.tauxCompletion },
+                      { label: 'Paiements', pct: stats.tauxPaiement },
+                      { label: 'Gouv', pct: stats.tauxGouv },
+                      { label: 'Nusuk', pct: stats.tauxNusuk },
                     ].map((r, i) => (
                       <div key={i}>
                         <div className="flex justify-between items-center mb-1.5">
                           <span className="text-xs text-slate-600 font-semibold">{r.label}</span>
-                          <span className={`text-xs font-black px-2 py-0.5 rounded-lg ${r.bg} ${r.textColor}`}>
+                          <span className="text-xs font-black px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 tabular-nums">
                             {r.pct}%
                           </span>
                         </div>
-                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${r.color}`}
+                            className="h-full rounded-full bg-blue-600"
                             style={{ width: `${r.pct}%` }}
                           />
                         </div>
@@ -1408,10 +1397,10 @@ export default function Dashboard() {
                 </div>
               )}
 
-              {/* Vue globale */}
+              {/* Vue globale — Ardoise sobre */}
               {!loading && (
-                <div className="rounded-2xl p-5 text-white shadow-xs bg-blue-600 border border-blue-500">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-blue-200 mb-3">Vue globale</p>
+                <div className="rounded-2xl p-5 text-white shadow-xs bg-slate-900 border border-slate-800">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Synthèse</p>
                   <div className="grid grid-cols-2 gap-2">
                     {[
                       { label: 'Dossiers', val: `${stats.tauxCompletion}%` },
@@ -1419,9 +1408,9 @@ export default function Dashboard() {
                       { label: 'Gouv',     val: `${stats.tauxGouv}%` },
                       { label: 'Nusuk',    val: `${stats.tauxNusuk}%` },
                     ].map((item, i) => (
-                      <div key={i} className="bg-white/15 rounded-xl p-2.5 border border-white/20">
-                        <p className="text-[9px] text-blue-100 font-bold uppercase tracking-wider">{item.label}</p>
-                        <p className="text-lg font-black text-white tabular-nums leading-none mt-0.5">{item.val}</p>
+                      <div key={i} className="bg-white/8 rounded-xl p-2.5 border border-white/10">
+                        <p className="text-[9.5px] text-slate-400 font-bold uppercase tracking-wider">{item.label}</p>
+                        <p className="text-lg font-black text-white tabular-nums leading-none mt-1">{item.val}</p>
                       </div>
                     ))}
                   </div>
