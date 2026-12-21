@@ -37,6 +37,7 @@ import { updateAppIconBadge } from '@/lib/nativeAppBadge'
 import { hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
+import { openDesktopCommandPalette } from '@/components/hajj/DesktopCommandPalette'
 
 const PelerinPdfModal = dynamic(
   () => import('@/components/hajj/PelerinPdfModal').then((m) => m.PelerinPdfModal),
@@ -944,7 +945,7 @@ export default function Dashboard() {
               <div>
                 <div className="flex items-center gap-2 mb-0.5">
                   <span className="text-[10px] font-black bg-white/20 border border-white/20 text-white px-2.5 py-0.5 rounded-full uppercase tracking-widest">
-                    Hajj 2026
+                    {selectedYear === 'all' ? 'Toutes campagnes' : `Hajj ${selectedYear}`}
                   </span>
                   {!loading && (
                     <span className="text-[10px] font-semibold text-blue-100 bg-blue-700/50 border border-blue-400/20 px-2 py-0.5 rounded-full">
@@ -964,18 +965,31 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2.5 bg-white/15 border border-white/20 rounded-2xl px-4 py-2.5">
                   <Wallet size={15} className="text-emerald-300 shrink-0" />
                   <div>
-                    <p className="text-[9px] text-blue-100 font-bold uppercase tracking-wider">
-                      {singleActiveCurrency ? `Encaissé (${singleActiveCurrency})` : 'Encaissé par devise'}
-                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-[9px] text-blue-100 font-bold uppercase tracking-wider">
+                        {singleActiveCurrency ? `Encaissé (${singleActiveCurrency})` : 'Encaissé par devise'}
+                      </p>
+                      {canViewAmounts && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAmount(!showAmount)}
+                          aria-label={financialVisible ? 'Masquer les montants' : 'Afficher les montants'}
+                          title={financialVisible ? 'Masquer les montants' : 'Afficher les montants'}
+                          className="w-5 h-5 rounded-full bg-white/15 hover:bg-white/25 text-blue-50 flex items-center justify-center transition cursor-pointer"
+                        >
+                          {financialVisible ? <EyeOff size={11} /> : <Eye size={11} />}
+                        </button>
+                      )}
+                    </div>
                     {!financialVisible ? (
-                      <p className="text-sm font-black text-white tabular-nums leading-none">••••••</p>
+                      <p className="text-sm font-black text-white tabular-nums leading-none mt-0.5">••••••</p>
                     ) : singleActiveCurrency ? (
-                      <p className="text-sm font-black text-white tabular-nums leading-none">
+                      <p className="text-sm font-black text-white tabular-nums leading-none mt-0.5">
                         {recettesByCurrency[singleActiveCurrency].toLocaleString('fr-FR')}
                         <span className="text-[10px] font-bold text-blue-200 ml-1">{getHajjCurrencySymbol(singleActiveCurrency)}</span>
                       </p>
                     ) : (
-                      <div className="flex items-center gap-2.5 flex-wrap">
+                      <div className="flex items-center gap-2.5 flex-wrap mt-0.5">
                         {(activeCurrenciesInView.length > 0 ? activeCurrenciesInView : [HAJJ_CURRENCY_MAP.FCFA]).map((cur) => (
                           <span key={cur.code} className="text-xs font-black text-white tabular-nums leading-none">
                             {formatHajjMoney(recettesByCurrency[cur.code], cur.code, { compact: true })}
@@ -1023,11 +1037,24 @@ export default function Dashboard() {
               counts={deviseCounts}
               totalCount={yearPelerins.length}
             />
-            <p className="text-xs font-bold text-slate-400">
-              {selectedDevise === 'ALL'
-                ? 'Vue globale — totaux financiers séparés par devise sans mélange'
-                : `Filtré uniquement sur les pèlerins en ${HAJJ_CURRENCY_MAP[selectedDevise].label}`}
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="text-xs font-bold text-slate-400 hidden xl:block">
+                {selectedDevise === 'ALL'
+                  ? 'Vue globale — totaux financiers séparés par devise'
+                  : `Filtré sur les pèlerins en ${HAJJ_CURRENCY_MAP[selectedDevise].label}`}
+              </p>
+              <button
+                type="button"
+                onClick={openDesktopCommandPalette}
+                className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800 hover:border-slate-300 text-xs font-semibold shadow-2xs transition cursor-pointer"
+              >
+                <Search size={13} className="text-slate-400" />
+                <span>Recherche rapide…</span>
+                <kbd className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-500">
+                  Ctrl K
+                </kbd>
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-col lg:flex-row gap-6 items-start w-full">
@@ -1090,27 +1117,34 @@ export default function Dashboard() {
 
                   <ul className="divide-y divide-slate-100">
                     {pelerinsEligiblesFiltrés.slice(0, 6).map((p, i) => (
-                      <li key={p.id || i} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-black text-blue-700 shrink-0 shadow-xs">
-                            {(p.prenom?.[0] || '?').toUpperCase()}
+                      <li key={p.id || i}>
+                        <Link
+                          href={`/hajj/pelerin?id=${p.id}`}
+                          onMouseEnter={() => router.prefetch(`/hajj/pelerin?id=${p.id}`)}
+                          className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/90 transition-colors group"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-black text-blue-700 shrink-0 shadow-xs">
+                              {(p.prenom?.[0] || '?').toUpperCase()}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-800 group-hover:text-blue-700 transition-colors truncate">{p.prenom} {p.nom_complet}</p>
+                              <p className="text-[10px] text-slate-400 truncate">{p.telephone_pelerin || '—'}</p>
+                            </div>
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-slate-800 truncate">{p.prenom} {p.nom_complet}</p>
-                            <p className="text-[10px] text-slate-400 truncate">{p.telephone_pelerin || '—'}</p>
+                          <div className="shrink-0 flex items-center gap-2">
+                            {(p.total_paye ?? 0) > 0 ? (
+                              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl shadow-xs tabular-nums">
+                                {financialVisible ? formatHajjMoney(p.total_paye, p.devise) : '••••••'}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl shadow-xs">
+                                Impayé
+                              </span>
+                            )}
+                            <ChevronRight size={14} className="text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all" />
                           </div>
-                        </div>
-                        <div className="shrink-0">
-                          {(p.total_paye ?? 0) > 0 ? (
-                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl shadow-xs tabular-nums">
-                              {financialVisible ? formatHajjMoney(p.total_paye, p.devise) : '••••••'}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl shadow-xs">
-                              Impayé
-                            </span>
-                          )}
-                        </div>
+                        </Link>
                       </li>
                     ))}
                   </ul>
@@ -1157,38 +1191,45 @@ export default function Dashboard() {
 
                   <ul className="divide-y divide-slate-100">
                     {derniersPelerins.map((p, i) => (
-                      <li key={p.id || i} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-black text-blue-700 shrink-0 shadow-xs">
-                            {(p.prenom?.[0] || '?').toUpperCase()}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-slate-800 truncate">{p.prenom} {p.nom_complet}</p>
-                            <div className="flex gap-1.5 mt-0.5 flex-wrap items-center">
-                              {p.agences?.nom_agence && (
-                                <span className="text-[9px] text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md font-semibold">
-                                  {p.agences.nom_agence}
-                                </span>
-                              )}
-                              {p.document_url ? (
-                                <span className="text-[9px] text-emerald-700 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded-md font-bold">✓ Dossier</span>
-                              ) : (
-                                <span className="text-[9px] text-amber-700 bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded-md font-bold">✗ Incomplet</span>
-                              )}
+                      <li key={p.id || i}>
+                        <Link
+                          href={`/hajj/pelerin?id=${p.id}`}
+                          onMouseEnter={() => router.prefetch(`/hajj/pelerin?id=${p.id}`)}
+                          className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/90 transition-colors group"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-black text-blue-700 shrink-0 shadow-xs">
+                              {(p.prenom?.[0] || '?').toUpperCase()}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-800 group-hover:text-blue-700 transition-colors truncate">{p.prenom} {p.nom_complet}</p>
+                              <div className="flex gap-1.5 mt-0.5 flex-wrap items-center">
+                                {p.agences?.nom_agence && (
+                                  <span className="text-[9px] text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md font-semibold">
+                                    {p.agences.nom_agence}
+                                  </span>
+                                )}
+                                {p.document_url ? (
+                                  <span className="text-[9px] text-emerald-700 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded-md font-bold">✓ Dossier</span>
+                                ) : (
+                                  <span className="text-[9px] text-amber-700 bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded-md font-bold">✗ Incomplet</span>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          {(p.total_paye ?? 0) > 0 ? (
-                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl shadow-xs tabular-nums">
-                              {financialVisible ? formatHajjMoney(p.total_paye, p.devise) : '••••••'}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl shadow-xs">
-                              Impayé
-                            </span>
-                          )}
-                        </div>
+                          <div className="text-right shrink-0 flex items-center gap-2">
+                            {(p.total_paye ?? 0) > 0 ? (
+                              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl shadow-xs tabular-nums">
+                                {financialVisible ? formatHajjMoney(p.total_paye, p.devise) : '••••••'}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl shadow-xs">
+                                Impayé
+                              </span>
+                            )}
+                            <ChevronRight size={14} className="text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all" />
+                          </div>
+                        </Link>
                       </li>
                     ))}
                   </ul>
@@ -1238,6 +1279,98 @@ export default function Dashboard() {
                   </div>
                 </div>
               )}
+
+              {/* Répartition des paiements (Anneau SVG ultra-léger) */}
+              {!loading && stats.total > 0 && (() => {
+                const nbSoldes = allData.filter((p) => (p.prix_package ?? 0) > 0 && (p.total_paye ?? 0) >= (p.prix_package ?? 0)).length
+                const nbNonPayes = allData.filter((p) => (p.total_paye ?? 0) <= 0).length
+                const nbPartiels = Math.max(0, stats.total - nbSoldes - nbNonPayes)
+                const total = Math.max(1, stats.total)
+                const r = 34
+                const c = 2 * Math.PI * r
+                const lenSolde = (nbSoldes / total) * c
+                const lenPartiel = (nbPartiels / total) * c
+                const lenNonPaye = (nbNonPayes / total) * c
+                const pctSolde = Math.round((nbSoldes / total) * 100)
+
+                return (
+                  <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 rounded-lg bg-slate-100">
+                          <Wallet size={13} className="text-slate-600" />
+                        </div>
+                        <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Paiements</p>
+                      </div>
+                      <span className="text-[11px] font-black text-slate-400 tabular-nums">{stats.total} dossiers</span>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <div className="relative w-24 h-24 shrink-0">
+                        <svg viewBox="0 0 88 88" className="w-24 h-24 -rotate-90">
+                          <circle cx="44" cy="44" r={r} fill="none" stroke="#f1f5f9" strokeWidth="10" />
+                          {nbSoldes > 0 && (
+                            <circle
+                              cx="44"
+                              cy="44"
+                              r={r}
+                              fill="none"
+                              stroke="#10b981"
+                              strokeWidth="10"
+                              strokeDasharray={`${lenSolde} ${c}`}
+                              strokeDashoffset={0}
+                            />
+                          )}
+                          {nbPartiels > 0 && (
+                            <circle
+                              cx="44"
+                              cy="44"
+                              r={r}
+                              fill="none"
+                              stroke="#2563eb"
+                              strokeWidth="10"
+                              strokeDasharray={`${lenPartiel} ${c}`}
+                              strokeDashoffset={-lenSolde}
+                            />
+                          )}
+                          {nbNonPayes > 0 && (
+                            <circle
+                              cx="44"
+                              cy="44"
+                              r={r}
+                              fill="none"
+                              stroke="#f59e0b"
+                              strokeWidth="10"
+                              strokeDasharray={`${lenNonPaye} ${c}`}
+                              strokeDashoffset={-(lenSolde + lenPartiel)}
+                            />
+                          )}
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
+                          <span className="text-base font-black text-slate-900 tabular-nums leading-none">{pctSolde}%</span>
+                          <span className="text-[9px] font-bold text-slate-400 uppercase mt-0.5">Soldés</span>
+                        </div>
+                      </div>
+
+                      <div className="flex-1 min-w-0 space-y-2">
+                        {[
+                          { label: 'Soldés', count: nbSoldes, dot: 'bg-emerald-500' },
+                          { label: 'Partiels', count: nbPartiels, dot: 'bg-blue-600' },
+                          { label: 'Non payés', count: nbNonPayes, dot: 'bg-amber-500' },
+                        ].map((row) => (
+                          <div key={row.label} className="flex items-center justify-between gap-2 text-xs">
+                            <span className="flex items-center gap-2 text-slate-600 font-semibold truncate">
+                              <span className={`w-2 h-2 rounded-full shrink-0 ${row.dot}`} />
+                              {row.label}
+                            </span>
+                            <span className="font-black text-slate-900 tabular-nums">{row.count}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })()}
 
               {/* Processus Métiers */}
               {!loading && (

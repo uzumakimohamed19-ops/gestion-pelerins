@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { usePowerSync, useQuery } from '@powersync/react'
 import { requireSupabaseRows, supabase, getUser } from '@/lib/supabase'
@@ -8,7 +8,8 @@ import {
   User, CreditCard, ArrowLeft, Pencil, Printer, Receipt, Save, Syringe, 
   BookOpen, Hotel, Plane, Loader2, ShieldCheck, Tag, Building, 
   AlertTriangle, MessageCircle, Clock, TrendingUp, UserPlus, FileCheck, PlaneTakeoff,
-  UserCheck, UserRound, Globe, CheckCircle2, Eye, FileText, Camera, Download, Share2, QrCode, Image as ImageIcon, X
+  UserCheck, UserRound, Globe, CheckCircle2, Eye, FileText, Camera, Download, Share2, QrCode, Image as ImageIcon, X,
+  Copy, Check, ChevronLeft, ChevronRight, RotateCcw
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -253,9 +254,21 @@ export default function DetailsPelerin() {
     [id ?? ''],
   )
 
+  const { data: siblingPelerins } = useQuery<{
+    id: string
+    prenom: string | null
+    nom_complet: string | null
+    campagne: number | string | null
+  }>(
+    `SELECT id, prenom, nom_complet, campagne FROM pelerins ORDER BY created_at DESC`
+  )
+
   const [p, setPelerin] = useState<any | null>(null)
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState(false)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  const initialPelerinRef = useRef<any | null>(null)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [showScanModal, setShowScanModal] = useState(false)
   const [showPdfExportModal, setShowPdfExportModal] = useState(false)
   const [waTemplatesOpen, setWaTemplatesOpen] = useState(false)
@@ -338,7 +351,8 @@ export default function DetailsPelerin() {
   }
 
   useEffect(() => {
-    setHideNavbar(!!showScanModal || !!showPdfExportModal || !!showReceiptModal)
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 1024
+    setHideNavbar(isMobileViewport && (!!showScanModal || !!showPdfExportModal || !!showReceiptModal))
     return () => setHideNavbar(false)
   }, [showScanModal, showPdfExportModal, showReceiptModal, setHideNavbar])
 
@@ -365,7 +379,43 @@ export default function DetailsPelerin() {
   const handleChange = (field: string, value: any) => {
     if (!p) return
     setPelerin({ ...p, [field]: value })
+    setHasUnsavedChanges(true)
   }
+
+  const handleResetUnsaved = () => {
+    if (!initialPelerinRef.current) return
+    setPelerin({ ...initialPelerinRef.current })
+    setHasUnsavedChanges(false)
+    nativeToast('Modifications annulées', 'info')
+  }
+
+  const handleCopyField = async (value: string | null | undefined, key: string, label: string) => {
+    if (!value) return
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedKey(key)
+      nativeToast(`${label} copié : ${value}`, 'success')
+      window.setTimeout(() => {
+        setCopiedKey((cur) => (cur === key ? null : cur))
+      }, 1500)
+    } catch {
+      nativeToast('Impossible de copier', 'error')
+    }
+  }
+
+  const { prevPelerin, nextPelerin, currentPelerinRank, totalCampaignPelerins } = useMemo(() => {
+    const list = (siblingPelerins ?? []).filter((item) => {
+      if (!p?.campagne) return true
+      return String(item.campagne ?? '') === String(p.campagne)
+    })
+    const idx = list.findIndex((item) => String(item.id) === String(id))
+    return {
+      prevPelerin: idx > 0 ? list[idx - 1] : null,
+      nextPelerin: idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null,
+      currentPelerinRank: idx >= 0 ? idx + 1 : null,
+      totalCampaignPelerins: list.length,
+    }
+  }, [siblingPelerins, p?.campagne, id])
 
   // 🎯 CALCUL UNIFIÉ DES PAIEMENTS (Acompte d'inscription + Versements ajoutés)
   const sumOfRecordedPayments = payments.reduce((sum, item) => sum + Number(item.amount || 0), 0)
@@ -496,7 +546,10 @@ export default function DetailsPelerin() {
          WHERE id = ?`,
         [...Object.values(updatedFields), p.id],
       )
-      setPelerin({ ...p, document_url: nextDocumentUrl })
+      const savedState = { ...p, document_url: nextDocumentUrl }
+      setPelerin(savedState)
+      initialPelerinRef.current = savedState
+      setHasUnsavedChanges(false)
       nativeToast("Dossier mis à jour avec succès !", "success")
     } catch (error) {
       console.error(error)
@@ -505,6 +558,20 @@ export default function DetailsPelerin() {
       setUpdating(false)
     }
   }
+
+  // Raccourci clavier Ctrl+S / ⌘S pour enregistrer rapidement la fiche pèlerin sur PC
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        if (!updating && p) {
+          void saveAdvancedData()
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [updating, p])
 
   useEffect(() => {
     async function getPelerin() {
@@ -516,12 +583,15 @@ export default function DetailsPelerin() {
         const hotelMecqueFinal = current.hotel_mecque || current.hotel_mecque_auto || ''
         const hotelMedineFinal = current.hotel_medine || current.hotel_medine_auto || ''
 
-        setPelerin({
+        const hydrated = {
           ...current,
           hotel_mecque: hotelMecqueFinal,
           hotel_medine: hotelMedineFinal,
           agences: current.agence_nom_agence ? { nom_agence: current.agence_nom_agence } : undefined
-        })
+        }
+        setPelerin(hydrated)
+        initialPelerinRef.current = hydrated
+        setHasUnsavedChanges(false)
       }
       const uniquePayments = Array.from(
         new Map((queriedPayments || []).map((payment: any) => [payment.id, payment])).values(),
@@ -689,6 +759,43 @@ export default function DetailsPelerin() {
   const genreNettoye = (p.sexe || p.genre || '').toLowerCase()
   const estFemme = genreNettoye.startsWith('f')
   const estVieux = age !== null && age > 50
+
+  const handleGenerateSingleReceipt = (paymentItem: {
+    id: string
+    amount: number
+    payment_mode?: string
+    payment_date?: string
+    recorded_by_name?: string | null
+    recorded_by_role?: string | null
+  }) => {
+    const amt = Number(paymentItem.amount || 0)
+    if (amt <= 0) return
+    const dateFormatted = paymentItem.payment_date
+      ? new Date(paymentItem.payment_date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+      : new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+    setLastReceipt({
+      ref: `PAY-${String(paymentItem.id).slice(0, 8).toUpperCase()}`,
+      amount: amt,
+      total: totalPaid,
+      remaining: Math.max(0, totalDue - totalPaid),
+      mode: paymentItem.payment_mode || 'ESPECES',
+      date: dateFormatted,
+      kind: 'single',
+      recordedByName: paymentItem.recorded_by_name || null,
+      recordedByRole: paymentItem.recorded_by_role || null,
+      payments: [
+        {
+          id: String(paymentItem.id),
+          amount: amt,
+          payment_mode: paymentItem.payment_mode || 'ESPECES',
+          payment_date: paymentItem.payment_date || '',
+          recorded_by_name: paymentItem.recorded_by_name || null,
+          recorded_by_role: paymentItem.recorded_by_role || null,
+        },
+      ],
+    })
+    setShowReceiptModal(true)
+  }
 
   const handleGenerateTotalReceipt = () => {
     const allPayments: ReceiptPayment[] = payments.map((payment) => ({
@@ -1845,517 +1952,977 @@ export default function DetailsPelerin() {
       </div>
 
       {/* =================================================================== */}
-      {/* 💻 VERSION PC / TABLETTE (100% INCHANGÉE `hidden md:block`)         */}
+      {/* 💻 VERSION PC / TABLETTE — ESPRIT MOBILE ADAPTÉ GRAND ÉCRAN         */}
+      {/*    Conteneur centré max-w-[1140px] : zéro étirement sur grand écran */}
       {/* =================================================================== */}
-      <div className="hidden md:block max-w-7xl mx-auto px-4 py-6 md:py-8 space-y-6 animate-fadeIn">
-        
-        {/* --- HEADER ACTIONS ET STATUTS CONTEXTUELS --- */}
-        <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-xl shadow-slate-200/60 border border-slate-100/80 relative overflow-hidden transition-transform duration-300 hover:shadow-2xl">
-          <div className="flex flex-col xl:flex-row justify-between gap-6 relative z-10">
-            <div>
-                <Link href="/hajj/liste-pelerins" className="group flex items-center gap-2 text-slate-400 font-bold hover:text-blue-600 transition-all text-xs mb-3 w-fit">
-                  <ArrowLeft size={16} className="transform group-hover:-translate-x-1 transition-transform" /> Retour à la liste
+      {(() => {
+        const missingPoints: string[] = []
+        if (passeportDanger) missingPoints.push('Passeport < 6 mois')
+        if (!scanUrl) missingPoints.push('Scan passeport manquant')
+        if (!p.vacciné) missingPoints.push('Vaccination')
+        if (!p.visite_medicale) missingPoints.push('Visite médicale')
+        if (!p.visa_obtenu) missingPoints.push('Visa en attente')
+
+        const pcQuickPresets: Array<{ label: string; value: number }> =
+          pelerinDevise === 'FCFA'
+            ? [
+                { label: '+100 000 F', value: 100000 },
+                { label: '+500 000 F', value: 500000 },
+                { label: '+1 000 000 F', value: 1000000 },
+                ...(resteAPayer > 0 ? [{ label: 'Solder', value: resteAPayer }] : []),
+              ]
+            : [
+                { label: `+100 ${deviseSymbol}`, value: 100 },
+                { label: `+500 ${deviseSymbol}`, value: 500 },
+                ...(resteAPayer > 0 ? [{ label: 'Solder', value: resteAPayer }] : []),
+              ]
+
+        const pctEncaisse = totalDue > 0 ? Math.min(100, Math.round((totalPaid / totalDue) * 100)) : 0
+
+        return (
+          <div className="hidden md:block max-w-[1140px] mx-auto px-6 py-6 pb-24 space-y-5">
+            {/* Barre supérieure compacte : Retour + Enchaînement Précédent / Suivant */}
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/hajj/liste-pelerins"
+                  className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-200 text-xs font-bold shadow-2xs transition"
+                >
+                  <ArrowLeft size={14} />
+                  <span>Retour aux dossiers</span>
                 </Link>
-                <div className="flex items-center gap-4 flex-wrap mb-2">
-                  
-                  {/* 📷 1. PHOTO RÉELLE OU AVATAR DYNAMIQUE */}
-                  <div className={`w-16 h-16 md:w-20 md:h-20 rounded-2xl border-2 shadow-md overflow-hidden flex items-center justify-center shrink-0 ${estFemme ? 'bg-pink-50 border-pink-200' : 'bg-blue-50 border-blue-200'}`}>
-                    {photoIdentiteUrl && !photoError ? (
-                      <img
-                        src={photoIdentiteUrl}
-                        alt={`Photo de ${p.nom_complet}`}
-                        className="w-full h-full object-cover"
-                        onError={() => setPhotoError(true)}
-                      />
-                    ) : estFemme ? (
-                      estVieux ? <AvatarFemmeVieille size={68} /> : <AvatarFemmeJeune size={68} />
-                    ) : (
-                      estVieux ? <AvatarHommeVieux size={68} /> : <AvatarHommeJeune size={68} />
-                    )}
-                  </div>
-
-                  <div>
-                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 uppercase tracking-tight flex items-center flex-wrap">
-                      {p.prenom && <span className="font-light mr-2 text-slate-400 lowercase first-letter:uppercase">{p.prenom}</span>}
-                      {p.nom_complet}
-                    </h1>
-                    {p.telephone_pelerin && (
-                      <p className="text-sm font-semibold text-slate-500 mt-1 flex items-center gap-1">
-                        📱 Tel : <span className="text-slate-700 font-bold">{p.telephone_pelerin}</span>
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`px-4 py-1 rounded-full text-xs font-black uppercase border tracking-wider transition-all ${statutColor}`}>
-                      {statutDynamique}
-                    </span>
-                    <span className={`px-3 py-1 rounded-full text-xs font-black uppercase border flex items-center gap-1 transition-all ${risqueColor}`}>
-                      <AlertTriangle size={12} /> Risque : {niveauRisque}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 text-xs font-bold text-slate-400 mt-3 flex-wrap">
-                  <p className="flex items-center gap-1 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-100">
-                    <Tag size={12} className="text-slate-400" /> Réf : <span className="text-slate-700 font-black">{p.reference || 'Non spécifiée'}</span>
-                  </p>
-                  <p className="flex items-center gap-1 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-100">
-                    <Building size={12} className="text-slate-400" /> Offre : <span className="text-slate-700 font-black">{p.nom_package || 'Sur Mesure'}</span>
-                  </p>
-                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-black uppercase ${HAJJ_CURRENCY_MAP[pelerinDevise].badgeClass}`}>
-                    Devise : {HAJJ_CURRENCY_MAP[pelerinDevise].shortLabel}
-                  </span>
-                </div>
-            </div>
-            
-            <div className="grid grid-cols-2 md:flex gap-3 items-end flex-wrap">
-              {/* 📄 BOUTON EXPORT PDF PRO */}
-              <button 
-                onClick={() => setShowPdfExportModal(true)} 
-                className="bg-emerald-600 text-white p-3.5 rounded-2xl hover:bg-emerald-700 transition-all font-bold text-xs flex justify-center items-center gap-2 shadow-lg shadow-emerald-600/20 cursor-pointer"
-              >
-                <Download size={16} /> Exporter Fiche (PDF)
-              </button>
-
-              <button 
-                onClick={() => setShowScanModal(true)} 
-                className="bg-indigo-50 border border-indigo-200 text-indigo-700 p-3.5 rounded-2xl hover:bg-indigo-100 transition-all font-black text-xs flex justify-center items-center gap-2 shadow-sm cursor-pointer"
-              >
-                <Eye size={16} className="text-indigo-600" /> Voir scan
-              </button>
-
-              {p.telephone_pelerin && (
-                <a href={urlWhatsApp} target="_blank" rel="noopener noreferrer" className="bg-emerald-500 text-white p-3.5 rounded-2xl hover:bg-emerald-600 font-bold text-xs flex justify-center items-center gap-2 shadow-sm">
-                  <MessageCircle size={16} /> WhatsApp
-                </a>
-              )}
-
-              <button onClick={saveAdvancedData} disabled={updating} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3.5 rounded-2xl font-black flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 text-xs cursor-pointer">
-                {updating ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Enregistrer
-              </button>
-
-              <Link href={`/hajj/modifier-pelerin?id=${p.id}`} className="bg-slate-50 border border-slate-200 text-slate-700 p-3.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-100">
-                <Pencil size={15} /> Modifier
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* --- 1. PROGRESSION ET TIMELINE --- */}
-        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-slate-100 pb-4">
-            <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
-              <TrendingUp size={16} className="text-blue-500" /> Suivi des étapes du pèlerin
-            </h3>
-            <span className="text-xs font-black text-blue-600 bg-blue-50 px-4 py-1.5 rounded-xl border border-blue-100 w-fit">
-              {etapesReussies} / 6 Jalons Validés ({pourcentageProgression}%)
-            </span>
-          </div>
-          <div className="pt-2">
-            <StatusTimeline p={p} />
-          </div>
-        </div>
-
-        {/* --- GRILLE PRINCIPALE --- */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* BLOCS DE GAUCHE */}
-          <div className="lg:col-span-2 space-y-6">
-            
-            {/* ÉTAT CIVIL */}
-            <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl shadow-slate-200/50 border border-slate-100 space-y-6">
-              <h3 className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                <User size={16} className="text-blue-500" /> Informations Personnelles & Validité Document
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Âge Réel Calculé</p>
-                  <p className="font-black text-slate-800 text-lg mt-0.5">{age !== null ? `${age} ans` : '--'}</p>
-                </div>
-                <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">N° Passeport Unique</p>
-                  <p className="font-black text-slate-800 text-lg mt-0.5 tracking-wider">{p.num_passeport || '--'}</p>
-                </div>
-                <div className={`p-4 rounded-2xl border ${passeportDanger ? 'bg-red-50 border-red-200' : 'bg-slate-50 border-slate-100'}`}>
-                  <p className={`text-[10px] font-bold uppercase ${passeportDanger ? 'text-red-500' : 'text-slate-400'}`}>Expiration Passeport</p>
-                  <p className={`font-black text-lg mt-0.5 ${passeportDanger ? 'text-red-600' : 'text-slate-800'}`}>
-                    {p.date_expiration ? new Date(p.date_expiration).toLocaleDateString('fr-FR') : '--'}
-                  </p>
-                  {passeportDanger && <p className="text-[9px] font-black text-red-500 uppercase mt-1">⚠️ Moins de 6 mois de validité</p>}
-                </div>
-              </div>
-            </div>
-
-            {/* 📝 2. SECTION NOTES ET COMMENTAIRES DU PÈLERIN */}
-            <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl shadow-slate-200/50 border border-slate-100 space-y-3">
-              <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                <FileText size={16} className="text-blue-600" /> Notes & Consignes du Dossier
-              </h3>
-              <textarea
-                rows={3}
-                value={p.notes || ''}
-                onChange={(e) => handleChange('notes', e.target.value)}
-                placeholder="Régime alimentaire, demandes particulières, observations médicales ou remarques sur le pèlerin..."
-                className="w-full p-4 bg-slate-50 rounded-2xl font-semibold text-xs border border-slate-200 focus:bg-white focus:border-blue-600 outline-none transition-all resize-none"
-              />
-            </div>
-
-            {/* SANTE & FORMATION */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white rounded-3xl p-6 shadow-xl shadow-slate-200/50 border border-slate-100 space-y-4">
-                <h3 className="text-xs font-black text-emerald-600 uppercase tracking-wider flex items-center gap-2">
-                  <Syringe size={16} /> Formalités Sanitaires
-                </h3>
-                <div onClick={() => handleChange('vacciné', !p.vacciné)} className="flex items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-2xl cursor-pointer hover:bg-slate-100 transition-colors">
-                  <span className="font-bold text-xs uppercase text-slate-600">Carnet de Vaccination</span>
-                  <ToggleSwitch checked={!!p.vacciné} activeColor="bg-emerald-500" />
-                </div>
-                <div onClick={() => handleChange('visite_medicale', !p.visite_medicale)} className="flex items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-2xl cursor-pointer hover:bg-slate-100 transition-colors">
-                  <span className="font-bold text-xs uppercase text-slate-600">Certificat Visite Médicale</span>
-                  <ToggleSwitch checked={!!p.visite_medicale} activeColor="bg-emerald-500" />
-                </div>
-              </div>
-
-              <div className="bg-white rounded-3xl p-6 shadow-xl shadow-slate-200/50 border border-slate-100 space-y-4">
-                <h3 className="text-xs font-black text-orange-500 uppercase tracking-wider flex items-center gap-2">
-                  <BookOpen size={16} /> Rituels & Formations
-                </h3>
-                <div onClick={() => handleChange('formation_suivie', !p.formation_suivie)} className="flex items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-2xl cursor-pointer hover:bg-slate-100 transition-colors">
-                  <span className="font-bold text-xs uppercase text-orange-700">Séances de formation suivies</span>
-                  <ToggleSwitch checked={!!p.formation_suivie} activeColor="bg-orange-500" />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="date" value={p.date_formation || ''} onChange={(e) => handleChange('date_formation', e.target.value)} className="w-full p-3 bg-slate-50 rounded-xl font-bold text-xs border border-slate-200 outline-none" />
-                  <input type="text" placeholder="Groupe (Ex: Convoi A)" value={p.groupe_formation || ''} onChange={(e) => handleChange('groupe_formation', e.target.value)} className="w-full p-3 bg-slate-50 rounded-xl font-bold text-xs border border-slate-200 outline-none" />
-                </div>
-              </div>
-            </div>
-
-            {/* 🏨 3. HÉBERGEMENTS : AUTO-REMPLIS AUTOMATIQUEMENT PAR LA RÉPARTITION */}
-            <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl shadow-slate-200/50 border border-slate-100 space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black text-purple-600 uppercase tracking-wider flex items-center gap-2">
-                  <Hotel size={16} /> Logistique & Répartition Hôtels (KSA)
-                </h3>
-                {(p.chambre_mecque_id || p.chambre_medine_id) && (
-                  <span className="text-[10px] bg-purple-50 text-purple-700 font-bold px-2.5 py-1 rounded-full border border-purple-200">
-                    Auto-attribué par la répartition
+                {currentPelerinRank !== null && totalCampaignPelerins > 0 && (
+                  <span className="text-xs font-semibold text-slate-400 tabular-nums">
+                    Dossier {currentPelerinRank} / {totalCampaignPelerins}
+                    {p.campagne ? ` · Campagne ${p.campagne}` : ''}
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* La Mecque */}
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase text-purple-700">Hôtel La Mecque</span>
-                    {p.chambre_mecque_num && (
-                      <span className="text-[10px] font-black bg-purple-100 text-purple-800 px-2 py-0.5 rounded-md">
-                        Chambre {p.chambre_mecque_num}
-                      </span>
-                    )}
-                  </div>
-                  <input 
-                    type="text" 
-                    placeholder="Nom Hôtel La Mecque" 
-                    value={p.hotel_mecque || ''} 
-                    onChange={(e) => handleChange('hotel_mecque', e.target.value)} 
-                    className="w-full p-3 bg-white rounded-xl font-bold text-xs border border-slate-200 outline-none focus:border-purple-500" 
-                  />
-                </div>
+              <div className="flex items-center gap-2">
+                {prevPelerin ? (
+                  <Link
+                    href={`/hajj/pelerin?id=${prevPelerin.id}`}
+                    onMouseEnter={() => router.prefetch(`/hajj/pelerin?id=${prevPelerin.id}`)}
+                    title={`${prevPelerin.prenom || ''} ${prevPelerin.nom_complet || ''}`.trim()}
+                    className="inline-flex items-center gap-1 h-9 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-2xs transition"
+                  >
+                    <ChevronLeft size={14} />
+                    <span>Précédent</span>
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-1 h-9 px-3 rounded-xl bg-slate-100/70 border border-slate-200/60 text-slate-300 text-xs font-bold cursor-not-allowed">
+                    <ChevronLeft size={14} />
+                    <span>Précédent</span>
+                  </span>
+                )}
 
-                {/* Médine */}
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase text-purple-700">Hôtel Médine</span>
-                    {p.chambre_medine_num && (
-                      <span className="text-[10px] font-black bg-purple-100 text-purple-800 px-2 py-0.5 rounded-md">
-                        Chambre {p.chambre_medine_num}
-                      </span>
-                    )}
-                  </div>
-                  <input 
-                    type="text" 
-                    placeholder="Nom Hôtel Médine" 
-                    value={p.hotel_medine || ''} 
-                    onChange={(e) => handleChange('hotel_medine', e.target.value)} 
-                    className="w-full p-3 bg-white rounded-xl font-bold text-xs border border-slate-200 outline-none focus:border-purple-500" 
-                  />
-                </div>
-              </div>
+                {nextPelerin ? (
+                  <Link
+                    href={`/hajj/pelerin?id=${nextPelerin.id}`}
+                    onMouseEnter={() => router.prefetch(`/hajj/pelerin?id=${nextPelerin.id}`)}
+                    title={`${nextPelerin.prenom || ''} ${nextPelerin.nom_complet || ''}`.trim()}
+                    className="inline-flex items-center gap-1 h-9 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-2xs transition"
+                  >
+                    <span>Suivant</span>
+                    <ChevronRight size={14} />
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-1 h-9 px-3 rounded-xl bg-slate-100/70 border border-slate-200/60 text-slate-300 text-xs font-bold cursor-not-allowed">
+                    <span>Suivant</span>
+                    <ChevronRight size={14} />
+                  </span>
+                )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-                <input 
-                  type="text" 
-                  placeholder="Nom du Guide / Encadreur assigné" 
-                  value={p.groupe_encadrement || ''} 
-                  onChange={(e) => handleChange('groupe_encadrement', e.target.value)} 
-                  className="w-full p-3 bg-slate-50 rounded-xl font-bold text-xs border border-slate-200 outline-none focus:border-purple-500" 
-                />
-                <div onClick={() => handleChange('hotel_statut', !p.hotel_statut)} className="flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer hover:bg-slate-100">
-                  <span className="text-[10px] font-black uppercase text-slate-500">Chambres validées et attribuées</span>
-                  <ToggleSwitch checked={!!p.hotel_statut} activeColor="bg-purple-500" />
-                </div>
-              </div>
-            </div>
-
-            {/* VOLS */}
-            <div className="bg-gradient-to-br from-indigo-50/60 via-cyan-50/40 to-white border border-indigo-100 p-6 rounded-3xl shadow-xl space-y-4">
-              <h3 className="text-xs font-black text-indigo-800 uppercase tracking-wider flex items-center gap-2">
-                <Plane size={16} className="text-indigo-600" /> Détails du Plan de Vol
-              </h3>
-
-              {joursAvantDepart !== null && joursAvantDepart > 0 && (
-                <div className="bg-white border border-indigo-100 p-3.5 rounded-2xl flex items-center gap-3 shadow-xs">
-                  <Clock className="text-indigo-600" size={20} />
-                  <div>
-                    <p className="text-[10px] font-black text-indigo-950 uppercase">Compte à rebours Vol</p>
-                    <p className="text-xs font-black text-indigo-600">{joursAvantDepart} jours restants avant le départ</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="relative">
-                  <span className="text-[9px] font-black uppercase text-indigo-500 block mb-1">Vol Aller</span>
-                  <input type="datetime-local" value={p.date_depart ? p.date_depart.slice(0, 16) : ''} onChange={(e) => handleChange('date_depart', e.target.value)} className="w-full p-3 bg-white rounded-xl font-bold text-xs border border-indigo-200 outline-none" />
-                </div>
-                <div className="relative">
-                  <span className="text-[9px] font-black uppercase text-indigo-500 block mb-1">Vol Retour</span>
-                  <input type="datetime-local" value={p.date_retour ? p.date_retour.slice(0, 16) : ''} onChange={(e) => handleChange('date_retour', e.target.value)} className="w-full p-3 bg-white rounded-xl font-bold text-xs border border-indigo-200 outline-none" />
-                </div>
-              </div>
-
-              <div onClick={() => handleChange('visa_obtenu', !p.visa_obtenu)} className="flex items-center justify-between p-3.5 bg-white rounded-xl border border-indigo-100 cursor-pointer shadow-xs">
-                <span className="font-black text-xs text-indigo-900 uppercase flex items-center gap-1.5">
-                  <ShieldCheck size={14} className="text-indigo-500" /> Statut du Visa Obtenu
-                </span>
-                <ToggleSwitch checked={!!p.visa_obtenu} activeColor="bg-indigo-600" />
-              </div>
-            </div>
-
-          </div>
-
-          {/* BLOCS DE DROITE */}
-          <div className="space-y-6">
-            
-            {/* COMPTABILITÉ */}
-            <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-[2rem] shadow-xl space-y-6">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-[10px] font-black text-cyan-400 uppercase tracking-wider flex items-center gap-2">
-                    <CreditCard size={14} /> Balance Comptable
-                  </h3>
-                  <div className="inline-flex items-center gap-1 bg-white/10 p-1 rounded-xl border border-white/15">
-                    {HAJJ_CURRENCIES.map((cur) => (
-                      <button
-                        key={cur.code}
-                        type="button"
-                        disabled={updatingDevise}
-                        onClick={() => handleChangeDevise(cur.code)}
-                        className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase transition cursor-pointer disabled:opacity-50 ${
-                          pelerinDevise === cur.code
-                            ? 'bg-white text-slate-900 shadow-xs'
-                            : 'text-slate-300 hover:bg-white/10'
-                        }`}
-                        title={`Passer ce pèlerin en ${cur.label}`}
-                      >
-                        {cur.code === 'FCFA' ? 'CFA' : cur.symbol}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <p className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-300 tracking-tight mt-1.5 tabular-nums">
-                  {resteAPayer.toLocaleString('fr-FR')} <span className="text-xs text-white/60 uppercase">{deviseSymbol}</span>
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase">
-                  <span>Taux d'encaissement</span>
-                  <span className="text-cyan-300">{totalDue > 0 ? Math.min(100, Math.round((totalPaid / totalDue) * 100)) : 0}%</span>
-                </div>
-                <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden p-[1px]">
-                  <div className="bg-gradient-to-r from-cyan-400 to-blue-500 h-full rounded-full transition-all duration-700" style={{ width: `${totalDue > 0 ? Math.min(100, (totalPaid / totalDue) * 100) : 0}%` }}></div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs border-t border-white/10 pt-4">
-                <div>
-                  <span className="block text-[9px] text-slate-400 uppercase">Frais Fixés</span>
-                  <span className="font-bold text-slate-200 tabular-nums">{formatHajjMoney(totalDue, pelerinDevise, { compact: true })}</span>
-                </div>
-                <div>
-                  <span className="block text-[9px] text-emerald-400 uppercase">Acomptes Versés</span>
-                  <span className="font-bold text-emerald-400 tabular-nums">{formatHajjMoney(totalPaid, pelerinDevise, { compact: true })}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* ENREGISTRER UN PAIEMENT */}
-            <div className="bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-slate-100 space-y-4">
-              <h3 className="text-[10px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-2">
-                <CreditCard size={14} className="text-indigo-600" /> Enregistrer un versement ({deviseSymbol})
-              </h3>
-
-              <form onSubmit={handleRecordPayment} className="space-y-3">
-                <div>
-                  <label className="mb-1 block text-[10px] font-black uppercase text-slate-500">Montant ({deviseSymbol})</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={paymentForm.amount}
-                    onChange={(e) => setPaymentForm({ ...paymentForm, amount: formatAmountInput(e.target.value) })}
-                    placeholder={pelerinDevise === 'FCFA' ? 'Ex : 500 000' : 'Ex : 1 500'}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold outline-none focus:border-indigo-500"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="mb-1 block text-[10px] font-black uppercase text-slate-500">Mode</label>
-                    <select
-                      value={paymentForm.paymentMode}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, paymentMode: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs font-semibold outline-none"
-                    >
-                      <option value="ESPECES">Espèces</option>
-                      <option value="VIREMENT">Virement</option>
-                      <option value="CARTE">Carte</option>
-                      <option value="AUTRE">Autre</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[10px] font-black uppercase text-slate-500">Date</label>
-                    <input
-                      type="date"
-                      value={paymentForm.paymentDate}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, paymentDate: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs font-semibold outline-none"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={savingPayment}
-                  className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 text-xs font-black uppercase tracking-wider text-white transition disabled:opacity-60 cursor-pointer"
-                >
-                  {savingPayment ? <Loader2 size={14} className="animate-spin mx-auto" /> : "Enregistrer le paiement"}
-                </button>
-              </form>
-            </div>
-
-            {/* HISTORIQUE PAIEMENTS (INCLUT L'ACOMPTE D'INSCRIPTION) */}
-            <div className="bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-slate-100 space-y-3">
-              <h3 className="text-[10px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-2">
-                <Clock size={14} className="text-slate-500" /> Historique ({payments.length + (initialDeposit > 0 ? 1 : 0)})
-              </h3>
-
-              {payments.length === 0 && initialDeposit <= 0 ? (
-                <p className="text-xs text-slate-400 italic">Aucun versement enregistré.</p>
-              ) : (
-                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                  {payments.map((item) => {
-                    const roleLabel = formatProfileRoleLabel(item.recorded_by_role)
-                    return (
-                      <div key={item.id} className="p-2.5 rounded-xl border border-slate-100 bg-slate-50 text-xs flex justify-between items-start gap-2">
-                        <div className="min-w-0">
-                          <p className="font-bold text-slate-800 tabular-nums">{formatHajjMoney(Number(item.amount || 0), pelerinDevise)}</p>
-                          <p className="text-[10px] text-slate-400">{item.payment_mode} • {item.payment_date || '-'}</p>
-                          {item.recorded_by_name && (
-                            <p className="text-[10px] text-slate-600 font-semibold mt-1 flex items-center gap-1.5 flex-wrap">
-                              <span>Par <strong className="text-slate-800">{item.recorded_by_name}</strong></span>
-                              {roleLabel && (
-                                <span className={`px-1.5 py-0.2 rounded border text-[9px] font-black uppercase ${getProfileRoleBadgeClass(item.recorded_by_role)}`}>
-                                  {roleLabel}
-                                </span>
-                              )}
-                            </p>
-                          )}
-                        </div>
-                        <span className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md shrink-0">Reçu</span>
-                      </div>
-                    )
-                  })}
-                  {initialDeposit > 0 && (
-                    <div className="p-2.5 rounded-xl border border-blue-100 bg-blue-50/40 text-xs flex justify-between items-start gap-2">
-                      <div className="min-w-0">
-                        <p className="font-bold text-slate-800 tabular-nums">{formatHajjMoney(initialDeposit, pelerinDevise)}</p>
-                        <p className="text-[10px] text-slate-500">Acompte à l'inscription • {p.date_inscription ? new Date(p.date_inscription).toLocaleDateString('fr-FR') : '-'}</p>
-                        {p.created_by_name && (
-                          <p className="text-[10px] text-slate-600 font-semibold mt-1 flex items-center gap-1.5 flex-wrap">
-                            <span>Par <strong className="text-slate-800">{p.created_by_name}</strong></span>
-                            {formatProfileRoleLabel(p.created_by_role) && (
-                              <span className={`px-1.5 py-0.2 rounded border text-[9px] font-black uppercase ${getProfileRoleBadgeClass(p.created_by_role)}`}>
-                                {formatProfileRoleLabel(p.created_by_role)}
-                              </span>
-                            )}
-                          </p>
-                        )}
-                      </div>
-                      <span className="text-[9px] font-black text-blue-600 bg-blue-100 px-2 py-0.5 rounded-md shrink-0">Initial</span>
-                    </div>
-                  )}
-                </div>
-              )}
-              {(payments.length > 0 || initialDeposit > 0) && (
                 <button
                   type="button"
-                  onClick={handleGenerateTotalReceipt}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 py-2.5 text-xs font-black uppercase tracking-wide text-white transition"
+                  onClick={saveAdvancedData}
+                  disabled={updating}
+                  className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-xs font-black shadow-xs transition cursor-pointer disabled:opacity-50 ${
+                    hasUnsavedChanges
+                      ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                      : 'bg-slate-900 hover:bg-slate-800 text-white'
+                  }`}
                 >
-                  <Receipt size={15} /> Générer le reçu total
+                  {updating ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                  <span>{hasUnsavedChanges ? 'Enregistrer*' : 'Enregistrer'}</span>
                 </button>
-              )}
+              </div>
             </div>
 
-            {/* AGENCE */}
-            <div className="bg-white p-5 rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Agence d'inscription</p>
-              <p className="text-xs font-bold text-slate-800 mt-1 uppercase">
-                {p.agences?.nom_agence || 'Aucune agence rattachée'}
-              </p>
-            </div>
+            {/* Grille équilibrée 2 colonnes : 340px fixe à gauche (sticky) + contenu principal proportionné à droite */}
+            <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-6 items-start">
+              {/* ── COLONNE GAUCHE FIXE (340px — zéro étirement) ── */}
+              <aside className="lg:sticky lg:top-6 space-y-4">
+                {/* 1. Carte Identité Contact (même clarté que la carte mobile) */}
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+                  <div className="flex flex-col items-center text-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!photoIdentiteUrl || photoError) return
+                        setLightboxImage({
+                          src: photoIdentiteUrl,
+                          title: `${p.prenom || ''} ${p.nom_complet || ''}`.trim(),
+                          fileName: `${`${p.prenom || ''} ${p.nom_complet || ''}`.trim() || 'Pelerin'} - Photo.jpg`,
+                        })
+                      }}
+                      title={photoIdentiteUrl && !photoError ? 'Cliquer pour agrandir la photo' : undefined}
+                      className={`w-20 h-20 rounded-2xl border-2 shadow-xs overflow-hidden flex items-center justify-center transition ${
+                        photoIdentiteUrl && !photoError ? 'cursor-zoom-in hover:scale-[1.03]' : ''
+                      } ${estFemme ? 'bg-pink-50 border-pink-100' : 'bg-blue-50 border-blue-100'}`}
+                    >
+                      {photoIdentiteUrl && !photoError ? (
+                        <img
+                          src={photoIdentiteUrl}
+                          alt={`Photo de ${p.nom_complet}`}
+                          className="w-full h-full object-cover object-top"
+                          onError={() => setPhotoError(true)}
+                        />
+                      ) : estFemme ? (
+                        estVieux ? <AvatarFemmeVieille size={76} /> : <AvatarFemmeJeune size={76} />
+                      ) : (
+                        estVieux ? <AvatarHommeVieux size={76} /> : <AvatarHommeJeune size={76} />
+                      )}
+                    </button>
 
-          </div>
+                    <h1 className="text-lg font-black text-slate-900 tracking-tight mt-3 leading-snug">
+                      {p.prenom ? `${p.prenom} ` : ''}
+                      {p.nom_complet}
+                    </h1>
 
-        </div>
+                    {p.telephone_pelerin && (
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyField(p.telephone_pelerin, 'tel', 'Téléphone')}
+                        title="Cliquer pour copier le téléphone"
+                        className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 tabular-nums transition cursor-pointer"
+                      >
+                        <span>{p.telephone_pelerin}</span>
+                        {copiedKey === 'tel' ? (
+                          <Check size={12} className="text-emerald-600" />
+                        ) : (
+                          <Copy size={11} className="text-slate-400" />
+                        )}
+                      </button>
+                    )}
 
-        {/* ── PIED DE FICHE : TRAÇABILITÉ D'ENREGISTREMENT DU PÈLERIN ── */}
-        <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-              <UserCheck size={18} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                Dossier enregistré par
-              </p>
-              <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                <p className="text-sm font-black text-slate-900 truncate">
-                  {p.created_by_name || 'Non renseigné (dossier antérieur)'}
-                </p>
-                {p.created_by_name && formatProfileRoleLabel(p.created_by_role) && (
-                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-black uppercase ${getProfileRoleBadgeClass(p.created_by_role)}`}>
-                    {formatProfileRoleLabel(p.created_by_role)}
-                  </span>
+                    {/* Statut clair + pastille explicite de complétude */}
+                    <div className="flex items-center justify-center gap-1.5 flex-wrap mt-3">
+                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${statutColor}`}>
+                        {statutDynamique}
+                      </span>
+                      <span
+                        title={missingPoints.length > 0 ? `À compléter : ${missingPoints.join(', ')}` : 'Tous les éléments clés sont validés'}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 ${
+                          missingPoints.length === 0
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : passeportDanger
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}
+                      >
+                        {missingPoints.length === 0 ? (
+                          <>
+                            <CheckCircle2 size={11} /> Dossier prêt
+                          </>
+                        ) : (
+                          <>
+                            <AlertTriangle size={11} /> {missingPoints.length} à compléter
+                          </>
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center justify-center gap-2 text-[11px] font-semibold text-slate-400 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => p.reference && void handleCopyField(p.reference, 'ref', 'Référence')}
+                        className="inline-flex items-center gap-1 hover:text-slate-700 transition cursor-pointer"
+                      >
+                        <span>Réf :</span>
+                        <span className="text-slate-700 font-bold">{p.reference || '—'}</span>
+                        {p.reference && (copiedKey === 'ref' ? <Check size={10} className="text-emerald-600" /> : null)}
+                      </button>
+                      <span>•</span>
+                      <span className="text-slate-700 font-bold">{p.nom_package || 'Sur Mesure'}</span>
+                    </div>
+                  </div>
+
+                  {/* 4 Actions rapides propres et uniformes (style mobile) */}
+                  <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-4 gap-2">
+                    {p.telephone_pelerin ? (
+                      <button
+                        type="button"
+                        onClick={() => setWaTemplatesOpen(true)}
+                        className="flex flex-col items-center gap-1.5 py-2 rounded-xl bg-emerald-50/75 hover:bg-emerald-100/80 text-emerald-700 transition cursor-pointer"
+                      >
+                        <span className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
+                          <MessageCircle size={16} />
+                        </span>
+                        <span className="text-[10.5px] font-bold">WhatsApp</span>
+                      </button>
+                    ) : (
+                      <div className="flex flex-col items-center gap-1.5 py-2 rounded-xl bg-slate-50 text-slate-300">
+                        <span className="w-9 h-9 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center">
+                          <MessageCircle size={16} />
+                        </span>
+                        <span className="text-[10.5px] font-bold">WhatsApp</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setShowScanModal(true)}
+                      className="relative flex flex-col items-center gap-1.5 py-2 rounded-xl bg-blue-50/75 hover:bg-blue-100/80 text-blue-700 transition cursor-pointer"
+                    >
+                      <span
+                        className={`absolute top-1.5 right-2 w-2 h-2 rounded-full ${
+                          scanUrl ? 'bg-emerald-500' : 'bg-amber-400'
+                        }`}
+                        title={scanUrl ? 'Scan passeport joint' : 'Aucun scan passeport'}
+                      />
+                      <span className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-2xs">
+                        <FileCheck size={16} />
+                      </span>
+                      <span className="text-[10.5px] font-bold">Passeport</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowPdfExportModal(true)}
+                      className="flex flex-col items-center gap-1.5 py-2 rounded-xl bg-slate-100/80 hover:bg-slate-200/80 text-slate-700 transition cursor-pointer"
+                    >
+                      <span className="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center shadow-2xs">
+                        <QrCode size={16} />
+                      </span>
+                      <span className="text-[10.5px] font-bold">PDF & QR</span>
+                    </button>
+
+                    <Link
+                      href={`/hajj/modifier-pelerin?id=${p.id}`}
+                      className="flex flex-col items-center gap-1.5 py-2 rounded-xl bg-slate-100/80 hover:bg-slate-200/80 text-slate-700 transition"
+                    >
+                      <span className="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-800 flex items-center justify-center shadow-2xs">
+                        <Pencil size={15} />
+                      </span>
+                      <span className="text-[10.5px] font-bold">Modifier</span>
+                    </Link>
+                  </div>
+                </div>
+
+                {/* 2. Carte Balance Comptable sobre (ardoise #0F172A, zéro cyan néon) */}
+                <div className="bg-slate-900 text-white rounded-2xl p-5 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
+                      Reste à payer
+                    </span>
+                    <div className="inline-flex items-center gap-0.5 bg-white/10 p-0.5 rounded-xl">
+                      {HAJJ_CURRENCIES.map((cur) => (
+                        <button
+                          key={cur.code}
+                          type="button"
+                          disabled={updatingDevise}
+                          onClick={() => handleChangeDevise(cur.code)}
+                          className={`px-2 py-1 rounded-lg text-[10.5px] font-black transition cursor-pointer disabled:opacity-50 ${
+                            pelerinDevise === cur.code
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'text-slate-300 hover:bg-white/10'
+                          }`}
+                          title={`Passer ce pèlerin en ${cur.label}`}
+                        >
+                          {cur.code === 'FCFA' ? 'CFA' : cur.symbol}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <p className="text-2xl font-black tabular-nums tracking-tight leading-none text-white">
+                    {resteAPayer > 0 ? (
+                      <>
+                        {resteAPayer.toLocaleString('fr-FR')}{' '}
+                        <span className="text-xs font-bold text-slate-400">{deviseSymbol}</span>
+                      </>
+                    ) : (
+                      <span className="text-emerald-400">Soldé</span>
+                    )}
+                  </p>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-[11px] font-bold text-slate-400">
+                      <span>Encaissement</span>
+                      <span className="text-emerald-400 font-black tabular-nums">{pctEncaisse}%</span>
+                    </div>
+                    <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className="bg-emerald-400 h-full rounded-full transition-all duration-500"
+                        style={{ width: `${pctEncaisse}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
+                    <div>
+                      <p className="text-[10.5px] text-slate-400 font-semibold">Forfait fixé</p>
+                      <p className="text-xs font-black tabular-nums mt-0.5 text-slate-100">
+                        {formatHajjMoney(totalDue, pelerinDevise, { compact: true })}
+                      </p>
+                    </div>
+                    <div className="border-l border-white/10 pl-3">
+                      <p className="text-[10.5px] text-emerald-400 font-semibold">Déjà versé</p>
+                      <p className="text-xs font-black text-emerald-400 tabular-nums mt-0.5">
+                        {formatHajjMoney(totalPaid, pelerinDevise, { compact: true })}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Traçabilité compacte (Agence + Auteur) */}
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                    <span className="text-[11px] font-semibold text-slate-400">Agence</span>
+                    <span className="font-bold text-slate-800 uppercase truncate">
+                      {p.agences?.nom_agence || 'Non rattachée'}
+                    </span>
+                  </div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-slate-400 shrink-0">Enregistré par</span>
+                    <div className="text-right min-w-0">
+                      <p className="font-bold text-slate-800 truncate">
+                        {p.created_by_name || 'Dossier antérieur'}
+                      </p>
+                      {p.created_at && (
+                        <p className="text-[10.5px] text-slate-400 mt-0.5">
+                          {new Date(p.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </aside>
+
+              {/* ── COLONNE DROITE (Contenu segmenté façon mobile, max ~770px) ── */}
+              <div className="min-w-0 space-y-5">
+                {/* Barre d'onglets segmentés (exactement comme mobile) */}
+                <div className="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-xs grid grid-cols-3 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setMobileTab('dossier')}
+                    className={`h-10 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                      mobileTab === 'dossier'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <User size={14} className={mobileTab === 'dossier' ? 'text-blue-300' : 'text-slate-400'} />
+                    <span>Dossier</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
+                        mobileTab === 'dossier' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {etapesReussies}/6
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMobileTab('paiements')}
+                    className={`h-10 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                      mobileTab === 'paiements'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <CreditCard size={14} className={mobileTab === 'paiements' ? 'text-emerald-300' : 'text-slate-400'} />
+                    <span>Paiements</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
+                        mobileTab === 'paiements' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {payments.length + (initialDeposit > 0 ? 1 : 0)}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMobileTab('voyage')}
+                    className={`h-10 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                      mobileTab === 'voyage'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Plane size={14} className={mobileTab === 'voyage' ? 'text-blue-300' : 'text-slate-400'} />
+                    <span>Voyage & Hôtels</span>
+                  </button>
+                </div>
+
+                {/* ONGLET 1 : DOSSIER */}
+                {mobileTab === 'dossier' && (
+                  <div className="space-y-5">
+                    {/* Progression 6 étapes */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-black text-slate-900">Progression du dossier</h2>
+                        <span className="text-xs font-black text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full tabular-nums">
+                          {etapesReussies}/6 • {pourcentageProgression}%
+                        </span>
+                      </div>
+                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                          style={{ width: `${pourcentageProgression}%` }}
+                        />
+                      </div>
+                      <div className="grid grid-cols-3 xl:grid-cols-6 gap-2">
+                        {[
+                          { label: 'Inscription', done: !!p.date_inscription, icon: <UserCheck size={15} /> },
+                          { label: 'Santé', done: !!p.vacciné && !!p.visite_medicale, icon: <Syringe size={15} /> },
+                          { label: 'Formation', done: !!p.formation_suivie, icon: <BookOpen size={15} /> },
+                          { label: 'Visa', done: !!p.visa_obtenu, icon: <Globe size={15} /> },
+                          { label: 'Départ', done: !!p.date_depart && new Date(p.date_depart) <= new Date(), icon: <Plane size={15} /> },
+                          { label: 'Retour', done: !!p.date_retour && new Date(p.date_retour) <= new Date(), icon: <CheckCircle2 size={15} /> },
+                        ].map((st, idx) => (
+                          <div
+                            key={idx}
+                            className={`p-2.5 rounded-xl border flex flex-col items-center gap-1.5 text-center ${
+                              st.done
+                                ? 'bg-emerald-50/75 border-emerald-200 text-emerald-700'
+                                : 'bg-slate-50 border-slate-100 text-slate-400'
+                            }`}
+                          >
+                            {st.icon}
+                            <span className="text-[10.5px] font-bold leading-tight">{st.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Identité & Passeport */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-black text-slate-900">Identité & Passeport</h2>
+                        <button
+                          type="button"
+                          onClick={() => setShowScanModal(true)}
+                          className={`text-xs font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer inline-flex items-center gap-1.5 ${
+                            scanUrl
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                          }`}
+                        >
+                          <FileCheck size={13} />
+                          <span>{scanUrl ? 'Voir le scan joint' : 'Ajouter un scan'}</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="bg-slate-50 border border-slate-100 rounded-xl p-3.5">
+                          <p className="text-[10px] font-black uppercase text-slate-400">Âge</p>
+                          <p className="text-base font-black text-slate-900 mt-1 tabular-nums">
+                            {age !== null ? `${age} ans` : '--'}
+                          </p>
+                        </div>
+
+                        <div className="bg-slate-50 border border-slate-100 rounded-xl p-3.5">
+                          <p className="text-[10px] font-black uppercase text-slate-400">N° Passeport</p>
+                          {p.num_passeport ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyField(p.num_passeport, 'pp', 'Passeport')}
+                              title="Cliquer pour copier le passeport"
+                              className="mt-1 inline-flex items-center gap-1.5 text-sm font-black font-mono text-slate-900 hover:text-blue-600 transition cursor-pointer max-w-full"
+                            >
+                              <span className="truncate">{p.num_passeport}</span>
+                              {copiedKey === 'pp' ? (
+                                <Check size={13} className="text-emerald-600 shrink-0" />
+                              ) : (
+                                <Copy size={12} className="text-slate-400 shrink-0" />
+                              )}
+                            </button>
+                          ) : (
+                            <p className="text-sm font-bold text-slate-400 mt-1">--</p>
+                          )}
+                        </div>
+
+                        <div
+                          className={`rounded-xl p-3.5 border ${
+                            passeportDanger
+                              ? 'bg-rose-50 border-rose-200'
+                              : 'bg-slate-50 border-slate-100'
+                          }`}
+                        >
+                          <p className={`text-[10px] font-black uppercase ${passeportDanger ? 'text-rose-500' : 'text-slate-400'}`}>
+                            Expiration
+                          </p>
+                          <p className={`text-sm font-black tabular-nums mt-1 ${passeportDanger ? 'text-rose-600' : 'text-slate-900'}`}>
+                            {p.date_expiration ? new Date(p.date_expiration).toLocaleDateString('fr-FR') : '--'}
+                          </p>
+                          {passeportDanger && (
+                            <p className="text-[10px] font-bold text-rose-600 mt-0.5">&lt; 6 mois restants</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Formalités Santé & Formation (liste d'interrupteurs style mobile) */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                      <div className="px-5 pt-4 pb-2.5 border-b border-slate-100">
+                        <h2 className="text-sm font-black text-slate-900">Santé & Formation</h2>
+                      </div>
+                      <div className="divide-y divide-slate-100">
+                        <div
+                          onClick={() => handleChange('vacciné', !p.vacciné)}
+                          className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                              <Syringe size={15} />
+                            </span>
+                            <span className="text-sm font-bold text-slate-800">Carnet de Vaccination</span>
+                          </div>
+                          <ToggleSwitch checked={!!p.vacciné} activeColor="bg-emerald-500" />
+                        </div>
+
+                        <div
+                          onClick={() => handleChange('visite_medicale', !p.visite_medicale)}
+                          className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                              <UserCheck size={15} />
+                            </span>
+                            <span className="text-sm font-bold text-slate-800">Certificat Visite Médicale</span>
+                          </div>
+                          <ToggleSwitch checked={!!p.visite_medicale} activeColor="bg-emerald-500" />
+                        </div>
+
+                        <div
+                          onClick={() => handleChange('formation_suivie', !p.formation_suivie)}
+                          className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                              <BookOpen size={15} />
+                            </span>
+                            <span className="text-sm font-bold text-slate-800">Formation aux rituels suivie</span>
+                          </div>
+                          <ToggleSwitch checked={!!p.formation_suivie} activeColor="bg-blue-600" />
+                        </div>
+                      </div>
+
+                      <div className="px-5 py-4 bg-slate-50/60 border-t border-slate-100 grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">
+                            Date formation
+                          </label>
+                          <input
+                            type="date"
+                            value={p.date_formation || ''}
+                            onChange={(e) => handleChange('date_formation', e.target.value)}
+                            className="w-full h-10 px-3 bg-white rounded-xl font-semibold text-xs border border-slate-200 outline-none focus:border-blue-600 transition"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">
+                            Groupe / Convoi
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Ex: Convoi A"
+                            value={p.groupe_formation || ''}
+                            onChange={(e) => handleChange('groupe_formation', e.target.value)}
+                            className="w-full h-10 px-3 bg-white rounded-xl font-semibold text-xs border border-slate-200 outline-none focus:border-blue-600 transition"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Notes & Consignes + Dictée vocale */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-black text-slate-900">Notes & Consignes</h2>
+                        <VoiceMicButton
+                          onTranscript={(spoken) =>
+                            handleChange('notes', p.notes ? `${p.notes.trim()} ${spoken}` : spoken)
+                          }
+                          className="w-8 h-8 rounded-full"
+                          size={14}
+                          ariaLabel="Dicter une note"
+                        />
+                      </div>
+                      <textarea
+                        rows={3}
+                        value={p.notes || ''}
+                        onChange={(e) => handleChange('notes', e.target.value)}
+                        placeholder="Régime alimentaire, demandes particulières, observations médicales…"
+                        className="w-full p-3.5 bg-slate-50 rounded-xl font-medium text-sm border border-slate-200 focus:bg-white focus:border-blue-600 outline-none transition resize-none"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* ONGLET 2 : PAIEMENTS */}
+                {mobileTab === 'paiements' && (
+                  <div className="space-y-5">
+                    {/* Nouveau versement + raccourcis montants */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <h2 className="text-sm font-black text-slate-900">
+                          Nouveau versement ({deviseSymbol})
+                        </h2>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {pcQuickPresets.map((preset) => (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() =>
+                                setPaymentForm({
+                                  ...paymentForm,
+                                  amount: formatAmountInput(String(Math.round(preset.value))),
+                                })
+                              }
+                              className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-[11px] font-bold transition cursor-pointer"
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <form onSubmit={handleRecordPayment} className="grid grid-cols-12 gap-3 items-end">
+                        <div className="col-span-5">
+                          <label className="text-[10.5px] font-black uppercase text-slate-400 block mb-1.5">
+                            Montant ({deviseSymbol})
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={paymentForm.amount}
+                            onChange={(e) => setPaymentForm({ ...paymentForm, amount: formatAmountInput(e.target.value) })}
+                            placeholder={pelerinDevise === 'FCFA' ? 'Ex : 500 000' : 'Ex : 1 500'}
+                            className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-black text-slate-900 tabular-nums outline-none focus:bg-white focus:border-blue-600 transition"
+                          />
+                        </div>
+
+                        <div className="col-span-3">
+                          <label className="text-[10.5px] font-black uppercase text-slate-400 block mb-1.5">
+                            Mode
+                          </label>
+                          <select
+                            value={paymentForm.paymentMode}
+                            onChange={(e) => setPaymentForm({ ...paymentForm, paymentMode: e.target.value })}
+                            className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold outline-none focus:bg-white focus:border-blue-600 transition"
+                          >
+                            <option value="ESPECES">Espèces</option>
+                            <option value="VIREMENT">Virement</option>
+                            <option value="CARTE">Carte</option>
+                            <option value="AUTRE">Autre</option>
+                          </select>
+                        </div>
+
+                        <div className="col-span-4">
+                          <label className="text-[10.5px] font-black uppercase text-slate-400 block mb-1.5">
+                            Date
+                          </label>
+                          <input
+                            type="date"
+                            value={paymentForm.paymentDate}
+                            onChange={(e) => setPaymentForm({ ...paymentForm, paymentDate: e.target.value })}
+                            className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold outline-none focus:bg-white focus:border-blue-600 transition"
+                          />
+                        </div>
+
+                        <div className="col-span-12 flex justify-end pt-1">
+                          <button
+                            type="submit"
+                            disabled={savingPayment}
+                            className="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs flex items-center justify-center gap-2 transition disabled:opacity-60 cursor-pointer"
+                          >
+                            {savingPayment ? <Loader2 size={15} className="animate-spin" /> : 'Enregistrer le paiement'}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+
+                    {/* Historique des versements + Reçu individuel + Reçu total */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                      <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+                        <h2 className="text-sm font-black text-slate-900">
+                          Historique des versements ({payments.length + (initialDeposit > 0 ? 1 : 0)})
+                        </h2>
+                        {(payments.length > 0 || initialDeposit > 0) && (
+                          <button
+                            type="button"
+                            onClick={handleGenerateTotalReceipt}
+                            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl bg-slate-900 hover:bg-blue-600 text-white text-[11px] font-bold transition cursor-pointer"
+                          >
+                            <Receipt size={13} />
+                            <span>Reçu total</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {payments.length === 0 && initialDeposit <= 0 ? (
+                        <p className="text-xs text-slate-400 font-medium text-center py-10">
+                          Aucun versement enregistré pour le moment.
+                        </p>
+                      ) : (
+                        <div className="divide-y divide-slate-100">
+                          {payments.map((item) => {
+                            const roleLabel = formatProfileRoleLabel(item.recorded_by_role)
+                            return (
+                              <div key={item.id} className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/70 transition">
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2.5 flex-wrap">
+                                    <p className="text-sm font-black text-slate-900 tabular-nums">
+                                      {formatHajjMoney(Number(item.amount || 0), pelerinDevise)}
+                                    </p>
+                                    <span className="text-[11px] font-semibold text-slate-400">
+                                      {item.payment_mode} • {item.payment_date || '-'}
+                                    </span>
+                                  </div>
+                                  {item.recorded_by_name && (
+                                    <p className="text-[11px] text-slate-500 font-medium mt-1 flex items-center gap-1.5 flex-wrap">
+                                      <span>
+                                        Par <strong className="text-slate-800">{item.recorded_by_name}</strong>
+                                      </span>
+                                      {roleLabel && (
+                                        <span
+                                          className={`px-1.5 py-0.5 rounded border text-[9px] font-black uppercase ${getProfileRoleBadgeClass(
+                                            item.recorded_by_role,
+                                          )}`}
+                                        >
+                                          {roleLabel}
+                                        </span>
+                                      )}
+                                    </p>
+                                  )}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleGenerateSingleReceipt(item)}
+                                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold transition cursor-pointer shrink-0"
+                                >
+                                  <Receipt size={12} />
+                                  <span>Reçu</span>
+                                </button>
+                              </div>
+                            )
+                          })}
+
+                          {initialDeposit > 0 && (
+                            <div className="px-5 py-3.5 bg-blue-50/30 flex items-center justify-between gap-4">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2.5 flex-wrap">
+                                  <p className="text-sm font-black text-slate-900 tabular-nums">
+                                    {formatHajjMoney(initialDeposit, pelerinDevise)}
+                                  </p>
+                                  <span className="text-[11px] font-semibold text-slate-500">
+                                    Acompte à l'inscription •{' '}
+                                    {p.date_inscription ? new Date(p.date_inscription).toLocaleDateString('fr-FR') : '-'}
+                                  </span>
+                                </div>
+                                {p.created_by_name && (
+                                  <p className="text-[11px] text-slate-500 font-medium mt-1">
+                                    Par <strong className="text-slate-800">{p.created_by_name}</strong>
+                                  </p>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleGenerateSingleReceipt({
+                                    id: 'INITIAL',
+                                    amount: initialDeposit,
+                                    payment_mode: 'Acompte initial',
+                                    payment_date: p.date_inscription || '',
+                                    recorded_by_name: p.created_by_name || null,
+                                    recorded_by_role: p.created_by_role || null,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-[11px] font-bold transition cursor-pointer shrink-0"
+                              >
+                                <Receipt size={12} />
+                                <span>Reçu</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* ONGLET 3 : VOYAGE & HÔTELS */}
+                {mobileTab === 'voyage' && (
+                  <div className="space-y-5">
+                    {/* Hôtels & Chambres */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                          <Hotel size={15} className="text-slate-500" />
+                          <span>Hôtels & Chambres (KSA)</span>
+                        </h2>
+                        {(p.chambre_mecque_id || p.chambre_medine_id) && (
+                          <span className="text-[10.5px] font-bold bg-blue-50 text-blue-700 border border-blue-200/70 px-2.5 py-0.5 rounded-full">
+                            Auto-attribué par la répartition
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3.5">
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <label className="text-[10.5px] font-black uppercase text-slate-400">
+                              Hôtel La Mecque
+                            </label>
+                            {p.chambre_mecque_num && (
+                              <span className="text-[10px] font-black bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
+                                Chambre {p.chambre_mecque_num}
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Nom Hôtel La Mecque"
+                            value={p.hotel_mecque || ''}
+                            onChange={(e) => handleChange('hotel_mecque', e.target.value)}
+                            className="w-full h-11 px-3.5 bg-slate-50 rounded-xl font-semibold text-sm border border-slate-200 outline-none focus:bg-white focus:border-blue-600 transition"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <label className="text-[10.5px] font-black uppercase text-slate-400">
+                              Hôtel Médine
+                            </label>
+                            {p.chambre_medine_num && (
+                              <span className="text-[10px] font-black bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
+                                Chambre {p.chambre_medine_num}
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Nom Hôtel Médine"
+                            value={p.hotel_medine || ''}
+                            onChange={(e) => handleChange('hotel_medine', e.target.value)}
+                            className="w-full h-11 px-3.5 bg-slate-50 rounded-xl font-semibold text-sm border border-slate-200 outline-none focus:bg-white focus:border-blue-600 transition"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3.5 items-end pt-1">
+                        <div>
+                          <label className="text-[10.5px] font-black uppercase text-slate-400 block mb-1.5">
+                            Guide / Encadreur
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Nom du Guide assigné"
+                            value={p.groupe_encadrement || ''}
+                            onChange={(e) => handleChange('groupe_encadrement', e.target.value)}
+                            className="w-full h-11 px-3.5 bg-slate-50 rounded-xl font-semibold text-sm border border-slate-200 outline-none focus:bg-white focus:border-blue-600 transition"
+                          />
+                        </div>
+
+                        <div
+                          onClick={() => handleChange('hotel_statut', !p.hotel_statut)}
+                          className="h-11 px-3.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 rounded-xl flex items-center justify-between cursor-pointer transition"
+                        >
+                          <span className="text-xs font-bold text-slate-700">Chambres validées</span>
+                          <ToggleSwitch checked={!!p.hotel_statut} activeColor="bg-blue-600" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Plan de Vol & Visa (fond blanc sobre, zéro dégradé cyan) */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                          <Plane size={15} className="text-slate-500" />
+                          <span>Plan de Vol & Visa</span>
+                        </h2>
+                        {joursAvantDepart !== null && joursAvantDepart > 0 && (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200/70 px-2.5 py-1 rounded-full tabular-nums">
+                            <Clock size={12} />
+                            J-{joursAvantDepart} avant le départ
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3.5">
+                        <div>
+                          <label className="text-[10.5px] font-black uppercase text-slate-400 block mb-1.5">
+                            Vol Aller
+                          </label>
+                          <input
+                            type="datetime-local"
+                            value={p.date_depart ? p.date_depart.slice(0, 16) : ''}
+                            onChange={(e) => handleChange('date_depart', e.target.value)}
+                            className="w-full h-11 px-3.5 bg-slate-50 rounded-xl font-semibold text-xs border border-slate-200 outline-none focus:bg-white focus:border-blue-600 transition"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[10.5px] font-black uppercase text-slate-400 block mb-1.5">
+                            Vol Retour
+                          </label>
+                          <input
+                            type="datetime-local"
+                            value={p.date_retour ? p.date_retour.slice(0, 16) : ''}
+                            onChange={(e) => handleChange('date_retour', e.target.value)}
+                            className="w-full h-11 px-3.5 bg-slate-50 rounded-xl font-semibold text-xs border border-slate-200 outline-none focus:bg-white focus:border-blue-600 transition"
+                          />
+                        </div>
+                      </div>
+
+                      <div
+                        onClick={() => handleChange('visa_obtenu', !p.visa_obtenu)}
+                        className="px-4 py-3.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 rounded-xl flex items-center justify-between cursor-pointer transition"
+                      >
+                        <span className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-blue-600" />
+                          <span>Visa Hajj obtenu</span>
+                        </span>
+                        <ToggleSwitch checked={!!p.visa_obtenu} activeColor="bg-blue-600" />
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
-          </div>
 
-          {p.created_at && (
-            <div className="text-left sm:text-right shrink-0">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Date de création</p>
-              <p className="text-xs font-bold text-slate-600 mt-0.5">
-                {new Date(p.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
+            {/* Barre flottante discrète dès qu'une modification n'est pas encore enregistrée (+ Ctrl+S) */}
+            {hasUnsavedChanges && (
+              <div className="fixed bottom-6 left-1/2 -translate-x-1/2 lg:left-[calc(50%+128px)] z-40 flex items-center gap-3 bg-slate-900 text-white pl-4 pr-2.5 py-2 rounded-2xl shadow-2xl border border-white/10 animate-in slide-in-from-bottom duration-150">
+                <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                <span className="text-xs font-bold">Modifications non enregistrées</span>
+                <button
+                  type="button"
+                  onClick={handleResetUnsaved}
+                  className="inline-flex items-center gap-1 h-8 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer"
+                >
+                  <RotateCcw size={12} /> Annuler
+                </button>
+                <button
+                  type="button"
+                  onClick={saveAdvancedData}
+                  disabled={updating}
+                  className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-black transition cursor-pointer disabled:opacity-50"
+                >
+                  {updating ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+                  <span>Enregistrer</span>
+                  <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-bold">Ctrl S</kbd>
+                </button>
+              </div>
+            )}
+          </div>
+        )
+      })()}
 
       {/* 📄 4. MODAL D'EXPORT PDF DU DOSSIER COMPLET (Bottom Sheet mobile / Modale PC) */}
       {showReceiptModal && lastReceipt && (

@@ -5,8 +5,8 @@ export interface ChangelogItem {
   description: string
 }
 
-export const APP_RELEASE_VERSION = '2.8.0'
-export const APP_RELEASE_CODENAME = 'Finitions Natives & PDF Identique'
+export const APP_RELEASE_VERSION = '2.9.0'
+export const APP_RELEASE_CODENAME = 'Expérience PC Pro & Profil Pèlerin Unifié'
 export const APP_DEV_NAME = 'Mohamed Koné'
 export const APP_DEV_ROLE = 'Développeur Full Stack'
 
@@ -15,45 +15,45 @@ export const APP_DEV_ROLE = 'Développeur Full Stack'
  */
 export const APP_RELEASE_HIGHLIGHTS: ChangelogItem[] = [
   {
-    id: 'whatsapp-share-target',
-    tag: 'Terrain',
-    title: 'Partage direct depuis WhatsApp vers le scan',
+    id: 'pc-command-palette',
+    tag: 'PC Pro',
+    title: 'Palette de commandes globale Ctrl + K',
     description:
-      'Partagez un passeport reçu sur WhatsApp directement vers Agence Pro : il s’ouvre aussitôt dans Ajouter un pèlerin, prêt à être scanné.',
+      'Depuis n’importe quelle page sur ordinateur, appuyez sur Ctrl + K pour trouver instantanément un pèlerin, ouvrir une page ou verrouiller votre profil au clavier.',
   },
   {
-    id: 'receipt-badge-qr',
-    tag: 'Documents',
-    title: 'Reçu image HD WhatsApp & Carte QR pèlerin',
+    id: 'pc-pelerin-profile',
+    tag: 'Profil PC',
+    title: 'Fiche Pèlerin PC moderne sans étirement',
     description:
-      'Générez un reçu de paiement visuel (PNG) ou une carte digitale pèlerin avec photo, hôtels et QR Code, à enregistrer ou envoyer en 1 clic.',
+      'Design épuré inspiré du mobile et centré pour grand écran : colonne identité + balance financière fixe à gauche, onglets Dossier/Paiements/Voyage à droite, navigation Précédent/Suivant, reçu individuel par versement et sauvegarde Ctrl + S.',
   },
   {
-    id: 'swipe-templates',
-    tag: 'Rapide',
-    title: 'Glisser pour agir & messages WhatsApp prêts',
+    id: 'pc-table-slideover',
+    tag: 'Tableau PC',
+    title: 'Tableau Pèlerins triable, tiroir Aperçu droit & copie 1 clic',
     description:
-      'Glissez une carte pèlerin pour appeler, encaisser ou envoyer un message WhatsApp pré-rempli (rappel de solde, pièces manquantes, infos vol/hôtel).',
+      'En-tête collant, tri par colonne, densité Confort/Compact, sélection directe avec barre d’actions flottante, aperçu passeport en 1 clic et tiroir latéral navigable aux flèches ↑/↓.',
+  },
+  {
+    id: 'pc-dashboard-insights',
+    tag: 'Pilotage',
+    title: 'Tableau de bord PC enrichi & campagne dynamique',
+    description:
+      'Année de campagne dynamique dans la bannière, bouton confidentialité sur les montants, graphique léger de répartition des paiements (Soldés/Partiels/Non payés) et dossiers récents cliquables.',
   },
   {
     id: 'direct-save-zoom',
     tag: 'Exports',
     title: 'PDF Enregistrer 100 % identique à Imprimer & zoom passeport',
     description:
-      'Le fichier PDF enregistré reproduit exactement au pixel près la mise en page Imprimer (avec toutes les photos miniatures), et visionneuse plein écran zoomable sur les passeports.',
-  },
-  {
-    id: 'privacy-wakelock-voice',
-    tag: 'Confort',
-    title: 'Confidentialité multitâche, anti-veille & dictée vocale',
-    description:
-      'Voile de confidentialité au changement d’application, écran maintenu éveillé pendant les scans/exports et micro vocal dans la recherche et les notes.',
+      'Le fichier PDF enregistré reproduit exactement la mise en page Imprimer (avec toutes les photos miniatures), et visionneuse plein écran zoomable sur les passeports.',
   },
   {
     id: 'lightweight-speed',
-    tag: 'Finition',
-    title: 'Feuille Aperçu native, zéro scroll parasite & Face ID PWA',
+    tag: 'Mobile',
+    title: 'Expérience mobile native, verrou scroll & Face ID PWA',
     description:
-      'Nouvel Aperçu épuré avec switchs iOS et encaissement rapide (+100k/+500k/Solder), verrouillage strict du scroll derrière toutes les modales, bannière mobile harmonisée avec la barre de statut et Face ID/Empreinte en PWA.',
+      'Feuille Aperçu native avec switchs iOS, verrouillage strict du scroll arrière-plan sur toutes les modales, bannière mobile harmonisée avec la barre de statut et Face ID/Empreinte en PWA.',
   },
 ]

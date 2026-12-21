@@ -240,6 +240,7 @@ export default function Navbar() {
                 <Link
                   key={item.name}
                   href={item.href}
+                  onMouseEnter={() => router.prefetch(item.href)}
                   className={`relative flex items-center gap-3 h-11 px-3 text-sm font-semibold transition-all duration-200
                     ${isActive
                       ? 'text-blue-600 font-bold'

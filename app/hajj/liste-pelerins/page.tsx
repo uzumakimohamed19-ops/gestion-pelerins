@@ -13,8 +13,9 @@ import {
   Building2, Phone, X, FileText, FileSpreadsheet, CheckSquare, Square, Filter, Trash2,
   TrendingUp, AlertCircle, CheckCircle2, Clock, SlidersHorizontal,
   ChevronDown, Eye, MessageCircle, Syringe, UserCheck, BookOpen, Globe,
-  ArrowDown, ArrowUp, FolderArchive, Check
+  ArrowDown, ArrowUp, FolderArchive, Check, Copy, ArrowUpDown, ChevronLeft, FileCheck
 } from 'lucide-react'
+import { openDesktopCommandPalette } from '@/components/hajj/DesktopCommandPalette'
 import { saveAs } from 'file-saver'
 import dynamic from 'next/dynamic'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
@@ -132,10 +133,51 @@ export default function ListePelerins() {
   const db = usePowerSync()
   const router = useRouter()
 
-  // Ordre de tri sélectionnable (DÉCROISSANT par défaut)
+  // Ordre de tri sélectionnable (DÉCROISSANT par défaut) + tri par colonne PC + densité
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc')
+  const [sortColumn, setSortColumn] = useState<'num' | 'nom' | 'passeport' | 'nusuk' | 'paiement'>('num')
+  const [tableDensity, setTableDensity] = useState<'comfort' | 'compact'>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        return localStorage.getItem('hajj_pc_table_density') === 'compact' ? 'compact' : 'comfort'
+      } catch {}
+    }
+    return 'comfort'
+  })
+  const [copiedCellKey, setCopiedCellKey] = useState<string | null>(null)
+  const pcSearchInputRef = useRef<HTMLInputElement | null>(null)
   const [nomAgenceLocale, setNomAgenceLocale] = useState<string>('')
   const agencyBranding = useAgencyBranding(nomAgenceLocale)
+
+  const handleToggleColumnSort = (col: 'num' | 'nom' | 'passeport' | 'nusuk' | 'paiement') => {
+    if (sortColumn === col) {
+      setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+    } else {
+      setSortColumn(col)
+      setSortOrder(col === 'nom' || col === 'passeport' ? 'asc' : 'desc')
+    }
+  }
+
+  const handleToggleDensity = (next: 'comfort' | 'compact') => {
+    setTableDensity(next)
+    try {
+      localStorage.setItem('hajj_pc_table_density', next)
+    } catch {}
+  }
+
+  const handleCopyText = async (value: string, cellKey: string, label: string) => {
+    if (!value) return
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedCellKey(cellKey)
+      showToast(`${label} copié : ${value}`)
+      window.setTimeout(() => {
+        setCopiedCellKey((cur) => (cur === cellKey ? null : cur))
+      }, 1500)
+    } catch {
+      showToast('Impossible de copier dans le presse-papiers.', 'error')
+    }
+  }
 
   // 1. REQUÊTE RÉACTIVE : Toujours récupérée par ordre d'inscription de base
   const { data: rawPelerins, isLoading: loading } = useQuery<any>(
@@ -380,7 +422,8 @@ export default function ListePelerins() {
     mobileExportSheetOpen
   )
   useEffect(() => {
-    setHideNavbar(anyMobileOverlayOpen)
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 1024
+    setHideNavbar(isMobileViewport && anyMobileOverlayOpen)
     if (!anyMobileOverlayOpen) {
       sheetDragStartYRef.current = null
       sheetDragYRef.current = 0
@@ -687,6 +730,72 @@ export default function ListePelerins() {
       return true
     })
   }, [pelerins, deferredSearchTerm, deviseFilter, statutPaiementFilter, plateformeFilter, hotelFilter, selectedFilterValue, activeFilterType])
+
+  // Tri colonnes PC (conserve l'ordre chronologique par défaut quand sortColumn === 'num')
+  const pelerinsTries = useMemo(() => {
+    if (sortColumn === 'num') return pelerinsFiltrés
+    const dir = sortOrder === 'asc' ? 1 : -1
+    return [...pelerinsFiltrés].sort((a, b) => {
+      if (sortColumn === 'nom') {
+        const na = `${a.prenom || ''} ${a.nom_complet || ''}`.trim()
+        const nb = `${b.prenom || ''} ${b.nom_complet || ''}`.trim()
+        return na.localeCompare(nb, 'fr', { sensitivity: 'base' }) * dir
+      }
+      if (sortColumn === 'passeport') {
+        return String(a.num_passeport || '').localeCompare(String(b.num_passeport || ''), 'fr') * dir
+      }
+      if (sortColumn === 'nusuk') {
+        return ((a.sur_plateforme_nusuk ? 1 : 0) - (b.sur_plateforme_nusuk ? 1 : 0)) * dir
+      }
+      if (sortColumn === 'paiement') {
+        const pctA = a.prix_package > 0 ? a.total_paye / a.prix_package : 0
+        const pctB = b.prix_package > 0 ? b.total_paye / b.prix_package : 0
+        if (pctA !== pctB) return (pctA - pctB) * dir
+        return (a.total_paye - b.total_paye) * dir
+      }
+      return 0
+    })
+  }, [pelerinsFiltrés, sortColumn, sortOrder])
+
+  // Raccourcis clavier PC : '/' focus recherche, ↑/↓ naviguer dans le tiroir Aperçu, Échap fermer
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      const inEditable = Boolean(
+        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+      )
+
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !inEditable) {
+        if (typeof window !== 'undefined' && window.innerWidth >= 768 && pcSearchInputRef.current) {
+          e.preventDefault()
+          pcSearchInputRef.current.focus()
+          pcSearchInputRef.current.select()
+        }
+        return
+      }
+
+      if (!quickViewPelerin) return
+
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setQuickViewPelerin(null)
+        return
+      }
+
+      if (!inEditable && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        const currentIdx = pelerinsTries.findIndex((item) => item.id === quickViewPelerin.id)
+        if (currentIdx === -1) return
+        const nextIdx = e.key === 'ArrowDown' ? currentIdx + 1 : currentIdx - 1
+        if (nextIdx >= 0 && nextIdx < pelerinsTries.length) {
+          e.preventDefault()
+          setQuickViewPelerin(pelerinsTries[nextIdx])
+          setQuickPaymentMontant('')
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [quickViewPelerin, pelerinsTries])
 
   const deviseCounts = useMemo(() => countByCurrency(pelerins), [pelerins])
   const packageByCurrency = useMemo(() => groupTotalsByCurrency(pelerinsFiltrés, p => p.prix_package || 0), [pelerinsFiltrés])
@@ -1081,19 +1190,79 @@ export default function ListePelerins() {
             },
           ]
 
+          const qvIndex = pelerinsTries.findIndex((item) => item.id === quickViewPelerin.id)
+          const qvPrev = qvIndex > 0 ? pelerinsTries[qvIndex - 1] : null
+          const qvNext = qvIndex >= 0 && qvIndex < pelerinsTries.length - 1 ? pelerinsTries[qvIndex + 1] : null
+          const qvScanUrl = quickViewPelerin.document_url ? getPassportPublicUrl(quickViewPelerin.document_url) : null
+
           return (
             <div
-              className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-950/55 backdrop-blur-xs animate-in fade-in duration-150 touch-none"
+              className="fixed inset-0 z-[9999] flex items-end md:items-stretch justify-center md:justify-end p-0 bg-slate-950/45 md:bg-slate-950/35 backdrop-blur-xs animate-in fade-in duration-150 touch-none"
               onClick={() => {
                 hapticTap()
                 setQuickViewPelerin(null)
               }}
             >
               <div
-                className="relative bg-white rounded-t-[2rem] md:rounded-3xl shadow-2xl w-full md:max-w-[460px] overflow-hidden border-t md:border border-slate-200/90 flex flex-col max-h-[92dvh] md:max-h-[88vh] animate-in slide-in-from-bottom md:zoom-in-95 duration-200 transition-transform touch-auto"
+                className="relative bg-white rounded-t-[2rem] md:rounded-none md:rounded-l-2xl shadow-2xl w-full md:w-[460px] md:max-w-[460px] overflow-hidden border-t md:border-t-0 md:border-l border-slate-200/90 flex flex-col max-h-[92dvh] md:h-full md:max-h-screen animate-in slide-in-from-bottom md:slide-in-from-right duration-200 transition-transform touch-auto"
                 style={sheetDragY > 0 ? { transform: `translateY(${sheetDragY}px)`, transition: 'none' } : undefined}
                 onClick={(e) => e.stopPropagation()}
               >
+                {/* Barre PC Précédent / Suivant (enchaînement rapide clavier ↑ ↓) */}
+                <div className="hidden md:flex items-center justify-between px-5 py-2.5 bg-slate-50 border-b border-slate-100 shrink-0">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!qvPrev}
+                      onClick={() => {
+                        if (!qvPrev) return
+                        setQuickViewPelerin(qvPrev)
+                        setQuickPaymentMontant('')
+                      }}
+                      title="Pèlerin précédent (↑)"
+                      className="h-7 px-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-35 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <ChevronLeft size={13} /> Préc.
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!qvNext}
+                      onClick={() => {
+                        if (!qvNext) return
+                        setQuickViewPelerin(qvNext)
+                        setQuickPaymentMontant('')
+                      }}
+                      title="Pèlerin suivant (↓)"
+                      className="h-7 px-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-35 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      Suiv. <ChevronRight size={13} />
+                    </button>
+                    {qvIndex >= 0 && (
+                      <span className="text-[11px] font-bold text-slate-400 tabular-nums ml-1">
+                        {qvIndex + 1} / {pelerinsTries.length}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {qvScanUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewLightbox({
+                            src: qvScanUrl,
+                            title: `Passeport — ${qvFullName}`,
+                            fileName: `${qvFullName || 'Pelerin'} - Passeport.jpg`,
+                          })
+                        }
+                        className="h-7 px-2.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <FileCheck size={12} /> Passeport
+                      </button>
+                    )}
+                    <span className="text-[10px] font-bold text-slate-400">↑ ↓ · Échap</span>
+                  </div>
+                </div>
+
                 {/* En-tête blanc natif glissable vers le bas */}
                 <div
                   {...getSheetDragHandlers(() => setQuickViewPelerin(null))}
@@ -2623,22 +2792,34 @@ export default function ListePelerins() {
         {/* ── BARRE DE RECHERCHE ── */}
         <div className="mb-4 relative group">
           <input
+            ref={pcSearchInputRef}
             type="text"
-            placeholder="Nom, prénom, passeport, téléphone, agence, référence..."
+            placeholder="Nom, prénom, passeport, téléphone, agence, référence… (appuyez sur /)"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 sm:pl-12 pr-10 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl border border-slate-200 bg-white text-slate-900 font-bold text-sm sm:text-base focus:border-blue-600 focus:ring-0 outline-none transition shadow-xs"
+            className="w-full pl-10 sm:pl-12 pr-28 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl border border-slate-200 bg-white text-slate-900 font-bold text-sm sm:text-base focus:border-blue-600 focus:ring-0 outline-none transition shadow-xs"
           />
           <Search className="absolute left-3.5 sm:left-4 top-3.5 text-slate-400 group-focus-within:text-blue-600 transition" size={18} />
-          {searchTerm && (
-            <button onClick={() => setSearchTerm('')} className="absolute right-3.5 sm:right-4 top-3.5 text-slate-400 hover:text-slate-600 transition cursor-pointer">
-              <X size={18} />
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+            {searchTerm && (
+              <button onClick={() => setSearchTerm('')} className="p-1 text-slate-400 hover:text-slate-600 transition cursor-pointer">
+                <X size={16} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={openDesktopCommandPalette}
+              title="Palette de commandes globale"
+              className="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-black text-slate-500 transition cursor-pointer"
+            >
+              Ctrl K
             </button>
-          )}
+          </div>
         </div>
 
         {/* ── BARRE DE FILTRES RAPIDES ── */}
-        <div className="mb-4 flex items-center gap-2 flex-wrap">
+        <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setShowFilterPanel(!showFilterPanel)}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black transition border cursor-pointer ${
@@ -2681,6 +2862,29 @@ export default function ListePelerins() {
               <X size={12} /> Réinit.
             </button>
           )}
+          </div>
+
+          {/* Sélecteur de densité du tableau PC */}
+          <div className="hidden md:inline-flex items-center gap-0.5 bg-white border border-slate-200 p-0.5 rounded-xl shadow-2xs">
+            <button
+              type="button"
+              onClick={() => handleToggleDensity('comfort')}
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                tableDensity === 'comfort' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Confort
+            </button>
+            <button
+              type="button"
+              onClick={() => handleToggleDensity('compact')}
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                tableDensity === 'compact' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Compact
+            </button>
+          </div>
         </div>
 
         {/* ── PANNEAU DE FILTRES AVANCÉS ── */}
@@ -2975,134 +3179,335 @@ export default function ListePelerins() {
                 })}
               </div>
 
-              {/* ── TABLEAU DESKTOP AVEC NUMÉROTATION FIXE RÉELLEMENT PÉRENNE ── */}
-              <div className="hidden md:block bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50/70 border-b border-slate-200">
-                      {selectMode && (
-                        <th className="pl-6 py-4 w-10">
-                          <button onClick={toggleSelectAll} className="cursor-pointer">
-                            {selectedIds.size === pelerinsFiltrés.length && pelerinsFiltrés.length > 0
+              {/* ── TABLEAU DESKTOP PRO : EN-TÊTE COLLANT, TRIABLE, COPIE 1-CLIC & SÉLECTION DIRECTE ── */}
+              <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="overflow-auto max-h-[72vh] overscroll-contain">
+                  <table className="w-full text-left border-collapse">
+                    <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs shadow-[inset_0_-1px_0_rgba(226,232,240,1)]">
+                      <tr>
+                        <th className="pl-5 pr-1 py-3.5 w-10">
+                          <button
+                            type="button"
+                            onClick={toggleSelectAll}
+                            title="Tout sélectionner"
+                            className="cursor-pointer flex items-center justify-center"
+                          >
+                            {selectedIds.size === pelerinsTries.length && pelerinsTries.length > 0
                               ? <CheckSquare size={16} className="text-blue-600" />
-                              : <Square size={16} className="text-slate-300" />}
+                              : <Square size={16} className="text-slate-300 hover:text-slate-500" />}
                           </button>
                         </th>
-                      )}
-                      <th className="pl-6 pr-2 py-4 w-12 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">#</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Pèlerin</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Passeport</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Plateformes</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">{role === 'admin' ? 'Agence' : 'Paiement'}</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {pelerinsFiltrés.map((p) => {
-                      const isSelected = selectedIds.has(p.id)
-                      const photoUrl = p.photo_url ? getPassportPublicUrl(p.photo_url) : null
-                      const fixedNumber = pelerinNumberMap.get(p.id) || '-'
-
-                      return (
-                        <tr key={p.id} className={`transition-colors duration-150 ${isSelected ? 'bg-blue-50/40' : 'hover:bg-slate-50/60'}`}>
-                          {selectMode && (
-                            <td className="pl-6 py-4">
-                              <button onClick={() => toggleSelect(p.id)} className="cursor-pointer">
-                                {isSelected ? <CheckSquare size={16} className="text-blue-600" /> : <Square size={16} className="text-slate-300" />}
-                              </button>
-                            </td>
-                          )}
-
-                          {/* 🎯 Le numéro reste fixé à son ordre d'inscription réel (#17 reste #17) */}
-                          <td className="pl-6 pr-2 py-4 text-center font-mono font-bold text-xs text-slate-600">
-                            #{fixedNumber}
-                          </td>
-
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/70 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-2xs">
-                                {photoUrl ? (
-                                  <img src={photoUrl} alt={p.nom_complet} className="w-full h-full object-cover" />
-                                ) : (
-                                  <span>{getInitiales(p)}</span>
-                                )}
-                              </div>
-                              <div>
-                                <div className="font-black text-slate-900 text-sm flex items-center gap-2">
-                                  {p.prenom} {p.nom_complet}
-                                </div>
-                                <div className="text-xs text-slate-400 font-medium">{p.telephone_pelerin || 'Aucun numéro'}</div>
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="px-6 py-4">
-                            <span className="bg-slate-100 px-2.5 py-1 rounded-lg font-mono font-bold text-slate-700 uppercase text-xs border border-slate-200">
-                              {p.num_passeport || '—'}
-                            </span>
-                          </td>
-
-                          <td className="px-6 py-4">
-                            <div className="flex gap-2">
-                              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black border ${p.sur_plateforme_gouv ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-400'}`}>
-                                <div className={`w-1.5 h-1.5 rounded-full ${p.sur_plateforme_gouv ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                                Gouv
-                              </span>
-                              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black border ${p.sur_plateforme_nusuk ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-slate-50 border-slate-200 text-slate-400'}`}>
-                                <div className={`w-1.5 h-1.5 rounded-full ${p.sur_plateforme_nusuk ? 'bg-blue-500' : 'bg-slate-300'}`} />
-                                Nusuk
-                              </span>
-                            </div>
-                          </td>
-
-                          <td className="px-6 py-4">
-                            {role === 'admin' ? (
-                              <span className="font-bold text-slate-900 text-sm">{p.agences?.nom_agence}</span>
+                        <th className="px-2 py-3.5 w-14 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleColumnSort('num')}
+                            className="inline-flex items-center gap-1 text-[10px] font-black text-slate-500 hover:text-slate-900 uppercase tracking-widest cursor-pointer"
+                          >
+                            <span>#</span>
+                            {sortColumn === 'num' ? (
+                              sortOrder === 'desc' ? <ArrowDown size={11} className="text-blue-600" /> : <ArrowUp size={11} className="text-blue-600" />
                             ) : (
-                              <div className="w-36">
-                                <div className="flex justify-between items-center text-[10px] font-black uppercase mb-1">
-                                  <span className="font-black text-blue-600">{Math.round((p.total_paye / (p.prix_package || 1)) * 100) || 0}%</span>
-                                  <span className={`px-1.5 py-0.5 rounded border text-[9px] font-black ${HAJJ_CURRENCY_MAP[p.devise].badgeClass}`}>
-                                    {p.devise}
-                                  </span>
-                                </div>
-                                <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mb-1">
-                                  <div className="h-full bg-blue-600 rounded-full" style={{ width: `${Math.min((p.total_paye / (p.prix_package || 1)) * 100, 100)}%` }} />
-                                </div>
-                                <div className="flex justify-between text-xs font-bold text-slate-700 tabular-nums">
-                                  <span>{formatHajjMoney(p.total_paye, p.devise, { compact: true })}</span>
-                                  <span className="text-slate-400">/ {formatHajjMoney(p.prix_package, p.devise, { compact: true })}</span>
-                                </div>
-                              </div>
+                              <ArrowUpDown size={11} className="opacity-35" />
                             )}
-                          </td>
+                          </button>
+                        </th>
+                        <th className="px-5 py-3.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleColumnSort('nom')}
+                            className="inline-flex items-center gap-1.5 text-[10px] font-black text-slate-500 hover:text-slate-900 uppercase tracking-widest cursor-pointer"
+                          >
+                            <span>Pèlerin</span>
+                            {sortColumn === 'nom' ? (
+                              sortOrder === 'asc' ? <ArrowUp size={11} className="text-blue-600" /> : <ArrowDown size={11} className="text-blue-600" />
+                            ) : (
+                              <ArrowUpDown size={11} className="opacity-35" />
+                            )}
+                          </button>
+                        </th>
+                        <th className="px-5 py-3.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleColumnSort('passeport')}
+                            className="inline-flex items-center gap-1.5 text-[10px] font-black text-slate-500 hover:text-slate-900 uppercase tracking-widest cursor-pointer"
+                          >
+                            <span>Passeport</span>
+                            {sortColumn === 'passeport' ? (
+                              sortOrder === 'asc' ? <ArrowUp size={11} className="text-blue-600" /> : <ArrowDown size={11} className="text-blue-600" />
+                            ) : (
+                              <ArrowUpDown size={11} className="opacity-35" />
+                            )}
+                          </button>
+                        </th>
+                        <th className="px-5 py-3.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleColumnSort('nusuk')}
+                            className="inline-flex items-center gap-1.5 text-[10px] font-black text-slate-500 hover:text-slate-900 uppercase tracking-widest cursor-pointer"
+                          >
+                            <span>Nusuk</span>
+                            {sortColumn === 'nusuk' ? (
+                              sortOrder === 'desc' ? <ArrowDown size={11} className="text-blue-600" /> : <ArrowUp size={11} className="text-blue-600" />
+                            ) : (
+                              <ArrowUpDown size={11} className="opacity-35" />
+                            )}
+                          </button>
+                        </th>
+                        <th className="px-5 py-3.5">
+                          {role === 'admin' ? (
+                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Agence</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleColumnSort('paiement')}
+                              className="inline-flex items-center gap-1.5 text-[10px] font-black text-slate-500 hover:text-slate-900 uppercase tracking-widest cursor-pointer"
+                            >
+                              <span>Paiement</span>
+                              {sortColumn === 'paiement' ? (
+                                sortOrder === 'desc' ? <ArrowDown size={11} className="text-blue-600" /> : <ArrowUp size={11} className="text-blue-600" />
+                              ) : (
+                                <ArrowUpDown size={11} className="opacity-35" />
+                              )}
+                            </button>
+                          )}
+                        </th>
+                        <th className="px-5 py-3.5 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {pelerinsTries.map((p) => {
+                        const isSelected = selectedIds.has(p.id)
+                        const isQuickViewing = quickViewPelerin?.id === p.id
+                        const photoUrl = p.photo_url ? getPassportPublicUrl(p.photo_url) : null
+                        const scanUrl = p.document_url ? getPassportPublicUrl(p.document_url) : null
+                        const fixedNumber = pelerinNumberMap.get(p.id) || '-'
+                        const isCompact = tableDensity === 'compact'
+                        const rowPy = isCompact ? 'py-2' : 'py-3.5'
+                        const pctPaye = Math.round((p.total_paye / (p.prix_package || 1)) * 100) || 0
 
-                          <td className="px-6 py-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                        return (
+                          <tr
+                            key={p.id}
+                            onMouseEnter={() => router.prefetch(`/hajj/pelerin?id=${p.id}`)}
+                            className={`group transition-colors duration-100 ${
+                              isQuickViewing
+                                ? 'bg-blue-50/70'
+                                : isSelected
+                                ? 'bg-blue-50/40'
+                                : 'hover:bg-slate-50/80'
+                            }`}
+                          >
+                            <td className={`pl-5 pr-1 ${rowPy}`}>
                               <button
                                 type="button"
-                                onClick={() => setQuickViewPelerin(p)}
-                                title="Aperçu rapide"
-                                className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl transition cursor-pointer"
+                                onClick={() => toggleSelect(p.id)}
+                                className="cursor-pointer flex items-center justify-center"
                               >
-                                <Eye size={14} />
+                                {isSelected
+                                  ? <CheckSquare size={16} className="text-blue-600" />
+                                  : <Square size={16} className="text-slate-300 group-hover:text-slate-500 transition-colors" />}
                               </button>
+                            </td>
 
-                              <Link
-                                onClick={handlePersistScroll}
-                                href={`/hajj/pelerin?id=${p.id}`}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 text-white rounded-xl font-black text-xs hover:bg-blue-600 transition-colors shadow-xs"
+                            {/* 🎯 Le numéro reste fixé à son ordre d'inscription réel (#17 reste #17) */}
+                            <td className={`px-2 ${rowPy} text-center font-mono font-bold text-xs text-slate-500 tabular-nums`}>
+                              #{fixedNumber}
+                            </td>
+
+                            <td className={`px-5 ${rowPy}`}>
+                              <div className="flex items-center gap-3 min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setQuickViewPelerin(p)}
+                                  className={`${isCompact ? 'w-8 h-8 rounded-lg' : 'w-9 h-9 rounded-xl'} bg-slate-100 border border-slate-200/70 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-2xs cursor-pointer`}
+                                >
+                                  {photoUrl ? (
+                                    <img src={photoUrl} alt={p.nom_complet} className="w-full h-full object-cover object-top" />
+                                  ) : (
+                                    <span>{getInitiales(p)}</span>
+                                  )}
+                                </button>
+                                <div className="min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setQuickViewPelerin(p)}
+                                    className="font-black text-slate-900 hover:text-blue-600 text-sm text-left truncate block transition-colors cursor-pointer"
+                                  >
+                                    {p.prenom} {p.nom_complet}
+                                  </button>
+                                  {p.telephone_pelerin ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleCopyText(p.telephone_pelerin, `tel-${p.id}`, 'Téléphone')}
+                                      title="Cliquer pour copier le numéro"
+                                      className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-700 font-medium tabular-nums cursor-pointer transition-colors"
+                                    >
+                                      <span>{p.telephone_pelerin}</span>
+                                      {copiedCellKey === `tel-${p.id}` ? (
+                                        <Check size={11} className="text-emerald-600" />
+                                      ) : (
+                                        <Copy size={10} className="opacity-0 group-hover:opacity-60 transition-opacity" />
+                                      )}
+                                    </button>
+                                  ) : (
+                                    <span className="text-xs text-slate-300 font-medium">Aucun numéro</span>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+
+                            <td className={`px-5 ${rowPy}`}>
+                              {p.num_passeport ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyText(p.num_passeport, `pp-${p.id}`, 'Passeport')}
+                                  title="Cliquer pour copier le passeport"
+                                  className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1 rounded-lg font-mono font-bold text-slate-700 uppercase text-xs border border-slate-200 transition cursor-pointer"
+                                >
+                                  <span>{p.num_passeport}</span>
+                                  {copiedCellKey === `pp-${p.id}` ? (
+                                    <Check size={11} className="text-emerald-600" />
+                                  ) : (
+                                    <Copy size={11} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                  )}
+                                </button>
+                              ) : (
+                                <span className="text-xs text-slate-300 font-mono">—</span>
+                              )}
+                            </td>
+
+                            <td className={`px-5 ${rowPy}`}>
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                                  p.sur_plateforme_nusuk
+                                    ? 'bg-blue-50 text-blue-700 border border-blue-200/70'
+                                    : 'bg-slate-50 text-slate-400 border border-slate-200/70'
+                                }`}
                               >
-                                Détails <ChevronRight size={13} />
-                              </Link>
-                            </div>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+                                <span className={`w-1.5 h-1.5 rounded-full ${p.sur_plateforme_nusuk ? 'bg-blue-600' : 'bg-slate-300'}`} />
+                                {p.sur_plateforme_nusuk ? 'Inscrit' : 'En attente'}
+                              </span>
+                            </td>
+
+                            <td className={`px-5 ${rowPy}`}>
+                              {role === 'admin' ? (
+                                <span className="font-bold text-slate-900 text-sm">{p.agences?.nom_agence}</span>
+                              ) : (
+                                <div className="w-40">
+                                  <div className="flex justify-between items-center text-[10px] font-black uppercase mb-1">
+                                    <span className={pctPaye >= 100 ? 'text-emerald-600' : 'text-blue-600'}>{pctPaye}%</span>
+                                    <span className={`px-1.5 py-0.5 rounded border text-[9px] font-black ${HAJJ_CURRENCY_MAP[p.devise].badgeClass}`}>
+                                      {p.devise}
+                                    </span>
+                                  </div>
+                                  <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mb-1">
+                                    <div
+                                      className={`h-full rounded-full ${pctPaye >= 100 ? 'bg-emerald-500' : 'bg-blue-600'}`}
+                                      style={{ width: `${Math.min(pctPaye, 100)}%` }}
+                                    />
+                                  </div>
+                                  <div className="flex justify-between text-xs font-bold text-slate-700 tabular-nums">
+                                    <span>{formatHajjMoney(p.total_paye, p.devise, { compact: true })}</span>
+                                    <span className="text-slate-400">/ {formatHajjMoney(p.prix_package, p.devise, { compact: true })}</span>
+                                  </div>
+                                </div>
+                              )}
+                            </td>
+
+                            <td className={`px-5 ${rowPy} text-right`}>
+                              <div className="flex items-center justify-end gap-1.5">
+                                {scanUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setPreviewLightbox({
+                                        src: scanUrl,
+                                        title: `Passeport — ${p.prenom} ${p.nom_complet}`,
+                                        fileName: `${`${p.prenom || ''} ${p.nom_complet || ''}`.trim() || 'Pelerin'} - Passeport.jpg`,
+                                      })
+                                    }
+                                    title="Aperçu rapide du passeport"
+                                    className="p-2 bg-blue-50/70 hover:bg-blue-100 text-blue-700 border border-blue-200/80 rounded-xl transition cursor-pointer"
+                                  >
+                                    <FileCheck size={14} />
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => setQuickViewPelerin(p)}
+                                  title="Tiroir Aperçu rapide"
+                                  className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl transition cursor-pointer"
+                                >
+                                  <Eye size={14} />
+                                </button>
+
+                                <Link
+                                  onClick={handlePersistScroll}
+                                  href={`/hajj/pelerin?id=${p.id}`}
+                                  className="inline-flex items-center gap-1 px-3.5 py-2 bg-slate-900 text-white rounded-xl font-black text-xs hover:bg-blue-600 transition-colors shadow-2xs"
+                                >
+                                  Détails <ChevronRight size={13} />
+                                </Link>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
+
+              {/* Barre flottante d'actions groupées PC dès que ≥ 1 pèlerin est coché */}
+              {selectedIds.size > 0 && (
+                <div className="hidden md:flex fixed bottom-6 left-1/2 -translate-x-1/2 lg:left-[calc(50%+128px)] z-[45] items-center gap-2 bg-slate-900 text-white px-3.5 py-2.5 rounded-2xl shadow-2xl border border-white/10 animate-in slide-in-from-bottom duration-150">
+                  <span className="px-2.5 py-1 rounded-xl bg-blue-600 text-xs font-black tabular-nums">
+                    {selectedIds.size} sélectionné{selectedIds.size > 1 ? 's' : ''}
+                  </span>
+                  <div className="w-px h-5 bg-white/15 mx-0.5" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPdfModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer"
+                  >
+                    <FileText size={13} /> Liste PDF
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isDownloadingZip}
+                    onClick={openDocsExportModal}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                  >
+                    <FolderArchive size={13} /> Passeports/Photos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exporterExcel}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer"
+                  >
+                    <FileSpreadsheet size={13} /> Excel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-xs font-bold transition cursor-pointer"
+                  >
+                    <Trash2 size={13} /> Supprimer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedIds(new Set())
+                      setSelectMode(false)
+                    }}
+                    title="Effacer la sélection"
+                    className="p-1.5 rounded-xl hover:bg-white/15 text-slate-300 transition cursor-pointer ml-0.5"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>

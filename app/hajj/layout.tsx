@@ -2,6 +2,7 @@
 
 import '../globals.css'
 import Navbar from '../../components/Navbar'
+import DesktopCommandPalette from '@/components/hajj/DesktopCommandPalette'
 import { usePathname } from 'next/navigation'
 import { YearProvider } from '@/lib/YearContext'
 
@@ -53,6 +54,7 @@ export default function HajjLayout({ children }: { children: React.ReactNode }) 
 
         {/* Ta Navbar existante */}
         <Navbar />
+        <DesktopCommandPalette />
         
         {/* Sur mobile : padding-top s'adapte aux encoches. 
             Sur PC : Le CSS injecté ci-dessus force tout à 0px. */}
