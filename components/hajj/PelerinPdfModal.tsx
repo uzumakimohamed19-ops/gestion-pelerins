@@ -28,6 +28,7 @@ import {
 } from '@/lib/pelerinListPdf'
 import { hapticImpact, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 
 export interface PelerinPdfModalProps {
   isOpen: boolean
@@ -58,6 +59,7 @@ export function PelerinPdfModal({
   }, [])
 
   useRegisterBackOverlay(isOpen, onClose)
+  useLockBodyScroll(isOpen)
 
   useEffect(() => {
     if (isOpen) {
@@ -264,7 +266,7 @@ export function PelerinPdfModal({
         </div>
 
         {/* Contenu scrollable */}
-        <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <div className="p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-4">
           {/* Modèles rapides 1-clic */}
           <div>
             <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">

@@ -29,9 +29,16 @@ import {
 import { useAgencyBranding } from '@/lib/useAgencyBranding'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import SwipeablePelerinRow from '@/components/hajj/SwipeablePelerinRow'
+import VoiceMicButton from '@/components/VoiceMicButton'
 import { useScreenWakeLock } from '@/lib/nativeWakeLock'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { hapticError, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+
+const NativeImageLightbox = dynamic(
+  () => import('@/components/NativeImageLightbox'),
+  { ssr: false }
+)
 
 const PelerinPdfModal = dynamic(
   () => import('@/components/hajj/PelerinPdfModal').then((m) => m.PelerinPdfModal),
@@ -220,10 +227,20 @@ export default function ListePelerins() {
   const [mobileFilterSheetOpen, setMobileFilterSheetOpen] = useState(false)
   const [mobileExportSheetOpen, setMobileExportSheetOpen] = useState(false)
   const [waTemplatePelerin, setWaTemplatePelerin] = useState<Pelerin | null>(null)
+  const [previewLightbox, setPreviewLightbox] = useState<{ src: string; title: string; fileName: string } | null>(null)
 
   useScreenWakeLock(isDownloadingZip)
   useRegisterBackOverlay(mobileFilterSheetOpen, () => setMobileFilterSheetOpen(false))
   useRegisterBackOverlay(mobileExportSheetOpen, () => setMobileExportSheetOpen(false))
+  useRegisterBackOverlay(Boolean(quickViewPelerin), () => setQuickViewPelerin(null))
+  useLockBodyScroll(
+    Boolean(
+      quickViewPelerin ||
+        mobileFilterSheetOpen ||
+        mobileExportSheetOpen ||
+        showDeleteConfirm
+    )
+  )
 
   // Toast natif flottant (remplace les alert() navigateur)
   const [toast, setToast] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
@@ -994,210 +1011,436 @@ export default function ListePelerins() {
           </div>
         )}
 
-        {/* ── MODAL COUP D'ŒIL (Bottom Sheet mobile / Modale PC) ── */}
-        {quickViewPelerin && (
-          <div 
-            className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-100"
-            onClick={() => setQuickViewPelerin(null)}
-          >
-            <div 
-              className="relative bg-white rounded-t-[2rem] md:rounded-2xl shadow-xl w-full md:max-w-lg overflow-hidden border border-slate-200 flex flex-col max-h-[92dvh] md:max-h-[90vh] animate-in slide-in-from-bottom md:zoom-in-95 duration-200 transition-transform"
-              style={sheetDragY > 0 ? { transform: `translateY(${sheetDragY}px)`, transition: 'none' } : undefined}
-              onClick={(e) => e.stopPropagation()}
+        {/* ── FEUILLE APERÇU NATIVE (Style uniforme Apple / Revolut, verrou scroll strict) ── */}
+        {quickViewPelerin && (() => {
+          const qvPhoto = quickViewPelerin.photo_url ? getPassportPublicUrl(quickViewPelerin.photo_url) : null
+          const qvPrix = Number(quickViewPelerin.prix_package || 0)
+          const qvPaye = Number(quickViewPelerin.total_paye || 0)
+          const qvReste = Math.max(0, qvPrix - qvPaye)
+          const qvPct = qvPrix > 0 ? Math.min(100, Math.round((qvPaye / qvPrix) * 100)) : qvPaye > 0 ? 100 : 0
+          const qvStatut = getPaiementStatut(quickViewPelerin)
+          const qvNum = pelerinNumberMap.get(quickViewPelerin.id)
+          const qvFullName = `${quickViewPelerin.prenom || ''} ${quickViewPelerin.nom_complet || ''}`.trim()
+          const quickPresets =
+            quickViewPelerin.devise === 'FCFA'
+              ? [
+                  { label: '+100k', value: 100000 },
+                  { label: '+500k', value: 500000 },
+                  ...(qvReste > 0 ? [{ label: 'Solder', value: qvReste }] : []),
+                ]
+              : [
+                  { label: '+100', value: 100 },
+                  { label: '+500', value: 500 },
+                  ...(qvReste > 0 ? [{ label: 'Solder', value: qvReste }] : []),
+                ]
+
+          const formalites: Array<{
+            key: 'vacciné' | 'visite_medicale' | 'formation_suivie' | 'visa_obtenu'
+            label: string
+            doneLabel: string
+            pendingLabel: string
+            icon: typeof Syringe
+            checked: boolean
+            activeBg: string
+          }> = [
+            {
+              key: 'vacciné',
+              label: 'Vaccination',
+              doneLabel: 'Effectuée',
+              pendingLabel: 'En attente',
+              icon: Syringe,
+              checked: Boolean(quickViewPelerin.vacciné),
+              activeBg: 'bg-emerald-500',
+            },
+            {
+              key: 'visite_medicale',
+              label: 'Visite médicale',
+              doneLabel: 'Validée',
+              pendingLabel: 'En attente',
+              icon: UserCheck,
+              checked: Boolean(quickViewPelerin.visite_medicale),
+              activeBg: 'bg-emerald-500',
+            },
+            {
+              key: 'formation_suivie',
+              label: 'Formation Hajj',
+              doneLabel: 'Suivie',
+              pendingLabel: 'À planifier',
+              icon: BookOpen,
+              checked: Boolean(quickViewPelerin.formation_suivie),
+              activeBg: 'bg-blue-600',
+            },
+            {
+              key: 'visa_obtenu',
+              label: 'Visa Arabie Saoudite',
+              doneLabel: 'Délivré',
+              pendingLabel: 'En cours',
+              icon: Globe,
+              checked: Boolean(quickViewPelerin.visa_obtenu),
+              activeBg: 'bg-blue-600',
+            },
+          ]
+
+          return (
+            <div
+              className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-950/55 backdrop-blur-xs animate-in fade-in duration-150 touch-none"
+              onClick={() => {
+                hapticTap()
+                setQuickViewPelerin(null)
+              }}
             >
-              {/* En-tête sobre (zone glissable vers le bas sur mobile) */}
               <div
-                {...getSheetDragHandlers(() => setQuickViewPelerin(null))}
-                className="bg-slate-900 px-5 pt-3 pb-4 md:py-4 text-white border-b border-slate-800 touch-none md:touch-auto"
+                className="relative bg-white rounded-t-[2rem] md:rounded-3xl shadow-2xl w-full md:max-w-[460px] overflow-hidden border-t md:border border-slate-200/90 flex flex-col max-h-[92dvh] md:max-h-[88vh] animate-in slide-in-from-bottom md:zoom-in-95 duration-200 transition-transform touch-auto"
+                style={sheetDragY > 0 ? { transform: `translateY(${sheetDragY}px)`, transition: 'none' } : undefined}
+                onClick={(e) => e.stopPropagation()}
               >
-                <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-3 md:hidden" />
-                <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-slate-800 flex items-center justify-center overflow-hidden shrink-0">
-                    {quickViewPelerin.photo_url ? (
-                      <img 
-                        src={getPassportPublicUrl(quickViewPelerin.photo_url) || ''} 
-                        alt={quickViewPelerin.nom_complet}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="font-bold text-xs text-slate-200">{getInitiales(quickViewPelerin)}</span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-black text-sm truncate uppercase tracking-tight text-white flex items-center gap-2">
-                      <span className="text-blue-400 font-mono">#{pelerinNumberMap.get(quickViewPelerin.id)}</span>
-                      <span className="truncate">{quickViewPelerin.prenom} {quickViewPelerin.nom_complet}</span>
-                    </h3>
-                    <p className="text-[11px] text-slate-400 font-mono truncate">
-                      Pass: {quickViewPelerin.num_passeport || 'N/A'} • Tél: {quickViewPelerin.telephone_pelerin || '—'}
-                    </p>
-                  </div>
-                </div>
-
-                <button 
-                  onClick={() => setQuickViewPelerin(null)}
-                  className="w-9 h-9 md:w-8 md:h-8 rounded-full md:rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition cursor-pointer shrink-0"
+                {/* En-tête blanc natif glissable vers le bas */}
+                <div
+                  {...getSheetDragHandlers(() => setQuickViewPelerin(null))}
+                  className="bg-white px-5 pt-2.5 pb-4 border-b border-slate-100 shrink-0 touch-none md:touch-auto"
                 >
-                  <X size={16} />
-                </button>
-                </div>
-              </div>
+                  <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3.5 md:hidden" />
 
-              {/* Contenu */}
-              <div className="p-5 overflow-y-auto space-y-4 text-xs">
-                <div>
-                  <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider mb-2">Formalités du pèlerin</p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!qvPhoto) return
+                          hapticTap()
+                          setPreviewLightbox({
+                            src: qvPhoto,
+                            title: qvFullName,
+                            fileName: `${qvFullName || 'Pelerin'} - Photo.jpg`,
+                          })
+                        }}
+                        className="relative shrink-0 cursor-pointer"
+                      >
+                        <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200/80 flex items-center justify-center overflow-hidden">
+                          {qvPhoto ? (
+                            <img src={qvPhoto} alt={qvFullName} className="w-full h-full object-cover object-top" />
+                          ) : (
+                            <span className="font-black text-sm text-slate-600">{getInitiales(quickViewPelerin)}</span>
+                          )}
+                        </div>
+                        {qvNum != null && (
+                          <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-slate-900 text-white font-mono text-[9px] font-black leading-none">
+                            #{qvNum}
+                          </span>
+                        )}
+                      </button>
+
+                      <div className="min-w-0">
+                        <h3 className="font-black text-[16px] text-slate-950 leading-tight truncate">
+                          {qvFullName}
+                        </h3>
+                        <p className="text-[11.5px] font-mono font-semibold text-slate-500 mt-0.5 truncate">
+                          {quickViewPelerin.num_passeport || 'Sans passeport'}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              quickViewPelerin.sur_plateforme_nusuk
+                                ? 'bg-blue-50 text-blue-700'
+                                : 'bg-slate-100 text-slate-400'
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                quickViewPelerin.sur_plateforme_nusuk ? 'bg-blue-600' : 'bg-slate-300'
+                              }`}
+                            />
+                            Nusuk
+                          </span>
+                          {quickViewPelerin.telephone_pelerin && (
+                            <span className="text-[10.5px] font-semibold text-slate-400 truncate">
+                              {quickViewPelerin.telephone_pelerin}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => handleToggleQuickField('vacciné')}
-                      className={`p-3 md:p-2.5 rounded-2xl md:rounded-xl border flex items-center justify-between font-bold transition cursor-pointer ${
-                        quickViewPelerin.vacciné ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-600'
-                      }`}
+                      onClick={() => {
+                        hapticTap()
+                        setQuickViewPelerin(null)
+                      }}
+                      aria-label="Fermer"
+                      className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition cursor-pointer shrink-0"
                     >
-                      <span className="flex items-center gap-1.5"><Syringe size={13} /> Vaccin</span>
-                      <span className="text-[10px] font-black">{quickViewPelerin.vacciné ? 'OUI' : 'NON'}</span>
+                      <X size={16} />
                     </button>
+                  </div>
+
+                  {/* 3 actions circulaires rapides uniformes */}
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    {quickViewPelerin.telephone_pelerin ? (
+                      <a
+                        href={`tel:${quickViewPelerin.telephone_pelerin.replace(/[^\d+]/g, '')}`}
+                        onClick={() => hapticTap()}
+                        className="h-10 rounded-2xl bg-slate-50 border border-slate-200/80 active:scale-[0.97] text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                      >
+                        <Phone size={14} className="text-blue-600" />
+                        <span>Appeler</span>
+                      </a>
+                    ) : (
+                      <div className="h-10 rounded-2xl bg-slate-50 border border-slate-100 text-slate-300 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <Phone size={14} />
+                        <span>Appeler</span>
+                      </div>
+                    )}
 
                     <button
                       type="button"
-                      onClick={() => handleToggleQuickField('visite_medicale')}
-                      className={`p-3 md:p-2.5 rounded-2xl md:rounded-xl border flex items-center justify-between font-bold transition cursor-pointer ${
-                        quickViewPelerin.visite_medicale ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-600'
-                      }`}
+                      disabled={!quickViewPelerin.telephone_pelerin}
+                      onClick={() => {
+                        hapticTap()
+                        const target = quickViewPelerin
+                        setQuickViewPelerin(null)
+                        setWaTemplatePelerin(target)
+                      }}
+                      className="h-10 rounded-2xl bg-emerald-50 border border-emerald-200/80 active:scale-[0.97] text-emerald-700 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40"
                     >
-                      <span className="flex items-center gap-1.5"><UserCheck size={13} /> Visite Méd.</span>
-                      <span className="text-[10px] font-black">{quickViewPelerin.visite_medicale ? 'OUI' : 'NON'}</span>
+                      <MessageCircle size={14} />
+                      <span>WhatsApp</span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleToggleQuickField('formation_suivie')}
-                      className={`p-3 md:p-2.5 rounded-2xl md:rounded-xl border flex items-center justify-between font-bold transition cursor-pointer ${
-                        quickViewPelerin.formation_suivie ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-600'
-                      }`}
+                    <Link
+                      href={`/hajj/pelerin?id=${quickViewPelerin.id}`}
+                      onClick={() => {
+                        hapticTap()
+                        setQuickViewPelerin(null)
+                      }}
+                      className="h-10 rounded-2xl bg-blue-50 border border-blue-200/80 active:scale-[0.97] text-blue-700 text-xs font-bold flex items-center justify-center gap-1.5 transition"
                     >
-                      <span className="flex items-center gap-1.5"><BookOpen size={13} /> Formation</span>
-                      <span className="text-[10px] font-black">{quickViewPelerin.formation_suivie ? 'OUI' : 'NON'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleQuickField('visa_obtenu')}
-                      className={`p-3 md:p-2.5 rounded-2xl md:rounded-xl border flex items-center justify-between font-bold transition cursor-pointer ${
-                        quickViewPelerin.visa_obtenu ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-slate-50 border-slate-200 text-slate-600'
-                      }`}
-                    >
-                      <span className="flex items-center gap-1.5"><Globe size={13} /> Visa</span>
-                      <span className="text-[10px] font-black">{quickViewPelerin.visa_obtenu ? 'DÉLIVRÉ' : 'EN COURS'}</span>
-                    </button>
+                      <Eye size={14} />
+                      <span>Dossier</span>
+                    </Link>
                   </div>
                 </div>
 
-                {/* Situation financière */}
-                <div className="bg-slate-50 p-4 rounded-2xl md:rounded-xl border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
-                    <span className="text-[10px] font-black uppercase text-slate-400">Devise du dossier</span>
-                    <div className="inline-flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-200">
-                      {HAJJ_CURRENCIES.map((cur) => (
-                        <button
-                          key={cur.code}
-                          type="button"
-                          disabled={quickViewUpdating}
-                          onClick={() => handleQuickChangeDevise(cur.code)}
-                          className={`px-2 py-1 rounded-md text-[10px] font-black uppercase transition cursor-pointer disabled:opacity-50 ${
-                            quickViewPelerin.devise === cur.code
-                              ? cur.pillActiveClass
-                              : 'text-slate-500 hover:bg-slate-100'
-                          }`}
-                        >
-                          {cur.shortLabel}
-                        </button>
-                      ))}
+                {/* Corps scrollable isolé (overscroll-contain : ne fait JAMAIS scroller la liste derrière) */}
+                <div className="flex-1 overflow-y-auto overscroll-contain bg-slate-50/70 px-5 py-4 space-y-4">
+                  {/* Bloc Finance & Encaissement Express */}
+                  {canViewAmounts && (
+                    <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                            Situation financière
+                          </p>
+                          <p className="text-[11px] font-semibold text-slate-500 mt-0.5 tabular-nums">
+                            Forfait {formatHajjMoney(qvPrix, quickViewPelerin.devise)}
+                          </p>
+                        </div>
+
+                        <div className="inline-flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-xl">
+                          {HAJJ_CURRENCIES.map((cur) => (
+                            <button
+                              key={cur.code}
+                              type="button"
+                              disabled={quickViewUpdating}
+                              onClick={() => {
+                                hapticTap()
+                                void handleQuickChangeDevise(cur.code)
+                              }}
+                              className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase transition cursor-pointer disabled:opacity-50 ${
+                                quickViewPelerin.devise === cur.code
+                                  ? 'bg-white text-slate-900 shadow-xs'
+                                  : 'text-slate-500'
+                              }`}
+                            >
+                              {cur.shortLabel}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
+                          <p className="text-[10px] font-bold text-slate-400 uppercase">Déjà payé</p>
+                          <p className="text-sm font-black text-emerald-700 tabular-nums mt-0.5 truncate">
+                            {formatHajjMoney(qvPaye, quickViewPelerin.devise)}
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
+                          <p className="text-[10px] font-bold text-slate-400 uppercase">Reste dû</p>
+                          <p className={`text-sm font-black tabular-nums mt-0.5 truncate ${qvReste > 0 ? 'text-slate-900' : 'text-emerald-600'}`}>
+                            {qvReste > 0 ? formatHajjMoney(qvReste, quickViewPelerin.devise) : 'Soldé'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              qvStatut === 'complet' ? 'bg-emerald-500' : 'bg-blue-600'
+                            }`}
+                            style={{ width: `${qvPct}%` }}
+                          />
+                        </div>
+                        <span className="text-[10.5px] font-black text-slate-500 tabular-nums shrink-0">
+                          {qvPct}%
+                        </span>
+                      </div>
+
+                      {/* Raccourcis rapides de montants + saisie encaissement */}
+                      <div className="pt-2 border-t border-slate-100 space-y-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {quickPresets.map((preset) => (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() => {
+                                hapticTap()
+                                setQuickPaymentMontant(
+                                  String(Math.round(preset.value)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+                                )
+                              }}
+                              className="px-2.5 py-1 rounded-full bg-slate-100 active:bg-blue-100 text-slate-700 active:text-blue-700 text-[10.5px] font-extrabold transition cursor-pointer"
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <form onSubmit={handleQuickAddPayment} className="flex gap-2">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder={`Montant (${getHajjCurrencySymbol(quickViewPelerin.devise)})`}
+                            value={quickPaymentMontant}
+                            onChange={(e) =>
+                              setQuickPaymentMontant(
+                                e.target.value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+                              )
+                            }
+                            className="flex-1 h-11 bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm text-slate-900 font-bold outline-none focus:bg-white focus:border-blue-600 transition"
+                          />
+                          <button
+                            type="submit"
+                            disabled={quickViewUpdating || !quickPaymentMontant}
+                            className="px-4 h-11 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white rounded-xl font-black text-xs transition disabled:opacity-45 cursor-pointer shrink-0"
+                          >
+                            {quickViewUpdating ? '…' : '+ Verser'}
+                          </button>
+                        </form>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Formalités en liste d'interrupteurs natifs iOS */}
+                  <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+                    <div className="px-4 py-2.5 border-b border-slate-100">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        Suivi des formalités
+                      </p>
+                    </div>
+                    <div className="divide-y divide-slate-100">
+                      {formalites.map((item) => {
+                        const Icon = item.icon
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => {
+                              hapticTap()
+                              void handleToggleQuickField(item.key)
+                            }}
+                            className="w-full px-4 py-3 flex items-center justify-between gap-3 active:bg-slate-50 transition cursor-pointer text-left"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span
+                                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                                  item.checked
+                                    ? 'bg-blue-50 text-blue-600'
+                                    : 'bg-slate-100 text-slate-400'
+                                }`}
+                              >
+                                <Icon size={15} />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-xs font-extrabold text-slate-900 leading-tight truncate">
+                                  {item.label}
+                                </p>
+                                <p className="text-[10.5px] font-semibold text-slate-400 mt-0.5">
+                                  {item.checked ? item.doneLabel : item.pendingLabel}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Interrupteur glissant style natif */}
+                            <span
+                              className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
+                                item.checked ? item.activeBg : 'bg-slate-200'
+                              }`}
+                            >
+                              <span
+                                className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                                  item.checked ? 'translate-x-5' : 'translate-x-0'
+                                }`}
+                              />
+                            </span>
+                          </button>
+                        )
+                      })}
                     </div>
                   </div>
-                  <div className="flex justify-between items-center text-slate-700 font-bold">
-                    <span>Prix total :</span>
-                    <span className="font-mono text-slate-900">{formatHajjMoney(quickViewPelerin.prix_package, quickViewPelerin.devise)}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-slate-700 font-bold">
-                    <span>Déjà payé :</span>
-                    <span className="font-mono text-emerald-700">{formatHajjMoney(quickViewPelerin.total_paye, quickViewPelerin.devise)}</span>
-                  </div>
-                  <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-slate-900 font-black">
-                    <span>Reste dû :</span>
-                    <span className="font-mono text-amber-700">
-                      {formatHajjMoney(Math.max(0, (quickViewPelerin.prix_package || 0) - (quickViewPelerin.total_paye || 0)), quickViewPelerin.devise)}
-                    </span>
-                  </div>
 
-                  <form onSubmit={handleQuickAddPayment} className="flex gap-2 pt-2">
-                    <input 
-                      type="text"
-                      inputMode="numeric"
-                      placeholder={`Ajouter acompte (${getHajjCurrencySymbol(quickViewPelerin.devise)})`}
-                      value={quickPaymentMontant}
-                      onChange={(e) => setQuickPaymentMontant(e.target.value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' '))}
-                      className="flex-1 h-11 md:h-auto bg-white border border-slate-300 rounded-xl md:rounded-lg px-3 py-1.5 text-sm md:text-xs text-slate-900 font-bold outline-none focus:border-blue-600"
+                  {/* Notes & Dictée vocale */}
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        Notes & Consignes
+                      </p>
+                      <VoiceMicButton
+                        onTranscript={(spoken) => {
+                          const nextNotes = quickViewPelerin.notes
+                            ? `${quickViewPelerin.notes.trim()} ${spoken}`
+                            : spoken
+                          setQuickViewPelerin({ ...quickViewPelerin, notes: nextNotes })
+                          void handleUpdateNotesQuick(nextNotes)
+                        }}
+                        className="w-7 h-7 rounded-full"
+                        size={13}
+                        ariaLabel="Dicter une note"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={quickViewPelerin.notes || ''}
+                      onChange={(e) => setQuickViewPelerin({ ...quickViewPelerin, notes: e.target.value })}
+                      onBlur={(e) => handleUpdateNotesQuick(e.target.value)}
+                      placeholder="Ajouter une observation médicale, régime ou consigne…"
+                      className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-800 font-medium text-xs outline-none focus:bg-white focus:border-blue-600 resize-none transition"
                     />
-                    <button
-                      type="submit"
-                      disabled={quickViewUpdating || !quickPaymentMontant}
-                      className="px-4 md:px-3 h-11 md:h-auto md:py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl md:rounded-lg font-black text-xs transition disabled:opacity-50 cursor-pointer"
-                    >
-                      {quickViewUpdating ? '...' : '+ Verser'}
-                    </button>
-                  </form>
+                  </div>
                 </div>
 
-                {/* Notes & Remarques */}
-                <div className="p-3.5 md:p-3 bg-slate-50 border border-slate-200 rounded-2xl md:rounded-xl space-y-1.5">
-                  <p className="text-[10px] font-black uppercase text-slate-500">Notes & Remarques :</p>
-                  <textarea
-                    rows={2}
-                    value={quickViewPelerin.notes || ''}
-                    onChange={(e) => setQuickViewPelerin({ ...quickViewPelerin, notes: e.target.value })}
-                    onBlur={(e) => handleUpdateNotesQuick(e.target.value)}
-                    placeholder="Ajouter des observations médicales, régime ou consigne..."
-                    className="w-full p-2.5 md:p-2 bg-white rounded-xl md:rounded-lg border border-slate-200 text-slate-700 font-medium text-xs outline-none focus:border-blue-600 resize-none"
-                  />
-                </div>
-              </div>
-
-              {/* Pied du modal */}
-              <div className="px-4 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
-                {quickViewPelerin.telephone_pelerin ? (
-                  <a
-                    href={`https://wa.me/${quickViewPelerin.telephone_pelerin.replace(/\s+/g, '')}?text=${encodeURIComponent(`Bonjour ${quickViewPelerin.prenom}, votre dossier Hajj est bien pris en compte.`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 h-11 md:h-auto px-3.5 md:px-3 md:py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl md:rounded-lg text-xs font-bold transition"
-                  >
-                    <MessageCircle size={14} /> WhatsApp
-                  </a>
-                ) : <div />}
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setQuickViewPelerin(null)}
-                    className="h-11 md:h-auto px-3.5 md:px-3 md:py-2 rounded-xl md:rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs cursor-pointer"
-                  >
-                    Fermer
-                  </button>
+                {/* Pied épuré : 1 action principale nette */}
+                <div
+                  className="px-5 pt-3 border-t border-slate-100 bg-white shrink-0"
+                  style={{ paddingBottom: 'max(1.1rem, env(safe-area-inset-bottom))' }}
+                >
                   <Link
                     href={`/hajj/pelerin?id=${quickViewPelerin.id}`}
-                    onClick={() => setQuickViewPelerin(null)}
-                    className="flex items-center gap-1 h-11 md:h-auto px-4 md:py-2 bg-slate-900 hover:bg-blue-600 text-white rounded-xl md:rounded-lg font-black text-xs transition"
+                    onClick={() => {
+                      hapticTap()
+                      setQuickViewPelerin(null)
+                    }}
+                    className="w-full h-12 rounded-2xl bg-slate-950 hover:bg-blue-600 active:scale-[0.99] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition shadow-xs"
                   >
-                    Profil Complet <ChevronRight size={13} />
+                    <span>Ouvrir la fiche complète</span>
+                    <ChevronRight size={15} />
                   </Link>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )
+        })()}
 
         {/* ── MODAL DE SUPPRESSION (Bottom Sheet mobile / Modale PC) ── */}
         {showDeleteConfirm && (
@@ -1287,6 +1530,14 @@ export default function ListePelerins() {
           onClose={() => setWaTemplatePelerin(null)}
           pelerin={waTemplatePelerin}
           agencyName={agencyBranding.nom_agence}
+        />
+
+        <NativeImageLightbox
+          open={Boolean(previewLightbox)}
+          src={previewLightbox?.src ?? null}
+          title={previewLightbox?.title}
+          fileName={previewLightbox?.fileName}
+          onClose={() => setPreviewLightbox(null)}
         />
 
         {/* =================================================================== */}

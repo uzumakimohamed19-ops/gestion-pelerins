@@ -17,6 +17,7 @@ import { useWorkProfile } from '@/lib/ProfileContext'
 import { getPassportPublicUrl, uploadPassportFile } from '@/lib/hajjPassport'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
 import dynamic from 'next/dynamic'
 import { exportReceiptPng } from '@/lib/receiptImageGenerator'
@@ -340,6 +341,8 @@ export default function DetailsPelerin() {
     setHideNavbar(!!showScanModal || !!showPdfExportModal || !!showReceiptModal)
     return () => setHideNavbar(false)
   }, [showScanModal, showPdfExportModal, showReceiptModal, setHideNavbar])
+
+  useLockBodyScroll(!!showScanModal || !!showPdfExportModal || !!showReceiptModal)
 
   // Toujours démarrer la fiche pèlerin tout en haut (neutralise la rétention de scroll Next.js sur en-tête sticky)
   useEffect(() => {

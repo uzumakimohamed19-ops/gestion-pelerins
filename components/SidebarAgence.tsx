@@ -26,6 +26,7 @@ import { useWorkProfile } from '@/lib/ProfileContext'
 import { useQuery } from '@powersync/react'
 import { hapticNav, hapticImpact } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 
 // Rayon (en px) de la courbe concave "inverted border radius"
 const CONCAVE_R = 20
@@ -45,6 +46,7 @@ export default function NavbarAgence() {
   const [role, setRole] = useState<string>('staff')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   useRegisterBackOverlay(isMenuOpen, () => setIsMenuOpen(false))
+  useLockBodyScroll(isMenuOpen)
 
   // 🌓 GESTION DU THÈME SOMBRE SANS CONFLIT DE RENDU REACT
   const [isDark, setIsDark] = useState<boolean>(() => {

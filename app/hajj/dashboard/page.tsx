@@ -36,6 +36,7 @@ import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import { updateAppIconBadge } from '@/lib/nativeAppBadge'
 import { hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 
 const PelerinPdfModal = dynamic(
   () => import('@/components/hajj/PelerinPdfModal').then((m) => m.PelerinPdfModal),
@@ -228,6 +229,7 @@ export default function Dashboard() {
   const [agences, setAgences] = useState<string[]>([])
   const [modal, setModal] = useState<ModalState>(null)
   useRegisterBackOverlay(Boolean(modal), () => setModal(null))
+  useLockBodyScroll(Boolean(modal))
   const [searchQuery, setSearchQuery] = useState('')
   const [agenceFilter, setAgenceFilter] = useState('all')
   const [activeTab, setActiveTab] = useState('all')
@@ -561,10 +563,10 @@ export default function Dashboard() {
           ────────────────────────────────────────────────────────────────────── */}
       <div className="block md:hidden pb-10">
         <div
-          className="bg-gradient-to-b from-[#1D4ED8] to-[#2563EB] text-white px-5 pb-9 rounded-b-[2rem] shadow-[0_12px_32px_-12px_rgba(37,99,235,0.35)] relative overflow-hidden"
+          className="bg-gradient-to-b from-[#2563EB] to-[#1D4ED8] text-white px-5 pb-14 rounded-b-[2.5rem] shadow-[0_14px_34px_-12px_rgba(37,99,235,0.38)] relative overflow-hidden"
           style={{
             marginTop: 'calc(env(safe-area-inset-top) * -1)',
-            paddingTop: 'calc(1.25rem + env(safe-area-inset-top))',
+            paddingTop: 'calc(1.75rem + env(safe-area-inset-top))',
           }}
         >
           {/* Filigrane architectural discret de la Kaaba (SVG vectoriel sur mesure) */}
@@ -572,7 +574,7 @@ export default function Dashboard() {
             viewBox="0 0 220 220"
             fill="none"
             aria-hidden="true"
-            className="absolute -right-5 -bottom-6 w-[184px] h-[184px] text-white opacity-[0.11] pointer-events-none select-none"
+            className="absolute -right-4 -bottom-5 w-[206px] h-[206px] text-white opacity-[0.11] pointer-events-none select-none"
           >
             {/* Arc discret du Hijr Ismail (Hatim) */}
             <path
@@ -706,7 +708,7 @@ export default function Dashboard() {
           </div>
 
           {/* Ligne 2 : Bloc Montant pleine largeur — l'œil reste fixe sur la ligne du libellé */}
-          <div className="mt-6 relative z-10">
+          <div className="mt-8 relative z-10">
             <div className="flex items-center gap-2">
               <p className="text-[10.5px] text-blue-100/90 font-bold tracking-[0.08em] uppercase">
                 {singleActiveCurrency

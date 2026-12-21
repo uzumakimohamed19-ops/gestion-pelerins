@@ -9,6 +9,7 @@ import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { formatHajjMoney, type HajjCurrency } from '@/lib/hajjCurrency'
 import { hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import VoiceMicButton from '@/components/VoiceMicButton'
 
 export interface QuickSearchPelerin {
@@ -55,6 +56,7 @@ export default function MobileQuickSearchModal({
   }, [open])
 
   useRegisterBackOverlay(open, onClose)
+  useLockBodyScroll(open)
 
   const results = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase()
@@ -127,7 +129,7 @@ export default function MobileQuickSearchModal({
         </div>
 
         {/* Résultats instantanés */}
-        <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-1.5">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-2.5 space-y-1.5">
           {results.length === 0 ? (
             <div className="py-10 px-4 text-center space-y-3">
               <p className="text-sm font-black text-slate-700">

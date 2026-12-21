@@ -10,6 +10,7 @@ import {
 } from '@/lib/nativeFeedback'
 import { hapticImpact, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 
 export default function NativeFeedbackProvider() {
   const [mounted, setMounted] = useState(false)
@@ -55,6 +56,7 @@ export default function NativeFeedbackProvider() {
   }
 
   useRegisterBackOverlay(Boolean(dialog), () => closeDialog(false))
+  useLockBodyScroll(Boolean(dialog))
 
   if (!mounted || typeof document === 'undefined') return null
 

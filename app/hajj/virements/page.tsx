@@ -6,6 +6,7 @@ import { supabase, getUser } from '@/lib/supabase'
 import { useYear } from '@/lib/YearContext'
 import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
 import { formatAuthorInline, formatProfileRoleLabel, getProfileRoleBadgeClass } from '@/lib/profileAuthor'
@@ -205,14 +206,7 @@ function Sheet({
   footer?: React.ReactNode
   z?: string
 }) {
-  useEffect(() => {
-    if (!open) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prev
-    }
-  }, [open])
+  useLockBodyScroll(open)
 
   if (!open) return null
   return (

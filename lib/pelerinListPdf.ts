@@ -57,7 +57,7 @@ export interface PelerinPdfOptions {
   /** Affiché UNIQUEMENT si includeFinance === true */
   includePaymentStatus: boolean
   orientation: 'auto' | 'portrait' | 'landscape'
-  /** Option transitoire : 'save' enregistre le .pdf directement sur l'appareil, 'share' ouvre le partage, 'print' imprime */
+  /** Option transitoire : 'save' enregistre le .pdf directement, 'share' partage, 'print' imprime */
   deliveryMode?: 'save' | 'share' | 'print'
 }
 
@@ -151,7 +151,6 @@ function formatDateShort(dateStr?: string | null): string {
   if (!dateStr) return '—'
   const clean = String(dateStr).trim()
   if (!clean) return '—'
-  // YYYY-MM-DD -> DD/MM/YYYY
   const m = clean.match(/^(\d{4})-(\d{2})-(\d{2})/)
   if (m) return `${m[3]}/${m[2]}/${m[1]}`
   return clean
@@ -253,7 +252,6 @@ async function fetchImageElementReliable(
     return await srcToHtmlImage(trimmed)
   }
 
-  // 1. Téléchargement authentifié via Supabase Storage (contourne CORS et garantit la récupération)
   if (bucketFallback === 'passeports') {
     const storagePath = extractPasseportsStoragePath(trimmed)
     if (storagePath) {
@@ -271,7 +269,6 @@ async function fetchImageElementReliable(
     }
   }
 
-  // 2. Repli fetch URL publique
   const resolvedUrl =
     bucketFallback === 'passeports' ? getPassportPublicUrl(trimmed) || trimmed : trimmed
   try {
@@ -284,16 +281,12 @@ async function fetchImageElementReliable(
       }
     }
   } catch {
-    // Repli balise <img>
+    // Repli <img>
   }
 
   return await srcToHtmlImage(resolvedUrl)
 }
 
-/**
- * Convertit n'importe quelle photo (WebP, PNG, JPEG, HEIC décodé) en miniature JPEG 3:4
- * parfaitement cadrée (object-fit: cover, object-position: top center) pour jsPDF.
- */
 async function loadPhotoAsCrispJpegDataUrl(
   rawPhotoUrl: string | null | undefined
 ): Promise<string | null> {
@@ -301,8 +294,8 @@ async function loadPhotoAsCrispJpegDataUrl(
   if (!img || !img.naturalWidth || !img.naturalHeight) return null
 
   try {
-    const targetW = 144
-    const targetH = 192
+    const targetW = 132
+    const targetH = 176
     const canvas = document.createElement('canvas')
     canvas.width = targetW
     canvas.height = targetH
@@ -312,12 +305,11 @@ async function loadPhotoAsCrispJpegDataUrl(
     ctx.fillStyle = '#f8fafc'
     ctx.fillRect(0, 0, targetW, targetH)
 
-    // object-fit: cover, object-position: top center (identique au template Imprimer)
     const scale = Math.max(targetW / img.naturalWidth, targetH / img.naturalHeight)
     const drawW = img.naturalWidth * scale
     const drawH = img.naturalHeight * scale
     const dx = (targetW - drawW) / 2
-    const dy = 0 // aligné en haut pour ne jamais couper le visage
+    const dy = 0
 
     ctx.imageSmoothingEnabled = true
     ctx.imageSmoothingQuality = 'high'
@@ -329,10 +321,7 @@ async function loadPhotoAsCrispJpegDataUrl(
   }
 }
 
-/**
- * Convertit le logo agence en JPEG sur fond blanc propre (100 % compatible jsPDF).
- */
-async function loadLogoAsCrispJpegDataUrl(
+async function loadLogoAsCrispDataUrl(
   logoSrc: string | null | undefined
 ): Promise<string | null> {
   const img = await fetchImageElementReliable(logoSrc)
@@ -340,7 +329,7 @@ async function loadLogoAsCrispJpegDataUrl(
 
   try {
     const size = 180
-    const pad = 14
+    const pad = 12
     const canvas = document.createElement('canvas')
     canvas.width = size
     canvas.height = size
@@ -375,615 +364,21 @@ function formatSafePdfFilename(name: string): string {
 }
 
 /**
- * Génère un fichier PDF vectoriel (jsPDF + autoTable) 100 % IDENTIQUE visuellement
- * au template Imprimer (bandeau dégradé bleu, boîte logo blanche, grand nom d'agence,
- * pilule campagne, bandeau KPI à pastilles, miniatures JPEG 3:4 fiables, badges colorés),
- * puis l'enregistre directement ('save') ou le partage ('share').
+ * SOURCE UNIQUE DE VÉRITÉ VISUELLE :
+ * Construit le document HTML exact utilisé à la fois par Imprimer, Enregistrer PDF et Partager PDF.
+ * Garantit une identité 100 % au pixel près entre tous les modes d'export.
  */
-export async function sharePelerinListPDF(
+function buildPelerinListHtml(
   params: GeneratePelerinPdfParams,
-  mode: 'share' | 'save' = 'share'
-): Promise<void> {
+  renderOpts: {
+    embeddedLogoUrl?: string | null
+    embeddedPhotosMap?: Map<number, string>
+    forPdfCapture?: boolean
+  } = {}
+): { html: string; isLandscape: boolean; nomAgence: string; campagneLabel: string } {
   const { items, title, campagne, branding, options, canViewAmounts = true, numberMap } = params
+  const { embeddedLogoUrl, embeddedPhotosMap, forPdfCapture = false } = renderOpts
 
-  const showFinance = Boolean(canViewAmounts && options.includeFinance)
-  const showPaymentStatus = Boolean(showFinance && options.includePaymentStatus)
-  const campagneLabel = formatCampagneLabel(campagne)
-  const nomAgence = (branding.nom_agence || 'AGENCE DE VOYAGE').trim().toUpperCase()
-  const datePrint = new Date().toLocaleDateString('fr-FR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-
-  nativeToast(
-    mode === 'save' ? 'Enregistrement du PDF en cours...' : 'Préparation du PDF à partager...',
-    'info',
-    2400
-  )
-
-  try {
-    // Hydrater les photo_url depuis Supabase si les miniatures sont demandées et qu'un item n'en a pas localement
-    let sourceItems = items
-    if (options.includePhotos) {
-      const ids = items
-        .map((it) => (it.id != null ? String(it.id) : ''))
-        .filter(Boolean)
-      if (ids.length > 0) {
-        try {
-          const freshMap = new Map<string, string>()
-          for (let i = 0; i < ids.length; i += 100) {
-            const batch = ids.slice(i, i + 100)
-            const { data } = await supabase
-              .from('pelerins')
-              .select('id, photo_url')
-              .in('id', batch)
-            if (Array.isArray(data)) {
-              for (const row of data) {
-                if (row?.id && row?.photo_url) {
-                  freshMap.set(String(row.id), String(row.photo_url))
-                }
-              }
-            }
-          }
-          if (freshMap.size > 0) {
-            sourceItems = items.map((it) => {
-              const fresh = it.id != null ? freshMap.get(String(it.id)) : undefined
-              return fresh ? { ...it, photo_url: fresh } : it
-            })
-          }
-        } catch {
-          // Repli silencieux sur items locaux
-        }
-      }
-    }
-
-    const normalizedItems = sourceItems.map((p) => ({
-      ...p,
-      devise: normalizeHajjCurrency(p.devise),
-      total_paye: Number(p.total_paye || 0),
-      prix_package: Number(p.prix_package || 0),
-      sur_plateforme_gouv: Boolean(p.sur_plateforme_gouv),
-      sur_plateforme_nusuk: Boolean(p.sur_plateforme_nusuk),
-    }))
-
-    const totalsByCurrency = groupTotalsByCurrency(normalizedItems, (p) => p.total_paye || 0)
-    const activeCurrencies = HAJJ_CURRENCIES.filter((c) =>
-      normalizedItems.some((p) => p.devise === c.code)
-    )
-    const totalPayeResume =
-      activeCurrencies.length > 0
-        ? activeCurrencies
-            .map((c) => formatHajjMoney(totalsByCurrency[c.code], c.code))
-            .join(' • ')
-        : '0 FCFA'
-
-    const docsCount = normalizedItems.filter((p) => Boolean(p.document_url)).length
-    const gouvCount = normalizedItems.filter((p) => p.sur_plateforme_gouv).length
-    const nusukCount = normalizedItems.filter((p) => p.sur_plateforme_nusuk).length
-    const hasAnyPackagePrice = normalizedItems.some((p) => p.prix_package > 0)
-
-    let colCount = 2
-    if (options.includePhotos) colCount += 1
-    if (options.includePassport) colCount += 1
-    if (options.includeBirthDate) colCount += 1
-    if (options.includeAgency) colCount += 1
-    if (options.includeReference) colCount += 1
-    if (options.includeHotels) colCount += 1
-    if (options.includeDossierStatus) colCount += 3
-    if (showFinance) colCount += hasAnyPackagePrice ? 3 : 1
-    if (showPaymentStatus) colCount += 1
-
-    const isLandscape =
-      options.orientation === 'landscape' ||
-      (options.orientation === 'auto' && colCount >= 7)
-
-    // Chargement fiable du logo + miniatures JPEG (converties via Canvas pour supporter WebP/PNG/JPEG)
-    const logoDataUrl = await loadLogoAsCrispJpegDataUrl(branding.logo_url)
-    const photoMap = new Map<number, string>()
-    if (options.includePhotos) {
-      const limit = 5
-      let idx = 0
-      const workers = Array.from({ length: Math.min(limit, normalizedItems.length) }, async () => {
-        while (idx < normalizedItems.length) {
-          const i = idx++
-          const rawUrl = normalizedItems[i].photo_url
-          if (!rawUrl) continue
-          const jpegUrl = await loadPhotoAsCrispJpegDataUrl(rawUrl)
-          if (jpegUrl) photoMap.set(i, jpegUrl)
-        }
-      })
-      await Promise.all(workers)
-    }
-
-    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
-      import('jspdf'),
-      import('jspdf-autotable'),
-    ])
-
-    const doc = new jsPDF({
-      orientation: isLandscape ? 'landscape' : 'portrait',
-      unit: 'mm',
-      format: 'a4',
-    })
-
-    const pageWidth = doc.internal.pageSize.getWidth()
-    const pageHeight = doc.internal.pageSize.getHeight()
-    const marginX = 10
-    const contentWidth = pageWidth - marginX * 2
-
-    // 1. EN-TÊTE DÉGRADÉ BLEU IDENTIQUE AU TEMPLATE IMPRIMER (#1e3a8a -> #2563eb)
-    const headerY = 9
-    const headerH = 31
-    const steps = 28
-    const stepW = contentWidth / steps
-    for (let s = 0; s < steps; s++) {
-      const t = s / (steps - 1)
-      const r = Math.round(30 + (37 - 30) * t)
-      const g = Math.round(58 + (99 - 58) * t)
-      const b = Math.round(138 + (235 - 138) * t)
-      doc.setFillColor(r, g, b)
-      if (s === 0) {
-        doc.roundedRect(marginX, headerY, stepW + 1.5, headerH, 3.2, 3.2, 'F')
-      } else if (s === steps - 1) {
-        doc.roundedRect(marginX + s * stepW - 1, headerY, stepW + 1, headerH, 3.2, 3.2, 'F')
-      } else {
-        doc.rect(marginX + s * stepW, headerY, stepW + 0.4, headerH, 'F')
-      }
-    }
-    // Carré bas droit/gauche pour raccorder sans fente avec le bandeau KPI
-    doc.setFillColor(30, 58, 138)
-    doc.rect(marginX, headerY + headerH - 3.5, 4, 3.5, 'F')
-    doc.setFillColor(37, 99, 235)
-    doc.rect(marginX + contentWidth - 4, headerY + headerH - 3.5, 4, 3.5, 'F')
-
-    // Boîte logo blanche identique au template Imprimer
-    let textStartX = marginX + 6
-    if (logoDataUrl) {
-      try {
-        doc.setFillColor(255, 255, 255)
-        doc.roundedRect(marginX + 5, headerY + 4.5, 22, 22, 3, 3, 'F')
-        doc.addImage(logoDataUrl, 'JPEG', marginX + 6, headerY + 5.5, 20, 20)
-        textStartX = marginX + 31
-      } catch {
-        // ignore
-      }
-    }
-
-    // Nom d'agence en très grande police
-    doc.setTextColor(255, 255, 255)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(20)
-    doc.text(nomAgence, textStartX, headerY + 11.5, { maxWidth: contentWidth - (textStartX - marginX) - 52 })
-
-    const contactLine = [branding.telephone_agence, branding.adresse_agence]
-      .filter(Boolean)
-      .join('  •  ')
-    if (contactLine) {
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(8)
-      doc.setTextColor(219, 234, 254)
-      doc.text(contactLine, textStartX, headerY + 17, { maxWidth: contentWidth - (textStartX - marginX) - 52 })
-    }
-
-    // Pilule Campagne en cours + Titre de la liste (identique à Imprimer)
-    const pillY = contactLine ? headerY + 20.5 : headerY + 17.5
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8)
-    const campTxt = campagneLabel.toUpperCase()
-    const campPillW = doc.getTextWidth(campTxt) + 7
-    doc.setFillColor(72, 118, 225)
-    doc.setDrawColor(147, 197, 253)
-    doc.setLineWidth(0.25)
-    doc.roundedRect(textStartX, pillY, campPillW, 6.2, 3.1, 3.1, 'FD')
-    doc.setTextColor(255, 255, 255)
-    doc.text(campTxt, textStartX + 3.5, pillY + 4.2)
-
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(10.5)
-    doc.setTextColor(239, 246, 255)
-    doc.text(title, textStartX + campPillW + 3.5, pillY + 4.5, {
-      maxWidth: pageWidth - marginX - 52 - (textStartX + campPillW + 4),
-    })
-
-    // Bloc Date d'édition & compteur à droite (identique à Imprimer)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7.5)
-    doc.setTextColor(191, 219, 254)
-    doc.text("DATE D'ÉDITION", pageWidth - marginX - 5, headerY + 9.5, { align: 'right' })
-
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8.5)
-    doc.setTextColor(255, 255, 255)
-    const capitalizedDate = datePrint.charAt(0).toUpperCase() + datePrint.slice(1)
-    doc.text(capitalizedDate, pageWidth - marginX - 5, headerY + 14.5, { align: 'right' })
-
-    const countBadgeText = `${normalizedItems.length} pèlerin(s)`
-    doc.setFontSize(8.5)
-    const countBadgeW = doc.getTextWidth(countBadgeText) + 7
-    doc.setFillColor(24, 52, 128)
-    doc.roundedRect(
-      pageWidth - marginX - 5 - countBadgeW,
-      headerY + 18.5,
-      countBadgeW,
-      6.5,
-      2,
-      2,
-      'F'
-    )
-    doc.setTextColor(255, 255, 255)
-    doc.text(countBadgeText, pageWidth - marginX - 5 - countBadgeW / 2, headerY + 22.9, {
-      align: 'center',
-    })
-
-    // 2. BANDEAU RÉCAPITULATIF KPI À PASTILLES COLORÉES (identique à Imprimer)
-    const kpiY = headerY + headerH
-    const kpiH = 10
-    doc.setFillColor(248, 250, 252)
-    doc.setDrawColor(226, 232, 240)
-    doc.setLineWidth(0.25)
-    doc.roundedRect(marginX, kpiY, contentWidth, kpiH, 2.5, 2.5, 'FD')
-    // Effacer l'arrondi haut du bandeau KPI pour qu'il épouse le header bleu
-    doc.setFillColor(248, 250, 252)
-    doc.rect(marginX + 0.3, kpiY, contentWidth - 0.6, 3, 'F')
-
-    let kx = marginX + 5
-    const ky = kpiY + 6.3
-    const drawKpiItem = (dotRgb: [number, number, number], label: string, value: string) => {
-      doc.setFillColor(dotRgb[0], dotRgb[1], dotRgb[2])
-      doc.circle(kx + 1.2, ky - 1.1, 1.2, 'F')
-      kx += 4
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(8)
-      doc.setTextColor(100, 116, 139)
-      doc.text(label, kx, ky)
-      kx += doc.getTextWidth(label) + 1.5
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(8.5)
-      doc.setTextColor(15, 23, 42)
-      doc.text(value, kx, ky)
-      kx += doc.getTextWidth(value) + 7
-    }
-
-    drawKpiItem([30, 58, 138], 'Total pèlerins :', String(normalizedItems.length))
-    if (options.includeDossierStatus) {
-      drawKpiItem([5, 150, 105], 'Dossiers complets :', `${docsCount}/${normalizedItems.length}`)
-      drawKpiItem([37, 99, 235], 'Gouv :', `${gouvCount}/${normalizedItems.length}`)
-      drawKpiItem([37, 99, 235], 'Nusuk :', `${nusukCount}/${normalizedItems.length}`)
-    }
-    if (showFinance) {
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(8.5)
-      const valW = doc.getTextWidth(totalPayeResume)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(8)
-      const lbl = 'Total encaissé : '
-      const lblW = doc.getTextWidth(lbl)
-      const rx = pageWidth - marginX - 5
-      doc.setFillColor(5, 150, 105)
-      doc.circle(rx - valW - lblW - 2.6, ky - 1.1, 1.2, 'F')
-      doc.setTextColor(100, 116, 139)
-      doc.text(lbl, rx - valW, ky, { align: 'right' })
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(8.5)
-      doc.setTextColor(4, 120, 87)
-      doc.text(totalPayeResume, rx, ky, { align: 'right' })
-    }
-
-    // 3. TABLEAU DES PÈLERINS (colonnes & couleurs identiques à Imprimer)
-    const headRow: string[] = ['#']
-    if (options.includePhotos) headRow.push('PHOTO')
-    headRow.push('PÈLERIN')
-    if (options.includePassport) headRow.push('PASSEPORT')
-    if (options.includeBirthDate) headRow.push('NAISSANCE / SEXE')
-    if (options.includeAgency) headRow.push('AGENCE / ASSOCIÉ')
-    if (options.includeReference) headRow.push('RÉFÉRENCE')
-    if (options.includeHotels) headRow.push('HÔTELS')
-
-    let dossierColIdx = -1
-    let gouvColIdx = -1
-    let nusukColIdx = -1
-    if (options.includeDossierStatus) {
-      dossierColIdx = headRow.length
-      headRow.push('DOSSIER')
-      gouvColIdx = headRow.length
-      headRow.push('GOUV')
-      nusukColIdx = headRow.length
-      headRow.push('NUSUK')
-    }
-
-    let statutColIdx = -1
-    if (showFinance) {
-      if (hasAnyPackagePrice) headRow.push('FORFAIT', 'PAYÉ', 'RESTE')
-      else headRow.push('MONTANT PAYÉ')
-    }
-    if (showPaymentStatus) {
-      statutColIdx = headRow.length
-      headRow.push('STATUT')
-    }
-
-    const photoColIdx = options.includePhotos ? 1 : -1
-
-    const bodyRows = normalizedItems.map((p, i) => {
-      const displayNum =
-        p.id != null && numberMap?.has(String(p.id)) ? numberMap.get(String(p.id)) : i + 1
-      const fullName = `${p.prenom || ''} ${p.nom_complet || ''}`.trim().toUpperCase() || '—'
-      const pelerinText =
-        options.includePhone
-          ? `${fullName}\n${p.telephone_pelerin || 'Pas de numéro'}`
-          : fullName
-
-      const row: string[] = [String(displayNum)]
-      if (options.includePhotos) row.push('')
-      row.push(pelerinText)
-
-      if (options.includePassport) {
-        const exp = p.date_expiration ? `\nExp. ${formatDateShort(p.date_expiration)}` : ''
-        row.push(`${p.num_passeport || '—'}${exp}`)
-      }
-      if (options.includeBirthDate) {
-        const sx = p.sexe ? `\n${String(p.sexe).toUpperCase()}` : ''
-        row.push(`${formatDateShort(p.date_naissance)}${sx}`)
-      }
-      if (options.includeAgency) {
-        row.push(p.agences?.nom_agence || p.agence_ou_personne_associee || '—')
-      }
-      if (options.includeReference) {
-        row.push(p.reference || '—')
-      }
-      if (options.includeHotels) {
-        const hm = p.hotel_mecque ? `Mecque: ${p.hotel_mecque}` : ''
-        const hd = p.hotel_medine ? `Médine: ${p.hotel_medine}` : ''
-        row.push([hm, hd].filter(Boolean).join(' • ') || '—')
-      }
-      if (options.includeDossierStatus) {
-        row.push(
-          p.document_url ? 'OUI' : 'NON',
-          p.sur_plateforme_gouv ? 'OUI' : '—',
-          p.sur_plateforme_nusuk ? 'OUI' : '—'
-        )
-      }
-      if (showFinance) {
-        const reste = Math.max(0, p.prix_package - p.total_paye)
-        if (hasAnyPackagePrice) {
-          row.push(
-            p.prix_package > 0 ? formatHajjMoney(p.prix_package, p.devise) : '—',
-            p.total_paye > 0 ? formatHajjMoney(p.total_paye, p.devise) : '—',
-            p.prix_package > 0 ? formatHajjMoney(reste, p.devise) : '—'
-          )
-        } else {
-          row.push(p.total_paye > 0 ? formatHajjMoney(p.total_paye, p.devise) : '—')
-        }
-      }
-      if (showPaymentStatus) {
-        row.push('')
-      }
-      return row
-    })
-
-    const colStyles: Record<number, Record<string, unknown>> = {
-      0: { cellWidth: 9, halign: 'center', textColor: [100, 116, 139], fontStyle: 'bold' },
-    }
-    if (photoColIdx >= 0) {
-      colStyles[photoColIdx] = { cellWidth: 14, halign: 'center' }
-    }
-    if (dossierColIdx >= 0) {
-      colStyles[dossierColIdx] = { cellWidth: 14, halign: 'center', fontStyle: 'bold' }
-      colStyles[gouvColIdx] = { cellWidth: 12, halign: 'center', fontStyle: 'bold' }
-      colStyles[nusukColIdx] = { cellWidth: 13, halign: 'center', fontStyle: 'bold' }
-    }
-    if (statutColIdx >= 0) {
-      colStyles[statutColIdx] = { cellWidth: 19, halign: 'center' }
-    }
-
-    autoTable(doc, {
-      startY: kpiY + kpiH + 4,
-      margin: { left: marginX, right: marginX, bottom: 15 },
-      head: [headRow],
-      body: bodyRows,
-      styles: {
-        fontSize: options.includePhotos ? 8 : 8.5,
-        cellPadding: options.includePhotos ? 2 : 2.3,
-        valign: 'middle',
-        textColor: [15, 23, 42],
-        lineColor: [226, 232, 240],
-        lineWidth: 0.15,
-        minCellHeight: options.includePhotos ? 15.5 : 8.5,
-      },
-      headStyles: {
-        fillColor: [241, 245, 249],
-        textColor: [71, 85, 105],
-        fontStyle: 'bold',
-        fontSize: 7.2,
-        lineColor: [203, 213, 225],
-        lineWidth: 0.25,
-      },
-      alternateRowStyles: {
-        fillColor: [248, 250, 252],
-      },
-      columnStyles: colStyles as any,
-      didParseCell: (data) => {
-        if (data.section !== 'body') return
-        const p = normalizedItems[data.row.index]
-        if (!p) return
-        if (data.column.index === dossierColIdx) {
-          data.cell.styles.textColor = p.document_url ? [5, 150, 105] : [217, 119, 6]
-        } else if (data.column.index === gouvColIdx) {
-          data.cell.styles.textColor = p.sur_plateforme_gouv ? [37, 99, 235] : [148, 163, 184]
-        } else if (data.column.index === nusukColIdx) {
-          data.cell.styles.textColor = p.sur_plateforme_nusuk ? [37, 99, 235] : [148, 163, 184]
-        }
-      },
-      didDrawCell: (data) => {
-        if (data.section !== 'body') return
-        const p = normalizedItems[data.row.index]
-        if (!p) return
-
-        // Miniature photo 3:4 ou badge initiales (identique au template Imprimer)
-        if (options.includePhotos && data.column.index === photoColIdx) {
-          const imgW = 9.5
-          const imgH = 12.6
-          const x = data.cell.x + (data.cell.width - imgW) / 2
-          const y = data.cell.y + (data.cell.height - imgH) / 2
-          const img = photoMap.get(data.row.index)
-
-          if (img) {
-            try {
-              doc.addImage(img, 'JPEG', x, y, imgW, imgH)
-              doc.setDrawColor(203, 213, 225)
-              doc.setLineWidth(0.25)
-              doc.roundedRect(x, y, imgW, imgH, 1.2, 1.2, 'S')
-              return
-            } catch {
-              // tombe dans le badge initiales ci-dessous
-            }
-          }
-
-          const initials =
-            `${(p.prenom || '?')[0] || ''}${(p.nom_complet || '')[0] || ''}`.toUpperCase() || '?'
-          doc.setFillColor(238, 242, 255)
-          doc.setDrawColor(199, 210, 254)
-          doc.setLineWidth(0.25)
-          doc.roundedRect(x, y, imgW, imgH, 1.4, 1.4, 'FD')
-          doc.setFont('helvetica', 'bold')
-          doc.setFontSize(8)
-          doc.setTextColor(30, 64, 175)
-          doc.text(initials, x + imgW / 2, y + imgH / 2 + 1.2, { align: 'center' })
-        }
-
-        // Badge statut paiement arrondi coloré (identique à Imprimer)
-        if (showPaymentStatus && data.column.index === statutColIdx) {
-          const st = getPaymentStatus(p)
-          const bw = 15.5
-          const bh = 5.2
-          const bx = data.cell.x + (data.cell.width - bw) / 2
-          const by = data.cell.y + (data.cell.height - bh) / 2
-
-          const bgRgb: [number, number, number] =
-            st.key === 'complet'
-              ? [236, 253, 245]
-              : st.key === 'partiel'
-                ? [255, 251, 235]
-                : [254, 242, 242]
-          const fgRgb: [number, number, number] =
-            st.key === 'complet'
-              ? [4, 120, 87]
-              : st.key === 'partiel'
-                ? [180, 83, 9]
-                : [185, 28, 28]
-
-          doc.setFillColor(bgRgb[0], bgRgb[1], bgRgb[2])
-          doc.roundedRect(bx, by, bw, bh, 1.4, 1.4, 'F')
-          doc.setFont('helvetica', 'bold')
-          doc.setFontSize(7.2)
-          doc.setTextColor(fgRgb[0], fgRgb[1], fgRgb[2])
-          doc.text(st.label, bx + bw / 2, by + 3.6, { align: 'center' })
-        }
-      },
-      didDrawPage: (pageData) => {
-        // Pied de page identique au template Imprimer
-        const totalPages = doc.getNumberOfPages()
-        const fy = pageHeight - 8
-        doc.setDrawColor(226, 232, 240)
-        doc.setLineWidth(0.25)
-        doc.line(marginX, fy - 3.5, pageWidth - marginX, fy - 3.5)
-        doc.setFont('helvetica', 'normal')
-        doc.setFontSize(7.5)
-        doc.setTextColor(100, 116, 139)
-        doc.text(`${nomAgence} — ${campagneLabel}`, marginX, fy)
-        doc.text(
-          `Édité le ${capitalizedDate} • ${normalizedItems.length} pèlerin(s) • Page ${pageData.pageNumber}/${totalPages}`,
-          pageWidth - marginX,
-          fy,
-          { align: 'right' }
-        )
-      },
-    })
-
-    const pdfBlob = doc.output('blob')
-    const fileName = `${formatSafePdfFilename(`${title} ${nomAgence} ${campagneLabel}`)}.pdf`
-
-    if (mode === 'save') {
-      await saveBlobToDevice({
-        blob: pdfBlob,
-        fileName,
-        mimeType: 'application/pdf',
-      })
-      hapticSuccess()
-      nativeToast('PDF enregistré dans vos fichiers', 'success')
-      return
-    }
-
-    const shareRes = await shareBlobNatively({
-      blob: pdfBlob,
-      fileName,
-      title: `${nomAgence} — ${title}`,
-      text: `${title} (${campagneLabel}) — ${normalizedItems.length} pèlerin(s)`,
-      mimeType: 'application/pdf',
-    })
-
-    if (shareRes === 'shared') {
-      hapticSuccess()
-      nativeToast('PDF prêt au partage', 'success')
-    } else if (shareRes === 'downloaded') {
-      hapticSuccess()
-      nativeToast('PDF enregistré dans vos fichiers', 'success')
-    }
-  } catch (err) {
-    console.error('Erreur génération partage PDF :', err)
-    hapticError()
-    nativeToast('Impossible de générer le fichier PDF', 'error')
-  }
-}
-
-export async function downloadPelerinListPDF(params: GeneratePelerinPdfParams): Promise<void> {
-  return sharePelerinListPDF(params, 'save')
-}
-
-export function generateAndPrintPelerinListPDF({
-  items,
-  title,
-  campagne,
-  branding,
-  options,
-  canViewAmounts = true,
-  numberMap,
-}: GeneratePelerinPdfParams) {
-  // Enregistrement direct dans le téléphone/PC sans partage ni impression
-  if (options.deliveryMode === 'save') {
-    void sharePelerinListPDF(
-      {
-        items,
-        title,
-        campagne,
-        branding,
-        options,
-        canViewAmounts,
-        numberMap,
-      },
-      'save'
-    )
-    return
-  }
-
-  // Partage direct ou repli Capacitor (Android/iOS natif)
-  if (options.deliveryMode === 'share' || Capacitor.isNativePlatform()) {
-    void sharePelerinListPDF(
-      {
-        items,
-        title,
-        campagne,
-        branding,
-        options,
-        canViewAmounts,
-        numberMap,
-      },
-      options.deliveryMode === 'share' ? 'share' : 'save'
-    )
-    return
-  }
-  // Règle stricte : si données financières désactivées, AUCUN montant ni statut de paiement !
   const showFinance = Boolean(canViewAmounts && options.includeFinance)
   const showPaymentStatus = Boolean(showFinance && options.includePaymentStatus)
 
@@ -996,7 +391,7 @@ export function generateAndPrintPelerinListPDF({
 
   const campagneLabel = formatCampagneLabel(campagne)
   const nomAgence = (branding.nom_agence || 'AGENCE DE VOYAGE').trim()
-  const logoSrc = branding.logo_url || null
+  const logoSrc = embeddedLogoUrl !== undefined ? embeddedLogoUrl : branding.logo_url || null
 
   const normalizedItems = items.map((p) => ({
     ...p,
@@ -1023,8 +418,7 @@ export function generateAndPrintPelerinListPDF({
   const nusukCount = normalizedItems.filter((p) => p.sur_plateforme_nusuk).length
   const hasAnyPackagePrice = normalizedItems.some((p) => p.prix_package > 0)
 
-  // Calcul automatique de l'orientation
-  let colCount = 2 // # + Pèlerin
+  let colCount = 2
   if (options.includePhotos) colCount += 1
   if (options.includePassport) colCount += 1
   if (options.includeBirthDate) colCount += 1
@@ -1090,15 +484,20 @@ export function generateAndPrintPelerinListPDF({
       const fullName = `${p.prenom || ''} ${p.nom_complet || ''}`.trim().toUpperCase() || '—'
       const initials =
         `${(p.prenom || '?')[0] || ''}${(p.nom_complet || '')[0] || ''}`.toUpperCase() || '?'
-      const photoPublicUrl = options.includePhotos ? getPassportPublicUrl(p.photo_url) : null
+
+      const photoSrc = options.includePhotos
+        ? embeddedPhotosMap
+          ? embeddedPhotosMap.get(i) || null
+          : getPassportPublicUrl(p.photo_url)
+        : null
 
       const cells: string[] = [
         `<td style="${tdBase}text-align:center;color:#64748b;font-size:11px;font-weight:700;">${escapeHtml(displayNum)}</td>`,
       ]
 
       if (options.includePhotos) {
-        const photoCellContent = photoPublicUrl
-          ? `<img src="${escapeHtml(photoPublicUrl)}" alt="" style="width:33px;height:44px;object-fit:cover;object-position:top center;border-radius:6px;border:1px solid #cbd5e1;display:block;margin:0 auto;background:#f8fafc;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        const photoCellContent = photoSrc
+          ? `<img src="${escapeHtml(photoSrc)}" alt="" style="width:33px;height:44px;object-fit:cover;object-position:top center;border-radius:6px;border:1px solid #cbd5e1;display:block;margin:0 auto;background:#f8fafc;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
              <div style="display:none;width:33px;height:44px;border-radius:6px;background:#e2e8f0;color:#475569;font-size:11px;font-weight:800;align-items:center;justify-content:center;margin:0 auto;">${escapeHtml(initials)}</div>`
           : `<div style="width:33px;height:44px;border-radius:6px;background:#eef2ff;border:1px solid #c7d2fe;color:#1e40af;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto;">${escapeHtml(initials)}</div>`
         cells.push(`<td style="${tdBase}text-align:center;">${photoCellContent}</td>`)
@@ -1202,7 +601,7 @@ export function generateAndPrintPelerinListPDF({
         )
       }
 
-      return `<tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8fafc'};">${cells.join('')}</tr>`
+      return `<tr data-pdf-row="1" style="background:${i % 2 === 0 ? '#ffffff' : '#f8fafc'};">${cells.join('')}</tr>`
     })
     .join('')
 
@@ -1252,94 +651,9 @@ export function generateAndPrintPelerinListPDF({
     `)
   }
 
-  const html = `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <title>${escapeHtml(nomAgence)} — ${escapeHtml(title)} (${escapeHtml(campagneLabel)})</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #ffffff;
-      color: #0f172a;
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-    @page {
-      size: A4 ${isLandscape ? 'landscape' : 'portrait'};
-      margin: 12mm 10mm 14mm 10mm;
-    }
-    @media print {
-      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .no-print { display: none !important; }
-      tr { page-break-inside: avoid; break-inside: avoid; }
-    }
-    table { border-collapse: collapse; width: 100%; }
-    thead { display: table-header-group; }
-    tfoot { display: table-footer-group; }
-  </style>
-</head>
-<body>
-  <!-- En-tête officiel avec Logo + Grand Nom de l'Agence + Campagne en cours -->
-  <div style="background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;padding:22px 26px;border-radius:14px 14px 0 0;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:20px;">
-      <div style="display:flex;align-items:center;gap:18px;min-width:0;flex:1;">
-        ${logoBlock}
-        <div style="min-width:0;">
-          <div style="font-size:28px;font-weight:900;letter-spacing:-0.02em;line-height:1.08;text-transform:uppercase;color:#ffffff;">
-            ${escapeHtml(nomAgence)}
-          </div>
-          ${contactLine ? `<div style="font-size:11px;color:#dbeafe;font-weight:600;margin-top:4px;">${escapeHtml(contactLine)}</div>` : ''}
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;">
-            <span style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#ffffff;">
-              ${escapeHtml(campagneLabel)}
-            </span>
-            <span style="font-size:14px;font-weight:800;color:#eff6ff;">
-              ${escapeHtml(title)}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div style="text-align:right;flex-shrink:0;">
-        <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#bfdbfe;font-weight:700;">Date d'édition</div>
-        <div style="font-size:12px;font-weight:800;color:#ffffff;margin-top:2px;text-transform:capitalize;">${escapeHtml(datePrint)}</div>
-        <div style="margin-top:8px;background:rgba(15,23,42,0.22);padding:4px 10px;border-radius:8px;font-size:11px;font-weight:800;color:#ffffff;display:inline-block;">
-          ${normalizedItems.length} pèlerin(s)
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bandeau récapitulatif -->
-  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-top:none;padding:12px 24px;display:flex;gap:22px;flex-wrap:wrap;align-items:center;border-radius:0 0 10px 10px;">
-    ${kpiStripItems.join('')}
-  </div>
-
-  <!-- Tableau des pèlerins -->
-  <div style="margin-top:16px;">
-    <table>
-      <thead>
-        <tr>${headers.join('')}</tr>
-      </thead>
-      <tbody>
-        ${rowsHtml || `<tr><td colspan="${headers.length}" style="padding:28px;text-align:center;color:#64748b;font-weight:600;">Aucun pèlerin à afficher.</td></tr>`}
-      </tbody>
-    </table>
-  </div>
-
-  <!-- Pied de page -->
-  <div style="margin-top:26px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:12px;">
-    <div style="font-size:10px;color:#64748b;font-weight:600;">
-      ${escapeHtml(nomAgence)} — ${escapeHtml(campagneLabel)}
-    </div>
-    <div style="font-size:10px;color:#64748b;font-weight:600;">
-      Édité le ${escapeHtml(datePrint)} • ${normalizedItems.length} pèlerin(s)
-    </div>
-  </div>
-
+  const printControls = forPdfCapture
+    ? ''
+    : `
   <!-- Actions impression -->
   <div class="no-print" style="position:fixed;bottom:22px;right:22px;display:flex;gap:10px;z-index:999;">
     <button
@@ -1384,25 +698,379 @@ export function generateAndPrintPelerinListPDF({
       });
       setTimeout(triggerPrint, 2800);
     })();
-  </script>
+  </script>`
+
+  const bodyPadding = forPdfCapture ? 'padding:22px 24px 28px 24px;' : ''
+
+  const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(nomAgence)} — ${escapeHtml(title)} (${escapeHtml(campagneLabel)})</title>
+  <style>
+    ${forPdfCapture ? '' : "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');"}
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12.5px;
+      line-height: 1.45;
+      ${bodyPadding}
+    }
+    @page {
+      size: A4 ${isLandscape ? 'landscape' : 'portrait'};
+      margin: 12mm 10mm 14mm 10mm;
+    }
+    @media print {
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .no-print { display: none !important; }
+      tr { page-break-inside: avoid; break-inside: avoid; }
+    }
+    table { border-collapse: collapse; width: 100%; }
+    thead { display: table-header-group; }
+    tfoot { display: table-footer-group; }
+  </style>
+</head>
+<body>
+  <div id="pdf-root" style="background:#ffffff;">
+    <!-- En-tête officiel avec Logo + Grand Nom de l'Agence + Campagne en cours -->
+    <div style="background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;padding:22px 26px;border-radius:14px 14px 0 0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:20px;">
+        <div style="display:flex;align-items:center;gap:18px;min-width:0;flex:1;">
+          ${logoBlock}
+          <div style="min-width:0;">
+            <div style="font-size:28px;font-weight:900;letter-spacing:-0.02em;line-height:1.08;text-transform:uppercase;color:#ffffff;">
+              ${escapeHtml(nomAgence)}
+            </div>
+            ${contactLine ? `<div style="font-size:11px;color:#dbeafe;font-weight:600;margin-top:4px;">${escapeHtml(contactLine)}</div>` : ''}
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;">
+              <span style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#ffffff;">
+                ${escapeHtml(campagneLabel)}
+              </span>
+              <span style="font-size:14px;font-weight:800;color:#eff6ff;">
+                ${escapeHtml(title)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align:right;flex-shrink:0;">
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#bfdbfe;font-weight:700;">Date d'édition</div>
+          <div style="font-size:12px;font-weight:800;color:#ffffff;margin-top:2px;text-transform:capitalize;">${escapeHtml(datePrint)}</div>
+          <div style="margin-top:8px;background:rgba(15,23,42,0.22);padding:4px 10px;border-radius:8px;font-size:11px;font-weight:800;color:#ffffff;display:inline-block;">
+            ${normalizedItems.length} pèlerin(s)
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bandeau récapitulatif -->
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-top:none;padding:12px 24px;display:flex;gap:22px;flex-wrap:wrap;align-items:center;border-radius:0 0 10px 10px;">
+      ${kpiStripItems.join('')}
+    </div>
+
+    <!-- Tableau des pèlerins -->
+    <div style="margin-top:16px;">
+      <table>
+        <thead>
+          <tr>${headers.join('')}</tr>
+        </thead>
+        <tbody>
+          ${rowsHtml || `<tr><td colspan="${headers.length}" style="padding:28px;text-align:center;color:#64748b;font-weight:600;">Aucun pèlerin à afficher.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pied de page -->
+    <div style="margin-top:26px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <div style="font-size:10px;color:#64748b;font-weight:600;">
+        ${escapeHtml(nomAgence)} — ${escapeHtml(campagneLabel)}
+      </div>
+      <div style="font-size:10px;color:#64748b;font-weight:600;">
+        Édité le ${escapeHtml(datePrint)} • ${normalizedItems.length} pèlerin(s)
+      </div>
+    </div>
+  </div>
+  ${printControls}
 </body>
 </html>`
 
+  return { html, isLandscape, nomAgence, campagneLabel }
+}
+
+/**
+ * Génère un fichier PDF 100 % IDENTIQUE au pixel près au template Imprimer
+ * en rendant exactement `buildPelerinListHtml(...)` (avec toutes les photos JPEG embarquées)
+ * via html2canvas + découpage intelligent entre les lignes <tr> + jsPDF.
+ */
+export async function sharePelerinListPDF(
+  params: GeneratePelerinPdfParams,
+  mode: 'share' | 'save' = 'share'
+): Promise<void> {
+  const { items, title, branding, options } = params
+
+  nativeToast(
+    mode === 'save' ? 'Enregistrement du PDF en cours...' : 'Préparation du PDF à partager...',
+    'info',
+    2600
+  )
+
+  let iframe: HTMLIFrameElement | null = null
+
+  try {
+    // 1. Hydratation fraîche des photo_url depuis Supabase si miniatures demandées
+    let hydratedItems = items
+    if (options.includePhotos) {
+      const ids = items.map((it) => (it.id != null ? String(it.id) : '')).filter(Boolean)
+      if (ids.length > 0) {
+        try {
+          const freshMap = new Map<string, string>()
+          for (let i = 0; i < ids.length; i += 100) {
+            const batch = ids.slice(i, i + 100)
+            const { data } = await supabase
+              .from('pelerins')
+              .select('id, photo_url')
+              .in('id', batch)
+            if (Array.isArray(data)) {
+              for (const row of data) {
+                if (row?.id && row?.photo_url) {
+                  freshMap.set(String(row.id), String(row.photo_url))
+                }
+              }
+            }
+          }
+          if (freshMap.size > 0) {
+            hydratedItems = items.map((it) => {
+              const fresh = it.id != null ? freshMap.get(String(it.id)) : undefined
+              return fresh ? { ...it, photo_url: fresh } : it
+            })
+          }
+        } catch {
+          // Repli silencieux sur items locaux
+        }
+      }
+    }
+
+    // 2. Pré-chargement & conversion JPEG fiable du logo + miniatures photos (zéro bug WebP/CORS)
+    const embeddedLogoUrl = await loadLogoAsCrispDataUrl(branding.logo_url)
+    const embeddedPhotosMap = new Map<number, string>()
+    if (options.includePhotos) {
+      const limit = 5
+      let cursor = 0
+      const workers = Array.from({ length: Math.min(limit, hydratedItems.length) }, async () => {
+        while (cursor < hydratedItems.length) {
+          const i = cursor++
+          const rawUrl = hydratedItems[i].photo_url
+          if (!rawUrl) continue
+          const jpeg = await loadPhotoAsCrispJpegDataUrl(rawUrl)
+          if (jpeg) embeddedPhotosMap.set(i, jpeg)
+        }
+      })
+      await Promise.all(workers)
+    }
+
+    // 3. Construire le MÊME HTML exact qu'Imprimer
+    const { html, isLandscape, nomAgence, campagneLabel } = buildPelerinListHtml(
+      { ...params, items: hydratedItems },
+      { embeddedLogoUrl, embeddedPhotosMap, forPdfCapture: true }
+    )
+
+    // 4. Monter une iframe isolée hors-écran aux proportions exactes A4 (96 DPI)
+    const viewportPxW = isLandscape ? 1122 : 794
+    iframe = document.createElement('iframe')
+    iframe.setAttribute('aria-hidden', 'true')
+    iframe.style.position = 'fixed'
+    iframe.style.left = '-10000px'
+    iframe.style.top = '0'
+    iframe.style.width = `${viewportPxW}px`
+    iframe.style.height = '1200px'
+    iframe.style.border = '0'
+    iframe.style.opacity = '0'
+    iframe.style.pointerEvents = 'none'
+    document.body.appendChild(iframe)
+
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document
+    if (!iframeDoc) throw new Error('Contexte iframe indisponible')
+    iframeDoc.open()
+    iframeDoc.write(html)
+    iframeDoc.close()
+
+    // Attendre le décodage de toutes les images embarquées
+    const imgs = Array.from(iframeDoc.images || [])
+    await Promise.all(
+      imgs.map(
+        (img) =>
+          new Promise<void>((resolve) => {
+            if (img.complete) {
+              resolve()
+              return
+            }
+            img.addEventListener('load', () => resolve(), { once: true })
+            img.addEventListener('error', () => resolve(), { once: true })
+            setTimeout(resolve, 1500)
+          })
+      )
+    )
+    await new Promise((r) => setTimeout(r, 80))
+
+    const rootEl = iframeDoc.body
+    const totalCssH = Math.max(rootEl.scrollHeight, iframeDoc.documentElement.scrollHeight)
+    iframe.style.height = `${totalCssH + 40}px`
+
+    // Mesurer les bas de lignes <tr> pour ne JAMAIS couper un pèlerin en deux entre deux pages
+    const rowBottomsCss: number[] = []
+    const rows = Array.from(iframeDoc.querySelectorAll<HTMLTableRowElement>('tr[data-pdf-row="1"]'))
+    const bodyRect = rootEl.getBoundingClientRect()
+    for (const r of rows) {
+      const rect = r.getBoundingClientRect()
+      rowBottomsCss.push(Math.round(rect.bottom - bodyRect.top))
+    }
+
+    // 5. Capturer le rendu HTML exact en haute définition (chargement dynamique html2canvas + jsPDF)
+    const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
+      import('html2canvas'),
+      import('jspdf'),
+    ])
+
+    const captureScale = hydratedItems.length > 90 ? 1.5 : 2
+    const fullCanvas = await html2canvas(rootEl, {
+      scale: captureScale,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#ffffff',
+      width: viewportPxW,
+      height: totalCssH,
+      windowWidth: viewportPxW,
+      windowHeight: totalCssH,
+      logging: false,
+    })
+
+    // 6. Découpage multi-pages A4 parfaitement aligné entre les lignes <tr>
+    const doc = new jsPDF({
+      orientation: isLandscape ? 'landscape' : 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    })
+
+    const pageW = doc.internal.pageSize.getWidth()
+    const pageH = doc.internal.pageSize.getHeight()
+    const pdfMarginX = 6
+    const pdfMarginY = 6
+    const usableW = pageW - pdfMarginX * 2
+    const usableH = pageH - pdfMarginY * 2
+
+    const pxPerMm = fullCanvas.width / usableW
+    const maxPageHeightPx = Math.floor(usableH * pxPerMm)
+    const cssToCanvasRatio = fullCanvas.height / Math.max(1, totalCssH)
+
+    const sliceStops: number[] = [0]
+    let currentY = 0
+    while (currentY + maxPageHeightPx < fullCanvas.height - 4) {
+      const targetBottomPx = currentY + maxPageHeightPx
+      // Chercher le dernier bas de ligne <tr> qui tient entièrement dans cette page
+      let bestCutPx = targetBottomPx
+      for (let r = rowBottomsCss.length - 1; r >= 0; r--) {
+        const candidatePx = Math.round(rowBottomsCss[r] * cssToCanvasRatio)
+        if (candidatePx > currentY + 120 && candidatePx <= targetBottomPx) {
+          bestCutPx = candidatePx
+          break
+        }
+      }
+      sliceStops.push(bestCutPx)
+      currentY = bestCutPx
+    }
+    sliceStops.push(fullCanvas.height)
+
+    for (let pIdx = 0; pIdx < sliceStops.length - 1; pIdx++) {
+      const sy = sliceStops[pIdx]
+      const sh = sliceStops[pIdx + 1] - sy
+      if (sh <= 2) continue
+
+      const pageCanvas = document.createElement('canvas')
+      pageCanvas.width = fullCanvas.width
+      pageCanvas.height = sh
+      const pCtx = pageCanvas.getContext('2d')
+      if (!pCtx) continue
+
+      pCtx.fillStyle = '#ffffff'
+      pCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height)
+      pCtx.drawImage(fullCanvas, 0, sy, fullCanvas.width, sh, 0, 0, fullCanvas.width, sh)
+
+      const imgData = pageCanvas.toDataURL('image/jpeg', 0.92)
+      const renderH = sh / pxPerMm
+
+      if (pIdx > 0) doc.addPage()
+      doc.addImage(imgData, 'JPEG', pdfMarginX, pdfMarginY, usableW, renderH)
+    }
+
+    const pdfBlob = doc.output('blob')
+    const fileName = `${formatSafePdfFilename(`${title} ${nomAgence} ${campagneLabel}`)}.pdf`
+
+    if (mode === 'save') {
+      await saveBlobToDevice({
+        blob: pdfBlob,
+        fileName,
+        mimeType: 'application/pdf',
+      })
+      hapticSuccess()
+      nativeToast('PDF enregistré dans vos fichiers', 'success')
+      return
+    }
+
+    const shareRes = await shareBlobNatively({
+      blob: pdfBlob,
+      fileName,
+      title: `${nomAgence} — ${title}`,
+      text: `${title} (${campagneLabel}) — ${hydratedItems.length} pèlerin(s)`,
+      mimeType: 'application/pdf',
+    })
+
+    if (shareRes === 'shared') {
+      hapticSuccess()
+      nativeToast('PDF prêt au partage', 'success')
+    } else if (shareRes === 'downloaded') {
+      hapticSuccess()
+      nativeToast('PDF enregistré dans vos fichiers', 'success')
+    }
+  } catch (err) {
+    console.error('Erreur génération PDF :', err)
+    hapticError()
+    nativeToast('Impossible de générer le fichier PDF', 'error')
+  } finally {
+    if (iframe && iframe.parentNode) {
+      iframe.parentNode.removeChild(iframe)
+    }
+  }
+}
+
+export async function downloadPelerinListPDF(params: GeneratePelerinPdfParams): Promise<void> {
+  return sharePelerinListPDF(params, 'save')
+}
+
+export function generateAndPrintPelerinListPDF(params: GeneratePelerinPdfParams) {
+  const { options } = params
+
+  // Enregistrement direct sur téléphone/PC sans partage ni impression
+  if (options.deliveryMode === 'save') {
+    void sharePelerinListPDF(params, 'save')
+    return
+  }
+
+  // Partage direct ou repli Capacitor (Android/iOS natif)
+  if (options.deliveryMode === 'share' || Capacitor.isNativePlatform()) {
+    void sharePelerinListPDF(params, options.deliveryMode === 'share' ? 'share' : 'save')
+    return
+  }
+
+  // Mode Imprimer (utilise exactement le même buildPelerinListHtml)
+  const { html } = buildPelerinListHtml(params, { forPdfCapture: false })
   const printWindow = window.open('', '_blank', 'width=1240,height=860')
   if (printWindow) {
     printWindow.document.open()
     printWindow.document.write(html)
     printWindow.document.close()
   } else {
-    // Repli mobile si popup bloquée : génère directement le PDF partageable
-    void sharePelerinListPDF({
-      items,
-      title,
-      campagne,
-      branding,
-      options,
-      canViewAmounts,
-      numberMap,
-    })
+    void sharePelerinListPDF(params, 'save')
   }
 }

@@ -8,6 +8,7 @@ import { useWorkProfile } from '@/lib/ProfileContext'
 import { useRouter } from 'next/navigation'
 import { nativeConfirm } from '@/lib/nativeFeedback'
 import { hapticSuccess, hapticError } from '@/lib/nativeHaptics'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
@@ -273,14 +274,7 @@ function Sheet({
   footer?: React.ReactNode
   z?: string
 }) {
-  useEffect(() => {
-    if (!open) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prev
-    }
-  }, [open])
+  useLockBodyScroll(open)
 
   if (!open) return null
   return (

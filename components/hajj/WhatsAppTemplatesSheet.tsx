@@ -6,6 +6,7 @@ import { MessageCircle, Plane, Receipt, Send, ShieldAlert, X } from 'lucide-reac
 import { formatHajjMoney, type HajjCurrency } from '@/lib/hajjCurrency'
 import { hapticImpact, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 
 export interface WhatsAppTemplatePelerin {
   prenom?: string | null
@@ -51,6 +52,7 @@ export default function WhatsAppTemplatesSheet({
   }, [])
 
   useRegisterBackOverlay(open, onClose)
+  useLockBodyScroll(open)
 
   if (!mounted || !open || !pelerin) return null
 
@@ -163,7 +165,7 @@ export default function WhatsAppTemplatesSheet({
           </button>
         </div>
 
-        <div className="p-4 space-y-2.5 overflow-y-auto">
+        <div className="p-4 space-y-2.5 overflow-y-auto overscroll-contain">
           {templates.map((tpl) => {
             const Icon = tpl.icon
             return (

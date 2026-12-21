@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { Download, Loader2, RotateCcw, Share2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { hapticError, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { notifyStatusBarChange } from '@/components/TopBarContainer'
@@ -65,6 +66,7 @@ export default function NativeImageLightbox({
   }, [open, src])
 
   useRegisterBackOverlay(open, onClose)
+  useLockBodyScroll(open)
 
   useEffect(() => {
     if (!open) return

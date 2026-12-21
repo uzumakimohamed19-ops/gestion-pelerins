@@ -45,6 +45,7 @@
     "cargo": "^0.8.0",
     "exceljs": "^4.4.0",
     "file-saver": "^2.0.5",
+    "html2canvas": "^1.4.1",
     "i18next": "^26.4.2",
     "idb-keyval": "^6.2.5",
     "jspdf": "^4.2.1",

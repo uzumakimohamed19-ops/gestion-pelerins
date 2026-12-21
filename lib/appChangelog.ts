@@ -5,8 +5,8 @@ export interface ChangelogItem {
   description: string
 }
 
-export const APP_RELEASE_VERSION = '2.7.0'
-export const APP_RELEASE_CODENAME = 'Épuré, Sécurisé & Ultra-Léger'
+export const APP_RELEASE_VERSION = '2.8.0'
+export const APP_RELEASE_CODENAME = 'Finitions Natives & PDF Identique'
 export const APP_DEV_NAME = 'Mohamed Koné'
 export const APP_DEV_ROLE = 'Développeur Full Stack'
 
@@ -38,9 +38,9 @@ export const APP_RELEASE_HIGHLIGHTS: ChangelogItem[] = [
   {
     id: 'direct-save-zoom',
     tag: 'Exports',
-    title: 'Enregistrement direct sur téléphone & zoom passeport',
+    title: 'PDF Enregistrer 100 % identique à Imprimer & zoom passeport',
     description:
-      'Nouveau bouton Enregistrer (sans partage ni impression) sur tous les PDF/ZIP, et visionneuse plein écran avec zoom à deux doigts sur les passeports.',
+      'Le fichier PDF enregistré reproduit exactement au pixel près la mise en page Imprimer (avec toutes les photos miniatures), et visionneuse plein écran zoomable sur les passeports.',
   },
   {
     id: 'privacy-wakelock-voice',
@@ -51,9 +51,9 @@ export const APP_RELEASE_HIGHLIGHTS: ChangelogItem[] = [
   },
   {
     id: 'lightweight-speed',
-    tag: 'Sécurité & Vitesse',
-    title: 'Face ID / Empreinte PWA, compression auto & design allégé',
+    tag: 'Finition',
+    title: 'Feuille Aperçu native, zéro scroll parasite & Face ID PWA',
     description:
-      'Déverrouillage biométrique en PWA, bannière accueil mobile avec filigrane Kaaba, cartes Dossiers épurées (Nusuk + actions rondes au glissement), PDF Enregistrer identique à Imprimer avec miniatures corrigées et compression automatique des images.',
+      'Nouvel Aperçu épuré avec switchs iOS et encaissement rapide (+100k/+500k/Solder), verrouillage strict du scroll derrière toutes les modales, bannière mobile harmonisée avec la barre de statut et Face ID/Empreinte en PWA.',
   },
 ]
