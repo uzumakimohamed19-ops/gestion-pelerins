@@ -13,6 +13,10 @@ import { clearAllLocalSessionArtifacts } from '@/lib/sessionCleanup'
 import { Capacitor } from '@capacitor/core'
 import { App as CapacitorApp } from '@capacitor/app'
 import { NativeBiometric } from '@capgo/capacitor-native-biometric'
+import {
+  isWebAuthnPlatformAvailable,
+  verifyWebAuthnForProfile,
+} from '@/lib/webAuthnBiometrics'
 
 export type WorkProfileType = 'direction' | 'agent' | 'intermediaire'
 export type ComptaAccessLevel = 'full' | 'restricted' | 'none'
@@ -434,11 +438,15 @@ export default function ProfileProvider({ children }: { children: React.ReactNod
     }
   }, [userId, localProfiles.length, db])
 
-  // 4. Test biométrie native Capacitor
+  // 4. Test biométrie native Capacitor OU Face ID / Empreinte PWA (WebAuthn)
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
       NativeBiometric.isAvailable()
         .then((res) => setIsBiometricAvailable(res.isAvailable))
+        .catch(() => setIsBiometricAvailable(false))
+    } else {
+      isWebAuthnPlatformAvailable()
+        .then((available) => setIsBiometricAvailable(available))
         .catch(() => setIsBiometricAvailable(false))
     }
   }, [])
@@ -679,16 +687,21 @@ export default function ProfileProvider({ children }: { children: React.ReactNod
       if (!userId || candidate.user_id !== userId) {
         throw new Error('Profil indisponible pour cette session.')
       }
-      if (!Capacitor.isNativePlatform()) {
-        throw new Error('Biométrie disponible uniquement sur mobile.')
-      }
 
-      await NativeBiometric.verifyIdentity({
-        reason: `Déverrouiller le profil ${candidate.name}`,
-        title: 'Authentification Biométrique',
-        subtitle: 'Confirmez votre identité',
-        description: 'Empreinte digitale ou reconnaissance faciale',
-      })
+      if (Capacitor.isNativePlatform()) {
+        await NativeBiometric.verifyIdentity({
+          reason: `Déverrouiller le profil ${candidate.name}`,
+          title: 'Authentification Biométrique',
+          subtitle: 'Confirmez votre identité',
+          description: 'Empreinte digitale ou reconnaissance faciale',
+        })
+      } else {
+        const webAuthnReady = await isWebAuthnPlatformAvailable()
+        if (!webAuthnReady) {
+          throw new Error('Biométrie non disponible sur cet appareil.')
+        }
+        await verifyWebAuthnForProfile(candidate.id, candidate.name)
+      }
 
       resetPinFailures(candidate.id)
       setProfile(candidate)

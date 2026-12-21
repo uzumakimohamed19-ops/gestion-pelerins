@@ -5,8 +5,8 @@ export interface ChangelogItem {
   description: string
 }
 
-export const APP_RELEASE_VERSION = '2.6.0'
-export const APP_RELEASE_CODENAME = 'Fluidité & Terrain'
+export const APP_RELEASE_VERSION = '2.7.0'
+export const APP_RELEASE_CODENAME = 'Épuré, Sécurisé & Ultra-Léger'
 export const APP_DEV_NAME = 'Mohamed Koné'
 export const APP_DEV_ROLE = 'Développeur Full Stack'
 
@@ -51,9 +51,9 @@ export const APP_RELEASE_HIGHLIGHTS: ChangelogItem[] = [
   },
   {
     id: 'lightweight-speed',
-    tag: 'Vitesse',
-    title: 'Application allégée & navigation 60 FPS',
+    tag: 'Sécurité & Vitesse',
+    title: 'Face ID / Empreinte PWA, compression auto & design allégé',
     description:
-      'Chargement à la demande des modules PDF/Excel/ZIP, zéro recalcul inutile au défilement, vibrations haptiques iOS/Android et barre de statut harmonisée.',
+      'Déverrouillage biométrique en PWA, bannière accueil mobile avec filigrane Kaaba, cartes Dossiers épurées (Nusuk + actions rondes au glissement), PDF Enregistrer identique à Imprimer avec miniatures corrigées et compression automatique des images.',
   },
 ]

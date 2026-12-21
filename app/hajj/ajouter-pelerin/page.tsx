@@ -68,14 +68,23 @@ import {
   scanPassportComplete,
   type MrzBoxRegion,
 } from '@/lib/passportScanner'
-import { PassportCameraModal } from '@/components/hajj/PassportCameraModal'
-import {
-  FreeRectCropModal,
-  NusukPhotoCropModal,
-} from '@/components/hajj/PassportCropModals'
+import dynamic from 'next/dynamic'
 import { hapticError, hapticNav, hapticSuccess } from '@/lib/nativeHaptics'
 import { useScreenWakeLock } from '@/lib/nativeWakeLock'
 import { nativeToast } from '@/lib/nativeFeedback'
+
+const PassportCameraModal = dynamic(
+  () => import('@/components/hajj/PassportCameraModal').then((m) => m.PassportCameraModal),
+  { ssr: false }
+)
+const FreeRectCropModal = dynamic(
+  () => import('@/components/hajj/PassportCropModals').then((m) => m.FreeRectCropModal),
+  { ssr: false }
+)
+const NusukPhotoCropModal = dynamic(
+  () => import('@/components/hajj/PassportCropModals').then((m) => m.NusukPhotoCropModal),
+  { ssr: false }
+)
 
 const DRAFT_STORAGE_KEY = 'hajj_add_pelerin_draft_v2'
 

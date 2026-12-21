@@ -18,11 +18,19 @@ import { getPassportPublicUrl, uploadPassportFile } from '@/lib/hajjPassport'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
+import dynamic from 'next/dynamic'
 import { exportReceiptPng } from '@/lib/receiptImageGenerator'
 import { exportPelerinBadgeCard } from '@/lib/pelerinBadgeCard'
-import NativeImageLightbox from '@/components/NativeImageLightbox'
-import WhatsAppTemplatesSheet from '@/components/hajj/WhatsAppTemplatesSheet'
 import VoiceMicButton from '@/components/VoiceMicButton'
+
+const NativeImageLightbox = dynamic(
+  () => import('@/components/NativeImageLightbox'),
+  { ssr: false }
+)
+const WhatsAppTemplatesSheet = dynamic(
+  () => import('@/components/hajj/WhatsAppTemplatesSheet'),
+  { ssr: false }
+)
 import { formatAuthorInline, formatProfileRoleLabel, getProfileRoleBadgeClass } from '@/lib/profileAuthor'
 import {
   HAJJ_CURRENCIES,

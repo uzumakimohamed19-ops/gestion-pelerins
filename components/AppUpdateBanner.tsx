@@ -167,8 +167,8 @@ export default function AppUpdateBanner() {
       aria-modal="true"
     >
       <div className="w-full sm:max-w-[440px] bg-white rounded-t-[2rem] sm:rounded-[1.75rem] shadow-[0_28px_70px_-16px_rgba(15,23,42,0.38)] border border-slate-200/90 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]">
-        {/* Liseré identitaire Mali fin en haut (rappel de l'identité Agence Pro) */}
-        <div className="h-[3px] w-full flex shrink-0">
+        {/* Liseré identitaire fin desktop uniquement (jamais affiché sur mobile) */}
+        <div className="hidden sm:flex h-[3px] w-full shrink-0">
           <div className="flex-1 bg-[#14B53A]" />
           <div className="flex-1 bg-[#FCD116]" />
           <div className="flex-1 bg-[#CE1126]" />

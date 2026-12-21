@@ -26,17 +26,25 @@ import {
   type HajjCurrencyFilter,
 } from '@/lib/hajjCurrency'
 import { get, set } from 'idb-keyval'
-import { PelerinPdfModal } from '@/components/hajj/PelerinPdfModal'
+import dynamic from 'next/dynamic'
 import {
   generateAndPrintPelerinListPDF,
   type PelerinPdfOptions,
 } from '@/lib/pelerinListPdf'
 import { useAgencyBranding } from '@/lib/useAgencyBranding'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
-import MobileQuickSearchModal from '@/components/hajj/MobileQuickSearchModal'
 import { updateAppIconBadge } from '@/lib/nativeAppBadge'
 import { hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+
+const PelerinPdfModal = dynamic(
+  () => import('@/components/hajj/PelerinPdfModal').then((m) => m.PelerinPdfModal),
+  { ssr: false }
+)
+const MobileQuickSearchModal = dynamic(
+  () => import('@/components/hajj/MobileQuickSearchModal'),
+  { ssr: false }
+)
 
 type Pelerin = {
   id?: string | number
@@ -549,37 +557,131 @@ export default function Dashboard() {
       />
 
       {/* 📱 ───────────────────────────────────────────────────────────────────
-          AFFICHAGE MOBILE ORIGINAL
+          AFFICHAGE MOBILE ORIGINAL (Proposition 1 — Bancaire / Revolut + SVG Kaaba)
           ────────────────────────────────────────────────────────────────────── */}
       <div className="block md:hidden pb-10">
         <div
-          className="bg-gradient-to-b from-blue-600 to-blue-700 text-white px-5 pb-14 rounded-b-[2.5rem] shadow-lg shadow-blue-600/10 relative overflow-hidden"
+          className="bg-gradient-to-b from-[#1D4ED8] to-[#2563EB] text-white px-5 pb-9 rounded-b-[2rem] shadow-[0_12px_32px_-12px_rgba(37,99,235,0.35)] relative overflow-hidden"
           style={{
             marginTop: 'calc(env(safe-area-inset-top) * -1)',
-            paddingTop: 'calc(1.75rem + env(safe-area-inset-top))',
+            paddingTop: 'calc(1.25rem + env(safe-area-inset-top))',
           }}
         >
-          <div className="absolute right-[-20px] bottom-[-20px] text-white/5 pointer-events-none transform -rotate-12 select-none">
-            <Building2 size={220} />
-          </div>
+          {/* Filigrane architectural discret de la Kaaba (SVG vectoriel sur mesure) */}
+          <svg
+            viewBox="0 0 220 220"
+            fill="none"
+            aria-hidden="true"
+            className="absolute -right-5 -bottom-6 w-[184px] h-[184px] text-white opacity-[0.11] pointer-events-none select-none"
+          >
+            {/* Arc discret du Hijr Ismail (Hatim) */}
+            <path
+              d="M34 156 C20 144, 24 126, 44 120"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeDasharray="3 4"
+            />
+            {/* Socle fin (Shadherwan) */}
+            <path
+              d="M44 166 L112 198 L184 164"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.7"
+            />
+            {/* Toit isométrique de la Kaaba */}
+            <path
+              d="M112 34 L178 66 L112 98 L46 66 Z"
+              fill="currentColor"
+              fillOpacity="0.16"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            {/* Paroi gauche (face nord-ouest) */}
+            <path
+              d="M46 66 L112 98 L112 192 L46 160 Z"
+              fill="currentColor"
+              fillOpacity="0.10"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            {/* Paroi droite (face principale avec Bab al-Kaaba) */}
+            <path
+              d="M112 98 L178 66 L178 160 L112 192 Z"
+              fill="currentColor"
+              fillOpacity="0.22"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            {/* Bandeau supérieur de la Kiswah (Hizam) — double filet architectural */}
+            <path
+              d="M46 86 L112 118 L178 86"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M46 98 L112 130 L178 98"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            {/* Motifs fins calligraphiques sur la ceinture Hizam */}
+            <path
+              d="M58 95 L74 103 M84 108 L100 116 M124 116 L140 108 M150 103 L166 95"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              opacity="0.85"
+            />
+            {/* Bab al-Kaaba (porte surélevée sur la face droite) */}
+            <path
+              d="M134 128 L154 118 L154 159 L134 169 Z"
+              fill="currentColor"
+              fillOpacity="0.28"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M144 123 L144 164"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              opacity="0.8"
+            />
+            {/* Angle Hajar al-Aswad (coin central) */}
+            <circle cx="112" cy="156" r="3.2" fill="currentColor" opacity="0.9" />
+          </svg>
 
-          <div className="flex items-start justify-between mb-6 relative z-10">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-white/20 border border-white/30 flex items-center justify-center font-black text-sm text-white backdrop-blur-md shrink-0">
-                {nomAgence[0]?.toUpperCase() || 'A'}
+          {/* Ligne 1 : Identité agence + date discrète | Loupe + Ajouter */}
+          <div className="flex items-center justify-between gap-2.5 relative z-10">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center font-black text-xs text-white overflow-hidden shrink-0">
+                {agencyBranding.logo_url ? (
+                  <img
+                    src={agencyBranding.logo_url}
+                    alt={nomAgence}
+                    className="w-full h-full object-contain bg-white p-1"
+                  />
+                ) : (
+                  <span>{nomAgence[0]?.toUpperCase() || 'A'}</span>
+                )}
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-300" />
-                  <p className="text-[10px] text-blue-100 font-bold tracking-widest uppercase truncate max-w-[150px]">
-                    {nomAgence}
-                  </p>
-                </div>
-                <h2 className="text-sm font-black tracking-tight text-white mt-0.5">
-                  Bienvenue sur votre espace
-                </h2>
+                <p className="text-xs font-black tracking-wide uppercase text-white truncate leading-tight">
+                  {nomAgence}
+                </p>
+                <p className="text-[11px] font-medium text-blue-100/85 capitalize truncate mt-0.5 leading-tight">
+                  {dateDuJour}
+                </p>
               </div>
             </div>
+
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
@@ -588,61 +690,94 @@ export default function Dashboard() {
                   setQuickSearchOpen(true)
                 }}
                 aria-label="Recherche rapide"
-                className="w-8 h-8 rounded-full bg-white/20 border border-white/25 text-white flex items-center justify-center backdrop-blur-md active:scale-90 transition-transform cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center active:scale-90 transition-transform cursor-pointer"
               >
                 <Search size={14} />
               </button>
               <Link
                 href="/hajj/ajouter-pelerin"
                 onTouchStart={() => router.prefetch('/hajj/ajouter-pelerin')}
-                className="bg-white text-blue-600 px-3 py-1.5 rounded-full font-bold text-[11px] flex items-center gap-1 shadow-sm active:scale-95 transition-transform shrink-0"
+                className="bg-white text-blue-700 h-8 px-3 rounded-full font-extrabold text-[11px] flex items-center gap-1 shadow-xs active:scale-95 transition-transform shrink-0"
               >
-                <UserPlus size={12} /> Ajouter
+                <UserPlus size={12} />
+                <span>Ajouter</span>
               </Link>
             </div>
           </div>
 
-          <div className="flex flex-wrap justify-between items-end mt-7 relative z-10 gap-x-3 gap-y-2">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-blue-100 font-semibold tracking-wide uppercase opacity-90">
-                {singleActiveCurrency ? `Encaissé (${HAJJ_CURRENCY_MAP[singleActiveCurrency].label})` : 'Encaissé par devise'}
+          {/* Ligne 2 : Bloc Montant pleine largeur — l'œil reste fixe sur la ligne du libellé */}
+          <div className="mt-6 relative z-10">
+            <div className="flex items-center gap-2">
+              <p className="text-[10.5px] text-blue-100/90 font-bold tracking-[0.08em] uppercase">
+                {singleActiveCurrency
+                  ? `Encaissé · ${HAJJ_CURRENCY_MAP[singleActiveCurrency].label}`
+                  : 'Encaissé par devise'}
               </p>
-              <div className="flex items-center gap-2 mt-1 flex-wrap">
-                {loading ? (
-                  <span className="text-3xl font-black tracking-tight tabular-nums">---</span>
-                ) : !financialVisible ? (
-                  <span className="text-3xl font-black tracking-tight tabular-nums">•••••••</span>
-                ) : singleActiveCurrency ? (
-                  <div className="flex items-baseline gap-1.5 min-w-0">
-                    <span className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums whitespace-nowrap">
-                      {recettesByCurrency[singleActiveCurrency].toLocaleString('fr-FR')}
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold text-blue-200 whitespace-nowrap">{getHajjCurrencySymbol(singleActiveCurrency)}</span>
-                  </div>
-                ) : (
-                  <div className="space-y-0.5">
-                    {(activeCurrenciesInView.length > 0 ? activeCurrenciesInView : [HAJJ_CURRENCY_MAP.FCFA]).map((cur, idx) => (
-                      <div key={cur.code} className="flex items-baseline gap-1.5">
-                        <span className={`${idx === 0 ? 'text-2xl' : 'text-base text-blue-100'} font-black tracking-tight tabular-nums`}>
-                          {recettesByCurrency[cur.code].toLocaleString('fr-FR')}
-                        </span>
-                        <span className="text-xs font-bold text-blue-200">{cur.symbol}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+              {canViewAmounts && (
                 <button
-                  onClick={() => canViewAmounts && setShowAmount(!showAmount)}
-                  className="p-1 rounded-lg bg-white/10 border border-white/10 active:scale-90 transition-transform flex items-center justify-center mt-1 shrink-0"
+                  type="button"
+                  onClick={() => {
+                    hapticTap()
+                    setShowAmount(!showAmount)
+                  }}
+                  aria-label={financialVisible ? 'Masquer les montants' : 'Afficher les montants'}
+                  className="w-6 h-6 rounded-full bg-white/15 border border-white/20 active:scale-90 transition-transform flex items-center justify-center shrink-0 cursor-pointer"
                 >
-                  {financialVisible ? <EyeOff size={14} className="text-blue-100" /> : <Eye size={14} className="text-blue-100" />}
+                  {financialVisible ? (
+                    <EyeOff size={12} className="text-blue-50" />
+                  ) : (
+                    <Eye size={12} className="text-blue-50" />
+                  )}
                 </button>
-              </div>
+              )}
             </div>
 
-            <div className="text-right shrink-0">
-              <p className="text-[10px] text-blue-200 font-bold uppercase tracking-wider">Date du jour</p>
-              <p className="text-xs font-black text-white capitalize mt-0.5">{dateDuJour}</p>
+            <div className="mt-1.5">
+              {loading ? (
+                <span className="text-[28px] font-black tracking-tight tabular-nums leading-none">---</span>
+              ) : !financialVisible ? (
+                <span className="text-[28px] font-black tracking-widest tabular-nums leading-none">•••••••</span>
+              ) : singleActiveCurrency ? (
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[28px] font-black tracking-tight tabular-nums leading-none whitespace-nowrap">
+                    {recettesByCurrency[singleActiveCurrency].toLocaleString('fr-FR')}
+                  </span>
+                  <span className="text-xs font-extrabold text-blue-200 whitespace-nowrap">
+                    {getHajjCurrencySymbol(singleActiveCurrency)}
+                  </span>
+                </div>
+              ) : (
+                (() => {
+                  const list = activeCurrenciesInView.length > 0 ? activeCurrenciesInView : [HAJJ_CURRENCY_MAP.FCFA]
+                  const primary = list[0]
+                  const others = list.slice(1)
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-[28px] font-black tracking-tight tabular-nums leading-none whitespace-nowrap">
+                          {recettesByCurrency[primary.code].toLocaleString('fr-FR')}
+                        </span>
+                        <span className="text-xs font-extrabold text-blue-200 whitespace-nowrap">
+                          {primary.symbol}
+                        </span>
+                      </div>
+                      {others.length > 0 && (
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {others.map((cur) => (
+                            <span
+                              key={cur.code}
+                              className="inline-flex items-baseline gap-1 px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-xs font-black tabular-nums text-white"
+                            >
+                              <span>{recettesByCurrency[cur.code].toLocaleString('fr-FR')}</span>
+                              <span className="text-[10px] font-bold text-blue-200">{cur.symbol}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })()
+              )}
             </div>
           </div>
         </div>

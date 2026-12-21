@@ -13,12 +13,11 @@ interface SwipeablePelerinRowProps {
   children: React.ReactNode
 }
 
-const MAX_REVEAL = 148
-const SNAP_THRESHOLD = 58
+const SNAP_THRESHOLD = 54
 
 /**
  * Conteneur ultra-léger Swipe-to-Action (100 % GPU translate3d, zéro re-render pendant le glissement).
- * Glisser vers la gauche révèle Appeler · WhatsApp · Encaisser sans perturber le scroll vertical.
+ * Révèle des boutons circulaires modernes et épurés (Appel · WhatsApp · Payer) sans rectangles lourds.
  */
 export default function SwipeablePelerinRow({
   disabled = false,
@@ -34,6 +33,12 @@ export default function SwipeablePelerinRow({
   const lockedAxisRef = useRef<'x' | 'y' | null>(null)
   const currentXRef = useRef(0)
 
+  const actionCount =
+    (hasPhone && onCall ? 1 : 0) +
+    (hasPhone && onWhatsApp ? 1 : 0) +
+    (onQuickPay ? 1 : 0)
+  const maxReveal = actionCount === 3 ? 168 : actionCount === 2 ? 116 : 64
+
   const setTransform = (x: number, animate = false) => {
     const el = contentRef.current
     if (!el) return
@@ -48,7 +53,7 @@ export default function SwipeablePelerinRow({
   }
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (disabled || e.touches.length !== 1) return
+    if (disabled || actionCount === 0 || e.touches.length !== 1) return
     const t = e.touches[0]
     startRef.current = { x: t.clientX, y: t.clientY, baseOffset: currentXRef.current }
     lockedAxisRef.current = null
@@ -67,7 +72,7 @@ export default function SwipeablePelerinRow({
 
     if (lockedAxisRef.current !== 'x') return
 
-    const next = Math.max(-MAX_REVEAL, Math.min(0, startRef.current.baseOffset + dx))
+    const next = Math.max(-maxReveal, Math.min(0, startRef.current.baseOffset + dx))
     setTransform(next, false)
   }
 
@@ -82,7 +87,7 @@ export default function SwipeablePelerinRow({
     if (currentXRef.current <= -SNAP_THRESHOLD) {
       hapticTap()
       setOpen(true)
-      setTransform(-MAX_REVEAL, true)
+      setTransform(-maxReveal, true)
     } else {
       setOpen(false)
       setTransform(0, true)
@@ -91,10 +96,10 @@ export default function SwipeablePelerinRow({
 
   return (
     <div className="relative overflow-hidden rounded-2xl cv-card">
-      {/* Actions révélées à droite (sous la carte) */}
+      {/* Actions circulaires modernes révélées au glissement */}
       <div
         aria-hidden={!open}
-        className="absolute inset-y-0 right-0 flex items-stretch gap-1 pl-2 pr-1 py-1"
+        className="absolute inset-y-0 right-0 flex items-center justify-end gap-2.5 pr-2.5 pl-3"
       >
         {hasPhone && onCall && (
           <button
@@ -105,10 +110,12 @@ export default function SwipeablePelerinRow({
               closeRow()
               onCall()
             }}
-            className="w-11 rounded-xl bg-blue-600 text-white flex flex-col items-center justify-center gap-0.5 text-[9px] font-black active:scale-95 transition cursor-pointer"
+            className="flex flex-col items-center justify-center gap-1 active:scale-90 transition cursor-pointer"
           >
-            <Phone size={15} />
-            <span>Appel</span>
+            <span className="w-10 h-10 rounded-full bg-blue-600 text-white shadow-sm flex items-center justify-center">
+              <Phone size={16} />
+            </span>
+            <span className="text-[9.5px] font-bold text-slate-600 leading-none">Appel</span>
           </button>
         )}
         {hasPhone && onWhatsApp && (
@@ -120,10 +127,12 @@ export default function SwipeablePelerinRow({
               closeRow()
               onWhatsApp()
             }}
-            className="w-12 rounded-xl bg-emerald-600 text-white flex flex-col items-center justify-center gap-0.5 text-[9px] font-black active:scale-95 transition cursor-pointer"
+            className="flex flex-col items-center justify-center gap-1 active:scale-90 transition cursor-pointer"
           >
-            <MessageCircle size={15} />
-            <span>WA</span>
+            <span className="w-10 h-10 rounded-full bg-emerald-600 text-white shadow-sm flex items-center justify-center">
+              <MessageCircle size={16} />
+            </span>
+            <span className="text-[9.5px] font-bold text-slate-600 leading-none">WhatsApp</span>
           </button>
         )}
         {onQuickPay && (
@@ -135,10 +144,12 @@ export default function SwipeablePelerinRow({
               closeRow()
               onQuickPay()
             }}
-            className="w-12 rounded-xl bg-slate-900 text-white flex flex-col items-center justify-center gap-0.5 text-[9px] font-black active:scale-95 transition cursor-pointer"
+            className="flex flex-col items-center justify-center gap-1 active:scale-90 transition cursor-pointer"
           >
-            <Wallet size={15} />
-            <span>Payer</span>
+            <span className="w-10 h-10 rounded-full bg-slate-900 text-white shadow-sm flex items-center justify-center">
+              <Wallet size={16} />
+            </span>
+            <span className="text-[9.5px] font-bold text-slate-600 leading-none">Payer</span>
           </button>
         )}
       </div>

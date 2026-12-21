@@ -195,20 +195,169 @@ export interface GeneratePelerinPdfParams {
   numberMap?: Map<string, number>
 }
 
-async function loadImageAsDataUrl(src: string | null | undefined): Promise<string | null> {
-  if (!src) return null
-  if (src.startsWith('data:image/')) return src
+function extractPasseportsStoragePath(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const trimmed = String(raw).trim()
+  if (!trimmed || trimmed.startsWith('data:')) return null
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+    return trimmed.replace(/^\/+/, '')
+  }
+  const marker = '/storage/v1/object/public/passeports/'
+  const idx = trimmed.indexOf(marker)
+  if (idx >= 0) {
+    return decodeURIComponent(trimmed.slice(idx + marker.length).split('?')[0])
+  }
+  const signMarker = '/storage/v1/object/sign/passeports/'
+  const sIdx = trimmed.indexOf(signMarker)
+  if (sIdx >= 0) {
+    return decodeURIComponent(trimmed.slice(sIdx + signMarker.length).split('?')[0])
+  }
+  return null
+}
+
+function blobToHtmlImage(blob: Blob): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(blob)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl)
+      resolve(img)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      resolve(null)
+    }
+    img.src = objectUrl
+  })
+}
+
+function srcToHtmlImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+}
+
+async function fetchImageElementReliable(
+  rawValue: string | null | undefined,
+  bucketFallback?: string
+): Promise<HTMLImageElement | null> {
+  if (!rawValue) return null
+  const trimmed = String(rawValue).trim()
+  if (!trimmed) return null
+
+  if (trimmed.startsWith('data:image/')) {
+    return await srcToHtmlImage(trimmed)
+  }
+
+  // 1. Téléchargement authentifié via Supabase Storage (contourne CORS et garantit la récupération)
+  if (bucketFallback === 'passeports') {
+    const storagePath = extractPasseportsStoragePath(trimmed)
+    if (storagePath) {
+      try {
+        const { data: blob, error } = await supabase.storage
+          .from('passeports')
+          .download(storagePath)
+        if (!error && blob && blob.size > 0) {
+          const img = await blobToHtmlImage(blob)
+          if (img) return img
+        }
+      } catch {
+        // Repli fetch ci-dessous
+      }
+    }
+  }
+
+  // 2. Repli fetch URL publique
+  const resolvedUrl =
+    bucketFallback === 'passeports' ? getPassportPublicUrl(trimmed) || trimmed : trimmed
   try {
-    const res = await fetch(src, { mode: 'cors', credentials: 'omit' })
-    if (!res.ok) return null
-    const blob = await res.blob()
-    if (!blob || blob.size === 0) return null
-    return await new Promise<string | null>((resolve) => {
-      const reader = new FileReader()
-      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null)
-      reader.onerror = () => resolve(null)
-      reader.readAsDataURL(blob)
-    })
+    const res = await fetch(resolvedUrl, { mode: 'cors', credentials: 'omit' })
+    if (res.ok) {
+      const blob = await res.blob()
+      if (blob && blob.size > 0) {
+        const img = await blobToHtmlImage(blob)
+        if (img) return img
+      }
+    }
+  } catch {
+    // Repli balise <img>
+  }
+
+  return await srcToHtmlImage(resolvedUrl)
+}
+
+/**
+ * Convertit n'importe quelle photo (WebP, PNG, JPEG, HEIC décodé) en miniature JPEG 3:4
+ * parfaitement cadrée (object-fit: cover, object-position: top center) pour jsPDF.
+ */
+async function loadPhotoAsCrispJpegDataUrl(
+  rawPhotoUrl: string | null | undefined
+): Promise<string | null> {
+  const img = await fetchImageElementReliable(rawPhotoUrl, 'passeports')
+  if (!img || !img.naturalWidth || !img.naturalHeight) return null
+
+  try {
+    const targetW = 144
+    const targetH = 192
+    const canvas = document.createElement('canvas')
+    canvas.width = targetW
+    canvas.height = targetH
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+
+    ctx.fillStyle = '#f8fafc'
+    ctx.fillRect(0, 0, targetW, targetH)
+
+    // object-fit: cover, object-position: top center (identique au template Imprimer)
+    const scale = Math.max(targetW / img.naturalWidth, targetH / img.naturalHeight)
+    const drawW = img.naturalWidth * scale
+    const drawH = img.naturalHeight * scale
+    const dx = (targetW - drawW) / 2
+    const dy = 0 // aligné en haut pour ne jamais couper le visage
+
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(img, dx, dy, drawW, drawH)
+
+    return canvas.toDataURL('image/jpeg', 0.92)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Convertit le logo agence en JPEG sur fond blanc propre (100 % compatible jsPDF).
+ */
+async function loadLogoAsCrispJpegDataUrl(
+  logoSrc: string | null | undefined
+): Promise<string | null> {
+  const img = await fetchImageElementReliable(logoSrc)
+  if (!img || !img.naturalWidth || !img.naturalHeight) return null
+
+  try {
+    const size = 180
+    const pad = 14
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, size, size)
+
+    const scale = Math.min((size - pad * 2) / img.naturalWidth, (size - pad * 2) / img.naturalHeight)
+    const dw = img.naturalWidth * scale
+    const dh = img.naturalHeight * scale
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh)
+
+    return canvas.toDataURL('image/jpeg', 0.95)
   } catch {
     return null
   }
@@ -226,9 +375,10 @@ function formatSafePdfFilename(name: string): string {
 }
 
 /**
- * Génère un vrai fichier PDF (jsPDF + autoTable) reprenant exactement le même
- * modèle (logo + nom d'agence en grande police + campagne en cours + miniatures + règle stricte finance),
- * puis soit l'enregistre directement sur l'appareil ('save'), soit l'ouvre dans le partage natif ('share').
+ * Génère un fichier PDF vectoriel (jsPDF + autoTable) 100 % IDENTIQUE visuellement
+ * au template Imprimer (bandeau dégradé bleu, boîte logo blanche, grand nom d'agence,
+ * pilule campagne, bandeau KPI à pastilles, miniatures JPEG 3:4 fiables, badges colorés),
+ * puis l'enregistre directement ('save') ou le partage ('share').
  */
 export async function sharePelerinListPDF(
   params: GeneratePelerinPdfParams,
@@ -241,7 +391,8 @@ export async function sharePelerinListPDF(
   const campagneLabel = formatCampagneLabel(campagne)
   const nomAgence = (branding.nom_agence || 'AGENCE DE VOYAGE').trim().toUpperCase()
   const datePrint = new Date().toLocaleDateString('fr-FR', {
-    day: '2-digit',
+    weekday: 'long',
+    day: 'numeric',
     month: 'long',
     year: 'numeric',
   })
@@ -249,11 +400,46 @@ export async function sharePelerinListPDF(
   nativeToast(
     mode === 'save' ? 'Enregistrement du PDF en cours...' : 'Préparation du PDF à partager...',
     'info',
-    2200
+    2400
   )
 
   try {
-    const normalizedItems = items.map((p) => ({
+    // Hydrater les photo_url depuis Supabase si les miniatures sont demandées et qu'un item n'en a pas localement
+    let sourceItems = items
+    if (options.includePhotos) {
+      const ids = items
+        .map((it) => (it.id != null ? String(it.id) : ''))
+        .filter(Boolean)
+      if (ids.length > 0) {
+        try {
+          const freshMap = new Map<string, string>()
+          for (let i = 0; i < ids.length; i += 100) {
+            const batch = ids.slice(i, i + 100)
+            const { data } = await supabase
+              .from('pelerins')
+              .select('id, photo_url')
+              .in('id', batch)
+            if (Array.isArray(data)) {
+              for (const row of data) {
+                if (row?.id && row?.photo_url) {
+                  freshMap.set(String(row.id), String(row.photo_url))
+                }
+              }
+            }
+          }
+          if (freshMap.size > 0) {
+            sourceItems = items.map((it) => {
+              const fresh = it.id != null ? freshMap.get(String(it.id)) : undefined
+              return fresh ? { ...it, photo_url: fresh } : it
+            })
+          }
+        } catch {
+          // Repli silencieux sur items locaux
+        }
+      }
+    }
+
+    const normalizedItems = sourceItems.map((p) => ({
       ...p,
       devise: normalizeHajjCurrency(p.devise),
       total_paye: Number(p.total_paye || 0),
@@ -262,6 +448,20 @@ export async function sharePelerinListPDF(
       sur_plateforme_nusuk: Boolean(p.sur_plateforme_nusuk),
     }))
 
+    const totalsByCurrency = groupTotalsByCurrency(normalizedItems, (p) => p.total_paye || 0)
+    const activeCurrencies = HAJJ_CURRENCIES.filter((c) =>
+      normalizedItems.some((p) => p.devise === c.code)
+    )
+    const totalPayeResume =
+      activeCurrencies.length > 0
+        ? activeCurrencies
+            .map((c) => formatHajjMoney(totalsByCurrency[c.code], c.code))
+            .join(' • ')
+        : '0 FCFA'
+
+    const docsCount = normalizedItems.filter((p) => Boolean(p.document_url)).length
+    const gouvCount = normalizedItems.filter((p) => p.sur_plateforme_gouv).length
+    const nusukCount = normalizedItems.filter((p) => p.sur_plateforme_nusuk).length
     const hasAnyPackagePrice = normalizedItems.some((p) => p.prix_package > 0)
 
     let colCount = 2
@@ -279,18 +479,19 @@ export async function sharePelerinListPDF(
       options.orientation === 'landscape' ||
       (options.orientation === 'auto' && colCount >= 7)
 
-    // Charger logo + miniatures photos en parallèle si demandées
-    const logoDataUrl = await loadImageAsDataUrl(branding.logo_url)
+    // Chargement fiable du logo + miniatures JPEG (converties via Canvas pour supporter WebP/PNG/JPEG)
+    const logoDataUrl = await loadLogoAsCrispJpegDataUrl(branding.logo_url)
     const photoMap = new Map<number, string>()
     if (options.includePhotos) {
-      const limit = 4
+      const limit = 5
       let idx = 0
       const workers = Array.from({ length: Math.min(limit, normalizedItems.length) }, async () => {
         while (idx < normalizedItems.length) {
           const i = idx++
-          const url = getPassportPublicUrl(normalizedItems[i].photo_url)
-          const dataUrl = await loadImageAsDataUrl(url)
-          if (dataUrl) photoMap.set(i, dataUrl)
+          const rawUrl = normalizedItems[i].photo_url
+          if (!rawUrl) continue
+          const jpegUrl = await loadPhotoAsCrispJpegDataUrl(rawUrl)
+          if (jpegUrl) photoMap.set(i, jpegUrl)
         }
       })
       await Promise.all(workers)
@@ -308,75 +509,199 @@ export async function sharePelerinListPDF(
     })
 
     const pageWidth = doc.internal.pageSize.getWidth()
+    const pageHeight = doc.internal.pageSize.getHeight()
     const marginX = 10
+    const contentWidth = pageWidth - marginX * 2
 
-    // Bandeau bleu officiel d'en-tête
+    // 1. EN-TÊTE DÉGRADÉ BLEU IDENTIQUE AU TEMPLATE IMPRIMER (#1e3a8a -> #2563eb)
+    const headerY = 9
+    const headerH = 31
+    const steps = 28
+    const stepW = contentWidth / steps
+    for (let s = 0; s < steps; s++) {
+      const t = s / (steps - 1)
+      const r = Math.round(30 + (37 - 30) * t)
+      const g = Math.round(58 + (99 - 58) * t)
+      const b = Math.round(138 + (235 - 138) * t)
+      doc.setFillColor(r, g, b)
+      if (s === 0) {
+        doc.roundedRect(marginX, headerY, stepW + 1.5, headerH, 3.2, 3.2, 'F')
+      } else if (s === steps - 1) {
+        doc.roundedRect(marginX + s * stepW - 1, headerY, stepW + 1, headerH, 3.2, 3.2, 'F')
+      } else {
+        doc.rect(marginX + s * stepW, headerY, stepW + 0.4, headerH, 'F')
+      }
+    }
+    // Carré bas droit/gauche pour raccorder sans fente avec le bandeau KPI
     doc.setFillColor(30, 58, 138)
-    doc.roundedRect(marginX, 9, pageWidth - marginX * 2, 28, 3, 3, 'F')
+    doc.rect(marginX, headerY + headerH - 3.5, 4, 3.5, 'F')
+    doc.setFillColor(37, 99, 235)
+    doc.rect(marginX + contentWidth - 4, headerY + headerH - 3.5, 4, 3.5, 'F')
 
-    let textStartX = marginX + 5
+    // Boîte logo blanche identique au template Imprimer
+    let textStartX = marginX + 6
     if (logoDataUrl) {
       try {
         doc.setFillColor(255, 255, 255)
-        doc.roundedRect(marginX + 4, 12, 22, 22, 2.5, 2.5, 'F')
-        const imgFmt = logoDataUrl.includes('image/png') ? 'PNG' : 'JPEG'
-        doc.addImage(logoDataUrl, imgFmt, marginX + 5.5, 13.5, 19, 19)
-        textStartX = marginX + 30
+        doc.roundedRect(marginX + 5, headerY + 4.5, 22, 22, 3, 3, 'F')
+        doc.addImage(logoDataUrl, 'JPEG', marginX + 6, headerY + 5.5, 20, 20)
+        textStartX = marginX + 31
       } catch {
-        // Ignore si format logo exotique
+        // ignore
       }
     }
 
     // Nom d'agence en très grande police
     doc.setTextColor(255, 255, 255)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(19)
-    doc.text(nomAgence, textStartX, 19.5, { maxWidth: pageWidth - textStartX - 48 })
-
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(9.5)
-    doc.setTextColor(219, 234, 254)
-    doc.text(`${campagneLabel.toUpperCase()}  •  ${title}`, textStartX, 26.5, {
-      maxWidth: pageWidth - textStartX - 48,
-    })
+    doc.setFontSize(20)
+    doc.text(nomAgence, textStartX, headerY + 11.5, { maxWidth: contentWidth - (textStartX - marginX) - 52 })
 
     const contactLine = [branding.telephone_agence, branding.adresse_agence]
       .filter(Boolean)
-      .join(' • ')
+      .join('  •  ')
     if (contactLine) {
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(8)
-      doc.text(contactLine, textStartX, 32.5, { maxWidth: pageWidth - textStartX - 48 })
+      doc.setTextColor(219, 234, 254)
+      doc.text(contactLine, textStartX, headerY + 17, { maxWidth: contentWidth - (textStartX - marginX) - 52 })
     }
 
-    // Date & compteur à droite
+    // Pilule Campagne en cours + Titre de la liste (identique à Imprimer)
+    const pillY = contactLine ? headerY + 20.5 : headerY + 17.5
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8.5)
-    doc.setTextColor(191, 219, 254)
-    doc.text(`Édité le ${datePrint}`, pageWidth - marginX - 4, 18, { align: 'right' })
-    doc.setFontSize(10.5)
+    doc.setFontSize(8)
+    const campTxt = campagneLabel.toUpperCase()
+    const campPillW = doc.getTextWidth(campTxt) + 7
+    doc.setFillColor(72, 118, 225)
+    doc.setDrawColor(147, 197, 253)
+    doc.setLineWidth(0.25)
+    doc.roundedRect(textStartX, pillY, campPillW, 6.2, 3.1, 3.1, 'FD')
     doc.setTextColor(255, 255, 255)
-    doc.text(`${normalizedItems.length} pèlerin(s)`, pageWidth - marginX - 4, 26, {
-      align: 'right',
+    doc.text(campTxt, textStartX + 3.5, pillY + 4.2)
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(10.5)
+    doc.setTextColor(239, 246, 255)
+    doc.text(title, textStartX + campPillW + 3.5, pillY + 4.5, {
+      maxWidth: pageWidth - marginX - 52 - (textStartX + campPillW + 4),
     })
 
-    // En-têtes dynamiques
-    const headRow: string[] = ['#']
-    if (options.includePhotos) headRow.push('Photo')
-    headRow.push('Pèlerin')
-    if (options.includePassport) headRow.push('Passeport')
-    if (options.includeBirthDate) headRow.push('Naissance / Sexe')
-    if (options.includeAgency) headRow.push('Agence / Associé')
-    if (options.includeReference) headRow.push('Référence')
-    if (options.includeHotels) headRow.push('Hôtels')
+    // Bloc Date d'édition & compteur à droite (identique à Imprimer)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7.5)
+    doc.setTextColor(191, 219, 254)
+    doc.text("DATE D'ÉDITION", pageWidth - marginX - 5, headerY + 9.5, { align: 'right' })
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(8.5)
+    doc.setTextColor(255, 255, 255)
+    const capitalizedDate = datePrint.charAt(0).toUpperCase() + datePrint.slice(1)
+    doc.text(capitalizedDate, pageWidth - marginX - 5, headerY + 14.5, { align: 'right' })
+
+    const countBadgeText = `${normalizedItems.length} pèlerin(s)`
+    doc.setFontSize(8.5)
+    const countBadgeW = doc.getTextWidth(countBadgeText) + 7
+    doc.setFillColor(24, 52, 128)
+    doc.roundedRect(
+      pageWidth - marginX - 5 - countBadgeW,
+      headerY + 18.5,
+      countBadgeW,
+      6.5,
+      2,
+      2,
+      'F'
+    )
+    doc.setTextColor(255, 255, 255)
+    doc.text(countBadgeText, pageWidth - marginX - 5 - countBadgeW / 2, headerY + 22.9, {
+      align: 'center',
+    })
+
+    // 2. BANDEAU RÉCAPITULATIF KPI À PASTILLES COLORÉES (identique à Imprimer)
+    const kpiY = headerY + headerH
+    const kpiH = 10
+    doc.setFillColor(248, 250, 252)
+    doc.setDrawColor(226, 232, 240)
+    doc.setLineWidth(0.25)
+    doc.roundedRect(marginX, kpiY, contentWidth, kpiH, 2.5, 2.5, 'FD')
+    // Effacer l'arrondi haut du bandeau KPI pour qu'il épouse le header bleu
+    doc.setFillColor(248, 250, 252)
+    doc.rect(marginX + 0.3, kpiY, contentWidth - 0.6, 3, 'F')
+
+    let kx = marginX + 5
+    const ky = kpiY + 6.3
+    const drawKpiItem = (dotRgb: [number, number, number], label: string, value: string) => {
+      doc.setFillColor(dotRgb[0], dotRgb[1], dotRgb[2])
+      doc.circle(kx + 1.2, ky - 1.1, 1.2, 'F')
+      kx += 4
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(100, 116, 139)
+      doc.text(label, kx, ky)
+      kx += doc.getTextWidth(label) + 1.5
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.5)
+      doc.setTextColor(15, 23, 42)
+      doc.text(value, kx, ky)
+      kx += doc.getTextWidth(value) + 7
+    }
+
+    drawKpiItem([30, 58, 138], 'Total pèlerins :', String(normalizedItems.length))
     if (options.includeDossierStatus) {
-      headRow.push('Dossier', 'Gouv', 'Nusuk')
+      drawKpiItem([5, 150, 105], 'Dossiers complets :', `${docsCount}/${normalizedItems.length}`)
+      drawKpiItem([37, 99, 235], 'Gouv :', `${gouvCount}/${normalizedItems.length}`)
+      drawKpiItem([37, 99, 235], 'Nusuk :', `${nusukCount}/${normalizedItems.length}`)
     }
     if (showFinance) {
-      if (hasAnyPackagePrice) headRow.push('Forfait', 'Payé', 'Reste')
-      else headRow.push('Montant Payé')
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.5)
+      const valW = doc.getTextWidth(totalPayeResume)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      const lbl = 'Total encaissé : '
+      const lblW = doc.getTextWidth(lbl)
+      const rx = pageWidth - marginX - 5
+      doc.setFillColor(5, 150, 105)
+      doc.circle(rx - valW - lblW - 2.6, ky - 1.1, 1.2, 'F')
+      doc.setTextColor(100, 116, 139)
+      doc.text(lbl, rx - valW, ky, { align: 'right' })
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.5)
+      doc.setTextColor(4, 120, 87)
+      doc.text(totalPayeResume, rx, ky, { align: 'right' })
     }
-    if (showPaymentStatus) headRow.push('Statut')
+
+    // 3. TABLEAU DES PÈLERINS (colonnes & couleurs identiques à Imprimer)
+    const headRow: string[] = ['#']
+    if (options.includePhotos) headRow.push('PHOTO')
+    headRow.push('PÈLERIN')
+    if (options.includePassport) headRow.push('PASSEPORT')
+    if (options.includeBirthDate) headRow.push('NAISSANCE / SEXE')
+    if (options.includeAgency) headRow.push('AGENCE / ASSOCIÉ')
+    if (options.includeReference) headRow.push('RÉFÉRENCE')
+    if (options.includeHotels) headRow.push('HÔTELS')
+
+    let dossierColIdx = -1
+    let gouvColIdx = -1
+    let nusukColIdx = -1
+    if (options.includeDossierStatus) {
+      dossierColIdx = headRow.length
+      headRow.push('DOSSIER')
+      gouvColIdx = headRow.length
+      headRow.push('GOUV')
+      nusukColIdx = headRow.length
+      headRow.push('NUSUK')
+    }
+
+    let statutColIdx = -1
+    if (showFinance) {
+      if (hasAnyPackagePrice) headRow.push('FORFAIT', 'PAYÉ', 'RESTE')
+      else headRow.push('MONTANT PAYÉ')
+    }
+    if (showPaymentStatus) {
+      statutColIdx = headRow.length
+      headRow.push('STATUT')
+    }
 
     const photoColIdx = options.includePhotos ? 1 : -1
 
@@ -385,8 +710,8 @@ export async function sharePelerinListPDF(
         p.id != null && numberMap?.has(String(p.id)) ? numberMap.get(String(p.id)) : i + 1
       const fullName = `${p.prenom || ''} ${p.nom_complet || ''}`.trim().toUpperCase() || '—'
       const pelerinText =
-        options.includePhone && p.telephone_pelerin
-          ? `${fullName}\n${p.telephone_pelerin}`
+        options.includePhone
+          ? `${fullName}\n${p.telephone_pelerin || 'Pas de numéro'}`
           : fullName
 
       const row: string[] = [String(displayNum)]
@@ -398,7 +723,7 @@ export async function sharePelerinListPDF(
         row.push(`${p.num_passeport || '—'}${exp}`)
       }
       if (options.includeBirthDate) {
-        const sx = p.sexe ? ` (${String(p.sexe).toUpperCase()})` : ''
+        const sx = p.sexe ? `\n${String(p.sexe).toUpperCase()}` : ''
         row.push(`${formatDateShort(p.date_naissance)}${sx}`)
       }
       if (options.includeAgency) {
@@ -414,9 +739,9 @@ export async function sharePelerinListPDF(
       }
       if (options.includeDossierStatus) {
         row.push(
-          p.document_url ? 'OK' : '—',
-          p.sur_plateforme_gouv ? 'OK' : '—',
-          p.sur_plateforme_nusuk ? 'OK' : '—'
+          p.document_url ? 'OUI' : 'NON',
+          p.sur_plateforme_gouv ? 'OUI' : '—',
+          p.sur_plateforme_nusuk ? 'OUI' : '—'
         )
       }
       if (showFinance) {
@@ -432,58 +757,147 @@ export async function sharePelerinListPDF(
         }
       }
       if (showPaymentStatus) {
-        row.push(getPaymentStatus(p).label)
+        row.push('')
       }
       return row
     })
 
+    const colStyles: Record<number, Record<string, unknown>> = {
+      0: { cellWidth: 9, halign: 'center', textColor: [100, 116, 139], fontStyle: 'bold' },
+    }
+    if (photoColIdx >= 0) {
+      colStyles[photoColIdx] = { cellWidth: 14, halign: 'center' }
+    }
+    if (dossierColIdx >= 0) {
+      colStyles[dossierColIdx] = { cellWidth: 14, halign: 'center', fontStyle: 'bold' }
+      colStyles[gouvColIdx] = { cellWidth: 12, halign: 'center', fontStyle: 'bold' }
+      colStyles[nusukColIdx] = { cellWidth: 13, halign: 'center', fontStyle: 'bold' }
+    }
+    if (statutColIdx >= 0) {
+      colStyles[statutColIdx] = { cellWidth: 19, halign: 'center' }
+    }
+
     autoTable(doc, {
-      startY: 41,
-      margin: { left: marginX, right: marginX, bottom: 14 },
+      startY: kpiY + kpiH + 4,
+      margin: { left: marginX, right: marginX, bottom: 15 },
       head: [headRow],
       body: bodyRows,
       styles: {
         fontSize: options.includePhotos ? 8 : 8.5,
-        cellPadding: options.includePhotos ? 2 : 2.2,
+        cellPadding: options.includePhotos ? 2 : 2.3,
         valign: 'middle',
         textColor: [15, 23, 42],
         lineColor: [226, 232, 240],
         lineWidth: 0.15,
-        minCellHeight: options.includePhotos ? 15 : 8,
+        minCellHeight: options.includePhotos ? 15.5 : 8.5,
       },
       headStyles: {
         fillColor: [241, 245, 249],
-        textColor: [51, 65, 85],
+        textColor: [71, 85, 105],
         fontStyle: 'bold',
-        fontSize: 7.5,
+        fontSize: 7.2,
+        lineColor: [203, 213, 225],
+        lineWidth: 0.25,
       },
       alternateRowStyles: {
         fillColor: [248, 250, 252],
       },
-      columnStyles: {
-        0: { cellWidth: 9, halign: 'center' },
-        ...(photoColIdx >= 0 ? { [photoColIdx]: { cellWidth: 13, halign: 'center' } } : {}),
+      columnStyles: colStyles as any,
+      didParseCell: (data) => {
+        if (data.section !== 'body') return
+        const p = normalizedItems[data.row.index]
+        if (!p) return
+        if (data.column.index === dossierColIdx) {
+          data.cell.styles.textColor = p.document_url ? [5, 150, 105] : [217, 119, 6]
+        } else if (data.column.index === gouvColIdx) {
+          data.cell.styles.textColor = p.sur_plateforme_gouv ? [37, 99, 235] : [148, 163, 184]
+        } else if (data.column.index === nusukColIdx) {
+          data.cell.styles.textColor = p.sur_plateforme_nusuk ? [37, 99, 235] : [148, 163, 184]
+        }
       },
       didDrawCell: (data) => {
-        if (
-          options.includePhotos &&
-          data.section === 'body' &&
-          data.column.index === photoColIdx
-        ) {
+        if (data.section !== 'body') return
+        const p = normalizedItems[data.row.index]
+        if (!p) return
+
+        // Miniature photo 3:4 ou badge initiales (identique au template Imprimer)
+        if (options.includePhotos && data.column.index === photoColIdx) {
+          const imgW = 9.5
+          const imgH = 12.6
+          const x = data.cell.x + (data.cell.width - imgW) / 2
+          const y = data.cell.y + (data.cell.height - imgH) / 2
           const img = photoMap.get(data.row.index)
+
           if (img) {
             try {
-              const fmt = img.includes('image/png') ? 'PNG' : 'JPEG'
-              const imgW = 9.5
-              const imgH = 12.6
-              const x = data.cell.x + (data.cell.width - imgW) / 2
-              const y = data.cell.y + (data.cell.height - imgH) / 2
-              doc.addImage(img, fmt, x, y, imgW, imgH)
+              doc.addImage(img, 'JPEG', x, y, imgW, imgH)
+              doc.setDrawColor(203, 213, 225)
+              doc.setLineWidth(0.25)
+              doc.roundedRect(x, y, imgW, imgH, 1.2, 1.2, 'S')
+              return
             } catch {
-              // ignore image draw error
+              // tombe dans le badge initiales ci-dessous
             }
           }
+
+          const initials =
+            `${(p.prenom || '?')[0] || ''}${(p.nom_complet || '')[0] || ''}`.toUpperCase() || '?'
+          doc.setFillColor(238, 242, 255)
+          doc.setDrawColor(199, 210, 254)
+          doc.setLineWidth(0.25)
+          doc.roundedRect(x, y, imgW, imgH, 1.4, 1.4, 'FD')
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(8)
+          doc.setTextColor(30, 64, 175)
+          doc.text(initials, x + imgW / 2, y + imgH / 2 + 1.2, { align: 'center' })
         }
+
+        // Badge statut paiement arrondi coloré (identique à Imprimer)
+        if (showPaymentStatus && data.column.index === statutColIdx) {
+          const st = getPaymentStatus(p)
+          const bw = 15.5
+          const bh = 5.2
+          const bx = data.cell.x + (data.cell.width - bw) / 2
+          const by = data.cell.y + (data.cell.height - bh) / 2
+
+          const bgRgb: [number, number, number] =
+            st.key === 'complet'
+              ? [236, 253, 245]
+              : st.key === 'partiel'
+                ? [255, 251, 235]
+                : [254, 242, 242]
+          const fgRgb: [number, number, number] =
+            st.key === 'complet'
+              ? [4, 120, 87]
+              : st.key === 'partiel'
+                ? [180, 83, 9]
+                : [185, 28, 28]
+
+          doc.setFillColor(bgRgb[0], bgRgb[1], bgRgb[2])
+          doc.roundedRect(bx, by, bw, bh, 1.4, 1.4, 'F')
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(7.2)
+          doc.setTextColor(fgRgb[0], fgRgb[1], fgRgb[2])
+          doc.text(st.label, bx + bw / 2, by + 3.6, { align: 'center' })
+        }
+      },
+      didDrawPage: (pageData) => {
+        // Pied de page identique au template Imprimer
+        const totalPages = doc.getNumberOfPages()
+        const fy = pageHeight - 8
+        doc.setDrawColor(226, 232, 240)
+        doc.setLineWidth(0.25)
+        doc.line(marginX, fy - 3.5, pageWidth - marginX, fy - 3.5)
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(7.5)
+        doc.setTextColor(100, 116, 139)
+        doc.text(`${nomAgence} — ${campagneLabel}`, marginX, fy)
+        doc.text(
+          `Édité le ${capitalizedDate} • ${normalizedItems.length} pèlerin(s) • Page ${pageData.pageNumber}/${totalPages}`,
+          pageWidth - marginX,
+          fy,
+          { align: 'right' }
+        )
       },
     })
 

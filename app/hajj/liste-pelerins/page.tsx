@@ -16,9 +16,8 @@ import {
   ArrowDown, ArrowUp, FolderArchive, Check
 } from 'lucide-react'
 import { saveAs } from 'file-saver'
+import dynamic from 'next/dynamic'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
-import { PelerinPdfModal } from '@/components/hajj/PelerinPdfModal'
-import { PelerinDocsExportModal } from '@/components/hajj/PelerinDocsExportModal'
 import {
   exportPelerinDocuments,
   type PelerinDocsExportOptions,
@@ -30,10 +29,22 @@ import {
 import { useAgencyBranding } from '@/lib/useAgencyBranding'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import SwipeablePelerinRow from '@/components/hajj/SwipeablePelerinRow'
-import WhatsAppTemplatesSheet from '@/components/hajj/WhatsAppTemplatesSheet'
 import { useScreenWakeLock } from '@/lib/nativeWakeLock'
 import { hapticError, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+
+const PelerinPdfModal = dynamic(
+  () => import('@/components/hajj/PelerinPdfModal').then((m) => m.PelerinPdfModal),
+  { ssr: false }
+)
+const PelerinDocsExportModal = dynamic(
+  () => import('@/components/hajj/PelerinDocsExportModal').then((m) => m.PelerinDocsExportModal),
+  { ssr: false }
+)
+const WhatsAppTemplatesSheet = dynamic(
+  () => import('@/components/hajj/WhatsAppTemplatesSheet'),
+  { ssr: false }
+)
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
 import {
   HAJJ_CURRENCIES,
@@ -1926,14 +1937,14 @@ export default function ListePelerins() {
                           router.push(`/hajj/pelerin?id=${p.id}`)
                         }
                       }}
-                      className={`bg-white rounded-2xl border p-3 space-y-2 transition select-none cursor-pointer active:scale-[0.99] ${
+                      className={`bg-white rounded-2xl border px-3.5 py-3 space-y-2.5 transition select-none cursor-pointer active:scale-[0.99] ${
                         isSelected
-                          ? 'border-blue-600 ring-1 ring-blue-600/20 bg-blue-50/20 shadow-[0_4px_12px_-4px_rgba(37,99,235,0.18)]'
-                          : 'border-blue-950/15 shadow-[0_4px_12px_-4px_rgba(15,23,42,0.10),0_1px_3px_rgba(15,23,42,0.06)] active:shadow-[0_1px_4px_rgba(15,23,42,0.08)]'
+                          ? 'border-blue-600 ring-1 ring-blue-600/20 bg-blue-50/20 shadow-xs'
+                          : 'border-slate-200/80 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)]'
                       }`}
                     >
-                      {/* Ligne 1 : Avatar + Identité + Statut */}
-                      <div className="flex items-center gap-2.5">
+                      {/* Ligne 1 : Avatar + Identité + Montant payé (Option A minimaliste) */}
+                      <div className="flex items-center gap-3">
                         {selectMode && (
                           <button
                             type="button"
@@ -1953,117 +1964,81 @@ export default function ListePelerins() {
                         )}
 
                         <div className="relative shrink-0">
-                          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-black text-[11px] overflow-hidden border border-slate-200/70">
+                          <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center font-black text-xs overflow-hidden border border-slate-200/70">
                             {photoUrl ? (
                               <img src={photoUrl} alt={p.nom_complet} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                             ) : (
                               <span>{getInitiales(p)}</span>
                             )}
                           </div>
-                          <span className="absolute -bottom-1 -right-1 px-1 py-0.5 rounded bg-slate-900 text-white font-mono text-[8.5px] font-black leading-none shadow-xs">
+                          <span className="absolute -bottom-1 -right-1 px-1 py-0.5 rounded-md bg-slate-900 text-white font-mono text-[8.5px] font-black leading-none">
                             #{fixedNumber}
                           </span>
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="font-black text-slate-900 text-[14px] leading-snug truncate">
-                              {p.prenom} {p.nom_complet}
-                            </h3>
-                            <span
-                              className={`text-[10.5px] font-black shrink-0 ${
-                                statut === 'complet'
-                                  ? 'text-emerald-600'
-                                  : statut === 'partiel'
-                                  ? 'text-amber-600'
-                                  : 'text-rose-600'
-                              }`}
-                            >
-                              {statut === 'complet' ? 'Soldé' : statut === 'partiel' ? 'Partiel' : 'Non payé'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-400 font-medium truncate mt-0.5">
-                            <span className="font-mono text-slate-600 font-semibold">
-                              {p.num_passeport || 'Sans passeport'}
-                            </span>
-                            {p.telephone_pelerin ? ` • ${p.telephone_pelerin}` : ''}
+                          <h3 className="font-extrabold text-slate-900 text-[14px] leading-snug truncate">
+                            {p.prenom} {p.nom_complet}
+                          </h3>
+                          <p className="text-[11px] font-mono text-slate-400 font-semibold truncate mt-0.5">
+                            {p.num_passeport || 'Sans passeport'}
                           </p>
                         </div>
+
+                        {canViewAmounts && (
+                          <div className="text-right shrink-0">
+                            {statut === 'complet' ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10.5px] font-extrabold">
+                                <Check size={10} strokeWidth={3} />
+                                Soldé
+                              </span>
+                            ) : (
+                              <p className="text-[12.5px] font-black text-slate-900 tabular-nums leading-tight">
+                                {formatHajjMoney(p.total_paye, p.devise, { compact: true })}
+                              </p>
+                            )}
+                            <div className="mt-1.5 ml-auto w-14 h-1 bg-slate-100 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${
+                                  statut === 'complet'
+                                    ? 'bg-emerald-500'
+                                    : statut === 'partiel'
+                                    ? 'bg-blue-600'
+                                    : 'bg-slate-300'
+                                }`}
+                                style={{ width: `${Math.max(statut === 'non_paye' ? 0 : 8, pct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
 
-                      {/* Ligne 2 : Avancement paiement sobre avec barre miniature */}
-                      <div className="space-y-1">
-                        <div className="flex items-baseline justify-between gap-2 text-[11.5px]">
-                          <div className="flex items-center gap-1 min-w-0">
-                            <span className="font-black text-slate-900 tabular-nums">
-                              {formatHajjMoney(p.total_paye, p.devise, { compact: true })}
-                            </span>
-                            <span className="text-slate-400 font-semibold tabular-nums truncate">
-                              / {formatHajjMoney(p.prix_package, p.devise, { compact: true })}
-                            </span>
-                          </div>
-                          <span className="text-[11px] font-black text-slate-900 tabular-nums shrink-0">
-                            {reste > 0 ? `Reste ${formatHajjMoney(reste, p.devise, { compact: true })}` : `${pct}%`}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="w-28 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${
-                                statut === 'complet' ? 'bg-emerald-500' : 'bg-blue-600'
+                      {/* Ligne 2 : Nusuk uniquement + Reste dû discret | Aperçu + > */}
+                      <div className="pt-2 border-t border-slate-100/90 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                              p.sur_plateforme_nusuk
+                                ? 'bg-blue-50 text-blue-700'
+                                : 'bg-slate-100 text-slate-400'
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                p.sur_plateforme_nusuk ? 'bg-blue-600' : 'bg-slate-300'
                               }`}
-                              style={{ width: `${pct}%` }}
                             />
-                          </div>
-                          <span className="text-[10px] font-bold text-slate-400 tabular-nums">
-                            {pct}%
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Ligne 3 : Plateformes & Aperçu discret + indicateur d'ouverture */}
-                      <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 text-[10.5px] font-bold">
-                          <span className={`inline-flex items-center gap-1.5 ${p.sur_plateforme_gouv ? 'text-emerald-700' : 'text-slate-400'}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${p.sur_plateforme_gouv ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                            Gouv
-                          </span>
-                          <span className={`inline-flex items-center gap-1.5 ${p.sur_plateforme_nusuk ? 'text-blue-700' : 'text-slate-400'}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${p.sur_plateforme_nusuk ? 'bg-blue-500' : 'bg-slate-300'}`} />
                             Nusuk
                           </span>
+
+                          {canViewAmounts && reste > 0 && (
+                            <span className="text-[11px] font-semibold text-slate-500 tabular-nums truncate">
+                              Reste <strong className="font-extrabold text-slate-800">{formatHajjMoney(reste, p.devise, { compact: true })}</strong>
+                            </span>
+                          )}
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                          {p.telephone_pelerin && (
-                            <>
-                              <a
-                                href={`tel:${p.telephone_pelerin.replace(/[^\d+]/g, '')}`}
-                                onTouchStart={(e) => e.stopPropagation()}
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  hapticTap()
-                                }}
-                                aria-label="Appeler"
-                                className="w-7 h-7 rounded-lg bg-blue-50 active:bg-blue-100 text-blue-600 flex items-center justify-center transition"
-                              >
-                                <Phone size={12} />
-                              </a>
-                              <button
-                                type="button"
-                                onTouchStart={(e) => e.stopPropagation()}
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  hapticTap()
-                                  setWaTemplatePelerin(p)
-                                }}
-                                aria-label="WhatsApp rapide"
-                                className="w-7 h-7 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-600 flex items-center justify-center transition cursor-pointer"
-                              >
-                                <MessageCircle size={12} />
-                              </button>
-                            </>
-                          )}
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
                             onTouchStart={(e) => e.stopPropagation()}
@@ -2072,12 +2047,12 @@ export default function ListePelerins() {
                               hapticTap()
                               setQuickViewPelerin(p)
                             }}
-                            className="h-7 px-2.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                            className="h-7 px-2.5 rounded-full bg-slate-100 active:bg-slate-200 text-slate-600 text-[10.5px] font-bold flex items-center gap-1 transition cursor-pointer"
                           >
-                            <Eye size={12} />
+                            <Eye size={11} />
                             <span>Aperçu</span>
                           </button>
-                          <ChevronRight size={15} className="text-slate-400 shrink-0" />
+                          <ChevronRight size={15} className="text-slate-300 shrink-0" />
                         </div>
                       </div>
                     </div>

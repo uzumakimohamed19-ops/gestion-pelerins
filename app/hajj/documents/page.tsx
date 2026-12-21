@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase, getUser } from '@/lib/supabase'
 import { cacheFirstFetch } from '@/lib/cacheFirst'
 import { nativeConfirm, nativeToast } from '@/lib/nativeFeedback'
+import { compressImageForUpload } from '@/lib/imageUploadCompressor'
 import { 
   FileText, Upload, Trash2, FolderPlus, Loader2, 
   CheckCircle, ExternalLink, Building2, X, Search, 
@@ -135,10 +136,11 @@ export default function PageDocuments() {
 
   // Upload Document Officiel (Pour l'admin général)
   async function handleUpload(e: any, sectionId: string) {
-    const file = e.target.files[0]
-    if (!file || !userProfile?.agence_id) return
+    const rawFile = e.target.files[0]
+    if (!rawFile || !userProfile?.agence_id) return
     setUploadingId(sectionId)
     try {
+      const file = await compressImageForUpload(rawFile)
       const fileExt = file.name.split('.').pop()
       const fileName = `${Date.now()}.${fileExt}`
       const filePath = `officiels/${userProfile.agence_id}/${sectionId}/${fileName}`
@@ -164,10 +166,11 @@ export default function PageDocuments() {
 
   // NOUVEAU : Upload dans le Coffre-fort Interne de l'Agence
   async function handleUploadInternal(e: any) {
-    const file = e.target.files[0]
-    if (!file || !userProfile?.agence_id) return
+    const rawFile = e.target.files[0]
+    if (!rawFile || !userProfile?.agence_id) return
     setUploadingInternal(true)
     try {
+      const file = await compressImageForUpload(rawFile)
       const fileExt = file.name.split('.').pop()
       const fileName = `${Date.now()}.${fileExt}`
       const filePath = `internes/${userProfile.agence_id}/${customCategory}/${fileName}`

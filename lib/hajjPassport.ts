@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { compressImageForUpload } from './imageUploadCompressor'
 
 const PASSPORT_BUCKET = 'passeports'
 
@@ -25,11 +26,12 @@ export function getPassportPublicUrl(documentUrl?: string | null, fallbackUrl?: 
 }
 
 export async function uploadPassportFile(file: File) {
-  const safeName = file.name.replace(/\s+/g, '_')
+  const optimizedFile = await compressImageForUpload(file)
+  const safeName = optimizedFile.name.replace(/\s+/g, '_')
   const extension = safeName.includes('.') ? safeName.split('.').pop() : 'bin'
   const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`
 
-  const { data, error } = await supabase.storage.from(PASSPORT_BUCKET).upload(fileName, file, {
+  const { data, error } = await supabase.storage.from(PASSPORT_BUCKET).upload(fileName, optimizedFile, {
     cacheControl: '3600',
     upsert: false,
   })
