@@ -252,16 +252,25 @@ export function NusukPhotoCropModal({
               }}
               className="absolute border-2 border-emerald-400 shadow-[0_0_0_9999px_rgba(2,6,23,0.58)] cursor-move rounded-lg touch-none"
             >
-              {/* Gabarit biométrique ovale + ligne des yeux à 43.5% (ratio 480×640 = 3:4) */}
+              {/* Gabarit biométrique centré : axe vertical 50% + ligne des yeux 42.5% + ovale + épaules */}
               <svg
                 viewBox="0 0 100 133.33"
-                className="absolute inset-0 w-full h-full pointer-events-none opacity-65"
+                className="absolute inset-0 w-full h-full pointer-events-none opacity-70"
               >
+                <line
+                  x1="50"
+                  y1="8"
+                  x2="50"
+                  y2="126"
+                  stroke="#93c5fd"
+                  strokeWidth="0.9"
+                  strokeDasharray="2.5 3"
+                />
                 <ellipse
                   cx="50"
-                  cy="58"
-                  rx="31"
-                  ry="40"
+                  cy="56.6"
+                  rx="28"
+                  ry="37"
                   fill="none"
                   stroke="#6ee7b7"
                   strokeWidth="1.4"
@@ -269,15 +278,15 @@ export function NusukPhotoCropModal({
                 />
                 <line
                   x1="14"
-                  y1="58"
+                  y1="56.6"
                   x2="86"
-                  y2="58"
+                  y2="56.6"
                   stroke="#fde047"
                   strokeWidth="1.2"
                   strokeDasharray="3 3"
                 />
                 <path
-                  d="M16 131 Q22 104 50 104 Q78 104 84 131"
+                  d="M14 131 Q20 102 50 102 Q80 102 86 131"
                   fill="none"
                   stroke="#6ee7b7"
                   strokeWidth="1.3"

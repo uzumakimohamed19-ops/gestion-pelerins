@@ -12,7 +12,8 @@ Analyse cette image de passeport (même si elle est penchée, à 90°, 180° ou 
 4. "prenom" = TOUS les prénoms complets en MAJUSCULES séparés par espace.
 5. "sexe" = "HOMME" (M), "FEMME" (F), ou "".
 6. "dateNaissance" et "dateExpiration" = "YYYY-MM-DD" (ex: "2005-03-14").
-7. "rotationDegrees" = rotation horaire (0, 90, 180 ou 270) à appliquer à l'image pour remettre le passeport à l'endroit.`
+7. "rotationDegrees" = rotation horaire (0, 90, 180 ou 270) à appliquer à l'image pour remettre le passeport à l'endroit.
+8. "photoBox" = boîte englobante en coordonnées normalisées 0..1000 dans l'image ORIGINALE (telle que reçue, avant rotation) du rectangle EXACT de la photo d'identité principale du titulaire : inclut la tête entière (cheveux/hijab/coiffe) et le haut des épaules, mais EXCLUT STRICTEMENT tout texte du passeport (en-tête, nom, prénom, nationalité, numéros, MRZ) et ignore la petite photo fantôme transparente à droite. Si aucune photo n'est visible, mets {ymin:0, xmin:0, ymax:0, xmax:0}.`
 
 const PASSPORT_JSON_SCHEMA = {
   type: 'object',
@@ -28,6 +29,16 @@ const PASSPORT_JSON_SCHEMA = {
     mrzLine1: { type: 'string' },
     mrzLine2: { type: 'string' },
     rotationDegrees: { type: 'integer' },
+    photoBox: {
+      type: 'object',
+      properties: {
+        ymin: { type: 'integer' },
+        xmin: { type: 'integer' },
+        ymax: { type: 'integer' },
+        xmax: { type: 'integer' },
+      },
+      required: ['ymin', 'xmin', 'ymax', 'xmax'],
+    },
   },
   required: [
     'nom',
@@ -41,11 +52,20 @@ const PASSPORT_JSON_SCHEMA = {
     'mrzLine1',
     'mrzLine2',
     'rotationDegrees',
+    'photoBox',
   ],
+}
+
+export interface NormalizedPhotoBox {
+  ymin: number
+  xmin: number
+  ymax: number
+  xmax: number
 }
 
 export interface GeminiPassportScanResult extends MrzParseResult {
   rotationDegrees?: 0 | 90 | 180 | 270
+  photoBox?: NormalizedPhotoBox | null
 }
 
 function stripDataUrlPrefix(b64: string): { mimeType: string; data: string } {
@@ -138,6 +158,30 @@ function normalizeRotation(val: unknown): 0 | 90 | 180 | 270 {
   return 0
 }
 
+function normalizePhotoBox(raw: unknown): NormalizedPhotoBox | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  const ymin = Math.round(Number(r.ymin))
+  const xmin = Math.round(Number(r.xmin))
+  const ymax = Math.round(Number(r.ymax))
+  const xmax = Math.round(Number(r.xmax))
+  if (
+    !Number.isFinite(ymin) ||
+    !Number.isFinite(xmin) ||
+    !Number.isFinite(ymax) ||
+    !Number.isFinite(xmax)
+  ) {
+    return null
+  }
+  const cyMin = Math.max(0, Math.min(1000, ymin))
+  const cxMin = Math.max(0, Math.min(1000, xmin))
+  const cyMax = Math.max(0, Math.min(1000, ymax))
+  const cxMax = Math.max(0, Math.min(1000, xmax))
+  // Rejette les boîtes vides ou aberrantes (< 4% de largeur ou < 5% de hauteur)
+  if (cxMax - cxMin < 45 || cyMax - cyMin < 55) return null
+  return { ymin: cyMin, xmin: cxMin, ymax: cyMax, xmax: cxMax }
+}
+
 function buildResultFromGeminiJson(
   parsed: Record<string, unknown>,
   usedModel: string
@@ -145,6 +189,7 @@ function buildResultFromGeminiJson(
   const mrzLine1 = String(parsed.mrzLine1 || '').trim()
   const mrzLine2 = String(parsed.mrzLine2 || '').trim()
   const rotationDegrees = normalizeRotation(parsed.rotationDegrees)
+  const photoBox = normalizePhotoBox(parsed.photoBox)
 
   // Validation mathématique ICAO 9303 sur les 2 lignes MRZ extraites par Gemini
   const mrzParsed =
@@ -238,6 +283,7 @@ function buildResultFromGeminiJson(
   return {
     ...fused,
     rotationDegrees,
+    photoBox,
   }
 }
 

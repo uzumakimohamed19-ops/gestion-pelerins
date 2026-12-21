@@ -12,7 +12,12 @@ import { HAJJ_CURRENCIES, getHajjCurrencySymbol, normalizeHajjCurrency, type Haj
 import { usePowerSync } from '@powersync/react'
 import { useUI } from '@/lib/UIContext'
 import Link from 'next/link'
-import * as faceapi from '@vladmandic/face-api'
+import {
+  NUSUK_PHOTO_ASPECT,
+  autoDetectAndCropNusuk,
+  ensureFaceModelsLoaded,
+  renderNusukPhoto,
+} from '@/lib/passportFaceNusuk'
 
 // Petit composant Switch réutilisable pour les champs booléens
 const FormToggle = ({ 
@@ -50,27 +55,8 @@ const formatAmount = (value: string | number) => {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 🎯 MOTEUR DE CAPTURE PHOTO D'IDENTITÉ NUSUK (480×640, < 100 Ko)
+// 🎯 UTILITAIRES CHARGEMENT IMAGE POUR LE MOTEUR NUSUK PARTAGÉ
 // ─────────────────────────────────────────────────────────────
-
-// Gestion du modèle IA Face-API (chargement unique, même en appels simultanés)
-let isFaceModelLoaded = false
-let faceModelPromise: Promise<void> | null = null
-async function loadFaceModel() {
-  if (isFaceModelLoaded) return
-  if (!faceModelPromise) {
-    faceModelPromise = faceapi.nets.ssdMobilenetv1
-      .loadFromUri('/models')
-      .then(() => {
-        isFaceModelLoaded = true
-      })
-      .catch((err) => {
-        faceModelPromise = null
-        throw err
-      })
-  }
-  await faceModelPromise
-}
 
 // Télécharge un passeport déjà enregistré et le convertit en data URL (évite les blocages CORS du canvas)
 async function fetchImageAsDataUrl(url: string): Promise<string> {
@@ -94,270 +80,6 @@ function readFileAsDataUrl(file: File): Promise<string> {
     reader.onload = () => resolve(reader.result as string)
     reader.onerror = () => reject(new Error('Lecture du fichier impossible.'))
     reader.readAsDataURL(file)
-  })
-}
-
-// 📐 Format officiel Nusuk recommandé : 480 × 680 px (portrait)
-const NUSUK_PHOTO_W = 480
-const NUSUK_PHOTO_H = 640
-const NUSUK_PHOTO_ASPECT = NUSUK_PHOTO_H / NUSUK_PHOTO_W
-const NUSUK_PHOTO_MAX_BYTES = 95 * 1024
-
-function canvasToJpegBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Erreur blob'))),
-      'image/jpeg',
-      quality
-    )
-  })
-}
-
-// Réduction par paliers (÷2 à chaque étape) : bien plus net qu'une réduction directe
-function resizeHighQuality(source: HTMLCanvasElement, dw: number, dh: number): HTMLCanvasElement {
-  let cur = source
-  while (cur.width / 2 >= dw && cur.height / 2 >= dh) {
-    const next = document.createElement('canvas')
-    next.width = Math.max(1, Math.floor(cur.width / 2))
-    next.height = Math.max(1, Math.floor(cur.height / 2))
-    const nctx = next.getContext('2d')
-    if (!nctx) break
-    nctx.imageSmoothingEnabled = true
-    nctx.imageSmoothingQuality = 'high'
-    nctx.drawImage(cur, 0, 0, next.width, next.height)
-    cur = next
-  }
-  const out = document.createElement('canvas')
-  out.width = Math.max(1, dw)
-  out.height = Math.max(1, dh)
-  const octx = out.getContext('2d')
-  if (octx) {
-    octx.imageSmoothingEnabled = true
-    octx.imageSmoothingQuality = 'high'
-    octx.drawImage(cur, 0, 0, out.width, out.height)
-  }
-  return out
-}
-
-// Netteté légère (masque flou 3x3) : détails du visage plus lisibles sans bruit
-function sharpenCanvas(ctx: CanvasRenderingContext2D, w: number, h: number, amount: number) {
-  const imgData = ctx.getImageData(0, 0, w, h)
-  const s = imgData.data
-  const out = new Uint8ClampedArray(s.length)
-  out.set(s)
-  const stride = w * 4
-  const center = 1 + 4 * amount
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const i = y * stride + x * 4
-      for (let c = 0; c < 3; c++) {
-        const k = i + c
-        out[k] = s[k] * center - amount * (s[k - 4] + s[k + 4] + s[k - stride] + s[k + stride])
-      }
-    }
-  }
-  imgData.data.set(out)
-  ctx.putImageData(imgData, 0, 0)
-}
-
-async function renderNusukPhoto(
-  img: HTMLImageElement,
-  cropX: number,
-  cropY: number,
-  size: number,
-  leftCut: number = -Infinity,
-  rightCut: number = Infinity,
-  topCut: number = -Infinity
-): Promise<{ file: File; dataUrl: string }> {
-  const canvas = document.createElement('canvas')
-  canvas.width = NUSUK_PHOTO_W
-  canvas.height = NUSUK_PHOTO_H
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Erreur canvas')
-
-  ctx.fillStyle = '#FFFFFF'
-  ctx.fillRect(0, 0, NUSUK_PHOTO_W, NUSUK_PHOTO_H)
-
-  // `size` = largeur du cadre source ; la hauteur suit le ratio 480:640
-  const cropH = size * NUSUK_PHOTO_ASPECT
-  const ratio = NUSUK_PHOTO_W / size
-  const srcLeft = Math.max(cropX, 0, leftCut)
-  const srcRight = Math.min(cropX + size, img.width, rightCut)
-  const srcTop = Math.max(cropY, 0, topCut)
-  const srcBottom = Math.min(cropY + cropH, img.height)
-
-  if (srcRight > srcLeft && srcBottom > srcTop) {
-    const srcW = Math.max(1, Math.round(srcRight - srcLeft))
-    const srcH = Math.max(1, Math.round(srcBottom - srcTop))
-
-    // Zone utile extraite à la résolution d'origine, puis réduite par paliers
-    const region = document.createElement('canvas')
-    region.width = srcW
-    region.height = srcH
-    const rctx = region.getContext('2d')
-    if (!rctx) throw new Error('Erreur canvas')
-    rctx.drawImage(img, Math.round(srcLeft), Math.round(srcTop), srcW, srcH, 0, 0, srcW, srcH)
-
-    const dw = Math.max(1, Math.round(srcW * ratio))
-    const dh = Math.max(1, Math.round(srcH * ratio))
-    const dx = Math.round((srcLeft - cropX) * ratio)
-    const dy = Math.round((srcTop - cropY) * ratio)
-
-    const resized = resizeHighQuality(region, dw, dh)
-    ctx.drawImage(resized, dx, dy)
-  }
-
-  sharpenCanvas(ctx, NUSUK_PHOTO_W, NUSUK_PHOTO_H, 0.45)
-
-  // Qualité maximale tout en restant sous la limite Nusuk
-  let quality = 0.95
-  let blob = await canvasToJpegBlob(canvas, quality)
-  while (blob.size > NUSUK_PHOTO_MAX_BYTES && quality > 0.5) {
-    quality -= 0.05
-    blob = await canvasToJpegBlob(canvas, quality)
-  }
-
-  const file = new File([blob], `photo_nusuk_${Date.now()}.jpg`, { type: 'image/jpeg' })
-  const dataUrl = canvas.toDataURL('image/jpeg', quality)
-  return { file, dataUrl }
-}
-
-// 🎯 DÉTECTION ET DÉCOUPE FACIALE : cadre portrait 480×640, visage centré, aucun texte à droite, pas de vide à gauche
-async function autoDetectAndCropNusuk(imageSrc: string): Promise<{ 
-  file: File; 
-  dataUrl: string; 
-  cropBox: { x: number; y: number; size: number }; 
-  dims: { width: number; height: number };
-  detected: boolean;
-}> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-
-    img.onload = async () => {
-      const dims = { width: img.width, height: img.height }
-      let cropX = 0
-      let cropY = 0
-      let size = 200
-      let faceFound = false
-
-      // Limites dures : tout ce qui dépasse sera rendu en blanc (jamais de texte ni de bord de page)
-      let leftCut = -Infinity
-      let rightCut = Infinity
-      let topCut = -Infinity
-
-      try {
-        await loadFaceModel()
-
-        // Détection sur une version réduite (beaucoup plus rapide), coordonnées remises à l'échelle ensuite
-        const maxSide = 1280
-        const ds = Math.min(1, maxSide / Math.max(dims.width, dims.height))
-        let detectInput: HTMLImageElement | HTMLCanvasElement = img
-        if (ds < 1) {
-          const dc = document.createElement('canvas')
-          dc.width = Math.max(1, Math.round(dims.width * ds))
-          dc.height = Math.max(1, Math.round(dims.height * ds))
-          const dctx = dc.getContext('2d')
-          if (dctx) {
-            dctx.drawImage(img, 0, 0, dc.width, dc.height)
-            detectInput = dc
-          }
-        }
-        const inv = detectInput === img ? 1 : 1 / ds
-
-        const detections = await faceapi.detectAllFaces(
-          detectInput,
-          new faceapi.SsdMobilenetv1Options({ minConfidence: 0.35, maxResults: 6 })
-        )
-
-        // 🎯 Le vrai visage = le plus grand : on ignore l'image fantôme / la petite photo à droite du passeport
-        const detection = detections.length
-          ? detections.reduce((best, d) => (d.box.width * d.box.height > best.box.width * best.box.height ? d : best))
-          : null
-
-        if (detection) {
-          const faceX = detection.box.x * inv
-          const faceY = detection.box.y * inv
-          const faceW = detection.box.width * inv
-          const faceH = detection.box.height * inv
-
-          const faceCx = faceX + faceW / 2
-
-          // 🛡️ Fenêtre horizontale symétrique autour du visage (rien au-delà : jamais de texte à droite)
-          leftCut = faceX - faceW * 0.50
-          rightCut = faceX + faceW * 1.50
-          const windowW = rightCut - leftCut
-
-          // 📐 Cadre portrait 480:640 (`size` = largeur) : même proportion horizontale qu'avant (tête bien dégagée),
-          // et le cadre tient toujours dans la fenêtre anti-texte et dans l'image
-          // 📐 Géométrie réelle du passeport : la grande photo (35×45 mm) fait ≈ 24,5 % de la largeur de la page.
-          // On cadre exactement la hauteur de cette photo → ni ligne MRZ en bas, ni texte en haut, ni vide.
-          const layoutPhotoW = dims.width * 0.245
-          const faceVsLayout = faceW / layoutPhotoW
-          const layoutOk = faceVsLayout >= 0.36 && faceVsLayout <= 0.85
-          // Image qui n'est pas une page de passeport pleine largeur (photo prise de loin) : on déduit la photo du visage
-          const photoW = layoutOk ? layoutPhotoW : faceW / 0.57
-          const photoH = photoW * (45 / 35)   // hauteur complète de la photo (tête entière + épaules)
-          // Le visage doit rester entre 55 % et 80 % de la hauteur du cadre
-          const frameH = Math.max(faceH / 0.80, Math.min(photoH, faceH / 0.55))
-          size = Math.round(Math.min(frameH / NUSUK_PHOTO_ASPECT, windowW, dims.width, dims.height / NUSUK_PHOTO_ASPECT))
-
-          // 🎯 Visage parfaitement centré horizontalement
-          cropX = Math.round(faceCx - size / 2)
-          cropX = Math.max(0, Math.min(dims.width - size, cropX))
-
-          // 🎯 Position verticale : juste la marge nécessaire pour les cheveux (≈ 0.38 × hauteur du visage),
-          // jamais plus haut → évite le texte imprimé au-dessus de la tête sur les passeports.
-          // Le reste de la hauteur du cadre est laissé en bas (cou / épaules).
-          const topMargin = faceH * 0.16   // marge haute : crâne / cheveux / coiffe entièrement dans le cadre
-          let targetY = faceY - topMargin
-          if (targetY < 0) targetY = 0
-          cropY = Math.round(targetY)
-
-          // 🛡️ Limite stricte au-dessus de la tête : tout ce qui est plus haut est rendu en blanc pur
-          // (le cadre étant plus haut vers le bas, les épaules/buste ressortent davantage)
-          topCut = faceY - faceH * 0.24   // le texte "PASSPORT" est plus haut (≥ 0.29 × faceH) : jamais coupé
-
-          faceFound = true
-        }
-      } catch (err) {
-        console.warn('Face-API : repli géométrique :', err)
-      }
-
-      // Repli si l'IA n'a pas détecté le visage
-      if (!faceFound) {
-        if (img.width > img.height) {
-          size = Math.round(Math.min((img.height * 0.62) / NUSUK_PHOTO_ASPECT, img.width * 0.25))
-          cropX = Math.round(img.width * 0.05)
-          cropY = Math.round(img.height * 0.14)
-        } else {
-          size = Math.round(Math.min(img.width * 0.90, (img.height * 0.90) / NUSUK_PHOTO_ASPECT))
-          cropX = Math.round((img.width - size) / 2)
-          cropY = Math.round(Math.max(0, (img.height - size * NUSUK_PHOTO_ASPECT) / 2))
-        }
-      }
-
-      // Boîte renvoyée à l'éditeur manuel : toujours contenue dans l'image (largeur = size, hauteur = size × 680/480)
-      const safeX = Math.round(Math.max(0, Math.min(dims.width - size, cropX)))
-      const safeY = Math.round(Math.max(0, Math.min(dims.height - size * NUSUK_PHOTO_ASPECT, cropY)))
-
-      // 🎯 Rendu portrait 480x640 px haute qualité : fond blanc, zone autorisée uniquement, netteté, < 100 Ko
-      try {
-        const rendered = await renderNusukPhoto(img, cropX, cropY, size, leftCut, rightCut, topCut)
-        resolve({
-          file: rendered.file,
-          dataUrl: rendered.dataUrl,
-          cropBox: { x: safeX, y: safeY, size },
-          dims,
-          detected: faceFound
-        })
-      } catch (renderErr) {
-        reject(renderErr)
-      }
-    }
-
-    img.onerror = () => reject(new Error("Erreur de chargement d'image"))
-    img.src = imageSrc
   })
 }
 
@@ -443,11 +165,12 @@ export default function ModifierPelerin() {
 
   // 🚀 Préchargement du modèle IA en arrière-plan : la première capture n'attend plus
   useEffect(() => {
-    loadFaceModel().catch(() => {})
+    ensureFaceModelsLoaded().catch(() => {})
   }, [])
 
   useEffect(() => {
-    setHideNavbar(cropModalOpen)
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 1024
+    setHideNavbar(isMobileViewport && cropModalOpen)
     return () => setHideNavbar(false)
   }, [cropModalOpen, setHideNavbar])
 

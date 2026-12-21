@@ -8,8 +8,10 @@ import {
   loadHtmlImage,
   readFileAsCleanDataUrl,
   rotateImageDataUrl,
+  rotateNormalizedPhotoBox,
   type AutoCropNusukResult,
   type ImageDiagnostic,
+  type NormalizedPhotoBox,
 } from './passportFaceNusuk'
 
 export interface MrzBoxRegion {
@@ -351,6 +353,7 @@ export async function runLocalMrzOcr(
 
 export interface ServerMrzResponse extends MrzParseResult {
   rotationDegrees?: 0 | 90 | 180 | 270
+  photoBox?: NormalizedPhotoBox | null
 }
 
 export async function postServerMrzOcr(
@@ -411,13 +414,38 @@ export async function postServerMrzOcr(
   return normalizeServerMrzResponse(data)
 }
 
+function normalizeServerPhotoBox(raw: unknown): NormalizedPhotoBox | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  const ymin = Math.round(Number(r.ymin))
+  const xmin = Math.round(Number(r.xmin))
+  const ymax = Math.round(Number(r.ymax))
+  const xmax = Math.round(Number(r.xmax))
+  if (
+    !Number.isFinite(ymin) ||
+    !Number.isFinite(xmin) ||
+    !Number.isFinite(ymax) ||
+    !Number.isFinite(xmax)
+  ) {
+    return null
+  }
+  if (xmax - xmin < 45 || ymax - ymin < 55) return null
+  return {
+    ymin: Math.max(0, Math.min(1000, ymin)),
+    xmin: Math.max(0, Math.min(1000, xmin)),
+    ymax: Math.max(0, Math.min(1000, ymax)),
+    xmax: Math.max(0, Math.min(1000, xmax)),
+  }
+}
+
 function normalizeServerMrzResponse(data: Record<string, unknown>): ServerMrzResponse {
   const rotRaw = Number(data?.rotationDegrees || 0)
   const rotationDegrees: 0 | 90 | 180 | 270 =
     rotRaw === 90 || rotRaw === 180 || rotRaw === 270 ? rotRaw : 0
+  const photoBox = normalizeServerPhotoBox(data?.photoBox)
 
   if (data && typeof data === 'object' && 'verified' in data && 'confidenceScore' in data) {
-    return { ...(data as unknown as MrzParseResult), rotationDegrees }
+    return { ...(data as unknown as MrzParseResult), rotationDegrees, photoBox }
   }
   const nom = String(data.nom || '').trim()
   const prenom = String(data.prenom || '').trim()
@@ -446,6 +474,7 @@ function normalizeServerMrzResponse(data: Record<string, unknown>): ServerMrzRes
     confidenceScore: 75,
     source: 'server',
     rotationDegrees,
+    photoBox,
   }
 }
 
@@ -542,6 +571,7 @@ export async function scanPassportComplete(
   let mrzResult: MrzParseResult | null = null
   let ocrError: string | undefined
   let rotatedDegrees: 0 | 90 | 180 | 270 = 0
+  let rawGeminiPhotoBox: NormalizedPhotoBox | null = null
 
   if (isOnline && !options?.manualMrzBox) {
     try {
@@ -549,6 +579,7 @@ export async function scanPassportComplete(
       const srv = await postServerMrzOcr(compactImg, compactImg)
       mrzResult = srv
       rotatedDegrees = srv.rotationDegrees || 0
+      rawGeminiPhotoBox = srv.photoBox || null
       if (mrzResult && (mrzResult.nom || mrzResult.numPasseport)) {
         options?.onMrzReady?.(mrzResult, Date.now() - tStart)
       }
@@ -567,6 +598,11 @@ export async function scanPassportComplete(
     uprightUrl = localOrient.dataUrl
     rotatedDegrees = localOrient.rotatedDegrees
   }
+
+  // Aligne la boîte photo Gemini sur l'orientation finale redressée
+  const uprightPhotoBox = rawGeminiPhotoBox
+    ? rotateNormalizedPhotoBox(rawGeminiPhotoBox, rotatedDegrees)
+    : null
 
   await faceModelWarmup
 
@@ -594,7 +630,7 @@ export async function scanPassportComplete(
       (v) => ({ ok: true as const, value: v }),
       () => ({ ok: false as const, value: null })
     ),
-    autoDetectAndCropNusuk(uprightUrl).then(
+    autoDetectAndCropNusuk(uprightUrl, { photoBox: uprightPhotoBox }).then(
       (v) => ({ ok: true as const, value: v }),
       () => ({ ok: false as const, value: null })
     ),
