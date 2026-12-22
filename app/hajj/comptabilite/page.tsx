@@ -6,6 +6,7 @@ import { useYear } from '@/lib/YearContext'
 import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { nativeConfirm } from '@/lib/nativeFeedback'
 import { hapticSuccess, hapticError } from '@/lib/nativeHaptics'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
@@ -1045,12 +1046,12 @@ export default function ComptabiliteHajj() {
 
   const syncingRef = useRef<Set<string>>(new Set())
 
-  // 🎯 Masquer automatiquement la navbar mobile dès qu'une fenêtre slide/modal est ouverte
+  // 🎯 Masquer automatiquement la navbar mobile UNIQUEMENT sur mobile (évite tout saut de sidebar sur PC)
   const anySheetOpen = Boolean(showSheet || showPicker || showFilters || detailId || addId || showAddPicker || deleteConfirmId)
   useEffect(() => {
-    setHideNavbar(anySheetOpen)
+    setHideNavbar(isMobile && anySheetOpen)
     return () => setHideNavbar(false)
-  }, [anySheetOpen, setHideNavbar])
+  }, [isMobile, anySheetOpen, setHideNavbar])
 
   const filterByYear = (raw: any[]) => {
     return selectedYear === 'all'
@@ -1650,17 +1651,17 @@ export default function ComptabiliteHajj() {
         const pct = totalDepenses > 0 ? Math.round((n.total / totalDepenses) * 100) : 0
         const active = effectiveNature === n.libelle && tab === 'depenses'
         return (
-          <button key={n.libelle} type="button" onClick={() => goNature(n.libelle)} className="w-full text-left active:opacity-70 cursor-pointer">
-            <div className="flex items-center justify-between gap-2 text-xs mb-1">
-              <span className={`font-bold truncate ${active ? 'text-blue-700' : 'text-slate-800'}`}>
+          <button key={n.libelle} type="button" onClick={() => goNature(n.libelle)} className="w-full text-left group active:opacity-70 cursor-pointer">
+            <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
+              <span className={`font-bold truncate transition-colors ${active ? 'text-rose-700' : 'text-slate-800 group-hover:text-slate-950'}`}>
                 {n.libelle} <span className="text-slate-400 font-semibold">×{n.count}</span>
               </span>
-              <span className="font-black text-slate-900 tabular-nums shrink-0">
-                {fmt(n.total)} {curShort} <span className="text-slate-400 font-bold">• {pct}%</span>
+              <span className="font-black text-rose-600 tabular-nums shrink-0">
+                -{fmt(n.total)} {curShort} <span className="text-slate-400 font-semibold">· {pct}%</span>
               </span>
             </div>
-            <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div className={`h-full rounded-full transition-all ${active ? 'bg-blue-600' : 'bg-amber-500'}`} style={{ width: `${pct}%` }} />
+            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className={`h-full rounded-full transition-all ${active ? 'bg-rose-600' : 'bg-rose-500/85'}`} style={{ width: `${pct}%` }} />
             </div>
           </button>
         )
@@ -1689,7 +1690,7 @@ export default function ComptabiliteHajj() {
       <button
         type="button"
         onClick={() => setFilterNature('all')}
-        className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${effectiveNature === 'all' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+        className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${effectiveNature === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
           }`}
       >
         Toutes natures
@@ -1699,7 +1700,7 @@ export default function ComptabiliteHajj() {
           key={n.libelle}
           type="button"
           onClick={() => setFilterNature(effectiveNature === n.libelle ? 'all' : n.libelle)}
-          className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${effectiveNature === n.libelle ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+          className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${effectiveNature === n.libelle ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
             }`}
         >
           {n.libelle} <span className="opacity-70">({n.count})</span>
@@ -1863,59 +1864,58 @@ export default function ComptabiliteHajj() {
       )
     }
 
+    const CatIcon = LIBELLE_ICON[r.d.libelle] ?? Icon
     return (
-      <div key={r.d.id} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div key={r.d.id} className="bg-white transition-colors">
         <button
           type="button"
           onClick={() => setExpandedDepense(open ? null : r.d.id)}
-          className="w-full p-3.5 text-left flex items-start gap-3 hover:bg-slate-50/60 cursor-pointer"
+          className={`w-full px-4 py-3.5 text-left flex items-center gap-3.5 hover:bg-slate-50/80 transition cursor-pointer ${open ? 'bg-slate-50/60' : ''}`}
         >
-          <div className="p-2 bg-slate-100 rounded-xl text-slate-600 shrink-0">
-            <Icon size={16} />
+          <div className="w-9 h-9 bg-slate-100 border border-slate-200/70 rounded-xl text-slate-600 flex items-center justify-center shrink-0">
+            <CatIcon size={16} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <p className="font-black text-slate-900 text-sm leading-tight">{r.d.libelle}</p>
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 uppercase border border-slate-200">
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="font-bold text-slate-900 text-sm leading-tight">{r.d.libelle}</p>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">
                 {meta.short}
               </span>
               {r.dyn && (
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 uppercase border border-blue-100 inline-flex items-center gap-1">
-                  <RefreshCw size={9} /> Dynamique
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-900 text-white inline-flex items-center gap-1">
+                  <RefreshCw size={9} /> Auto
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500 truncate mt-0.5">{r.label}</p>
+            <p className="text-xs text-slate-500 font-medium truncate mt-0.5">{r.label}</p>
             <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
               <span>
-                {r.targets.length === 0 && !r.isList ? 'Cible introuvable' : `${r.count} pèlerin(s)`}
-                {r.count > 1 && ` • ${fmt(r.unit)} ${curShort} / pers.`}
-                {r.d.created_at && ` • ${new Date(r.d.created_at).toLocaleDateString('fr-FR')}`}
+                {r.targets.length === 0 && !r.isList ? 'Cible introuvable' : `${r.count} pèlerin${r.count > 1 ? 's' : ''}`}
+                {r.count > 1 && ` · ${fmt(r.unit)} ${curShort}/pers.`}
+                {r.d.created_at && ` · ${new Date(r.d.created_at).toLocaleDateString('fr-FR')}`}
               </span>
               {r.d.recorded_by_name && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600">
-                  • Par <strong className="text-slate-800">{r.d.recorded_by_name}</strong>
-                  {formatProfileRoleLabel(r.d.recorded_by_role) && (
-                    <span className={`px-1.5 py-0.2 rounded border text-[9px] font-black uppercase ${getProfileRoleBadgeClass(r.d.recorded_by_role)}`}>
-                      {formatProfileRoleLabel(r.d.recorded_by_role)}
-                    </span>
-                  )}
+                <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-500">
+                  · Par <strong className="text-slate-700">{r.d.recorded_by_name}</strong>
                 </span>
               )}
             </p>
           </div>
-          <div className="text-right shrink-0 flex flex-col items-end">
-            <p className="text-sm font-black text-rose-600 tabular-nums">-{fmt(r.montant)}</p>
-            <p className="text-[10px] text-slate-400 font-bold">{curSymbol}</p>
-            <ChevronDown size={14} className={`text-slate-300 mt-1 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <div className="text-right shrink-0 flex items-center gap-3">
+            <div>
+              <p className="text-sm font-black text-rose-600 tabular-nums">-{fmt(r.montant)} <span className="text-xs font-bold">{curShort}</span></p>
+              <p className="text-[10px] text-slate-400 font-medium">{r.count > 1 ? `${fmt(r.unit)} / pers.` : 'Écriture unique'}</p>
+            </div>
+            <ChevronDown size={15} className={`text-slate-400 transition-transform ${open ? 'rotate-180 text-slate-700' : ''}`} />
           </div>
         </button>
 
         {open && (
-          <div className="border-t border-slate-100 bg-slate-50/70 p-3.5 space-y-3">
+          <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-3.5 space-y-3">
             {r.dyn && (
-              <p className="text-[11px] text-blue-800 font-semibold bg-blue-50 border border-blue-100 rounded-xl p-2.5">
-                Dépense dynamique : le total ({fmt(r.montant)} {curShort}) suit automatiquement les pèlerins ajoutés ou retirés ({fmt(r.unit)} {curShort} × {r.targets.length}).
+              <p className="text-[11px] text-slate-700 font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2">
+                <RefreshCw size={12} className="text-slate-500 shrink-0" />
+                <span>Dépense automatique : le total ({fmt(r.montant)} {curShort}) suit automatiquement les pèlerins ({fmt(r.unit)} {curShort} × {r.targets.length}).</span>
               </p>
             )}
             {renderPelerinChips(r)}
@@ -1932,7 +1932,9 @@ export default function ComptabiliteHajj() {
         {list.map(renderRow)}
       </div>
     ) : (
-      <div className={nested ? 'p-2.5 space-y-2 bg-slate-50 border-t border-slate-100' : 'space-y-2.5'}>{list.map(renderRow)}</div>
+      <div className={nested ? 'divide-y divide-slate-100 border-t border-slate-100' : 'bg-white border border-slate-200/80 rounded-2xl divide-y divide-slate-100 overflow-hidden shadow-xs'}>
+        {list.map(renderRow)}
+      </div>
     )
 
   const detailRow = detailId ? rows.find(r => r.d.id === detailId) : undefined
@@ -1949,11 +1951,10 @@ export default function ComptabiliteHajj() {
 
   return (
     <div className="min-h-screen bg-slate-50 md:bg-transparent text-slate-800">
-      {/* ── TOAST NATIF FLOTTANT (centré sur tout l'écran) ── */}
+      {/* ── TOAST NATIF FLOTTANT (centré en haut mobile, bas-droite discret PC) ── */}
       {toast && (
         <div
-          className="fixed inset-x-0 z-[10002] pointer-events-none flex justify-center px-4"
-          style={{ top: 'max(0.85rem, calc(env(safe-area-inset-top) + 0.5rem))' }}
+          className="fixed inset-x-0 md:inset-x-auto md:right-6 md:bottom-6 z-[10002] pointer-events-none flex justify-center md:justify-end px-4 md:px-0 top-[max(0.85rem,calc(env(safe-area-inset-top)+0.5rem))] md:top-auto"
         >
           <div
             onClick={() => setToast(null)}
@@ -2773,397 +2774,502 @@ export default function ComptabiliteHajj() {
       </div>
 
       {/* =================================================================== */}
-      {/* 💻 VERSION PC / TABLETTE (100% INCHANGÉE `hidden md:block`)         */}
+      {/* 💻 VERSION PC / TABLETTE — REFONTE FINTECH SOBRE & CENTRÉE          */}
+      {/*    Conteneur max-w-[1180px] : zéro étirement, Vert=Bénéf, Rouge=Dép */}
       {/* =================================================================== */}
-      <div className="hidden md:block w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8 pb-24 overflow-x-hidden text-slate-800">
-
-        {/* HEADER RESPONSIVE (Sélecteur d'année masqué sur mobile) */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 md:mb-5">
+      <div className="hidden md:block w-full min-w-0 max-w-[1180px] mx-auto px-6 py-6 pb-20 text-slate-800 space-y-5">
+        {/* 1. EN-TÊTE ÉDITORIAL COMPACT SUR UNE LIGNE */}
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 tracking-tight leading-tight flex items-center gap-2 flex-wrap">
-              <span>Comptabilité & Dépenses</span>
-              <span className={`text-xs px-2.5 py-1 rounded-xl border font-black uppercase ${HAJJ_CURRENCY_MAP[selectedDevise].badgeClass}`}>
-                {HAJJ_CURRENCY_MAP[selectedDevise].label}
-              </span>
+            <h1 className="text-2xl font-black text-slate-950 tracking-tight leading-tight">
+              Comptabilité
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
-              Comptabilité séparée par devise — aucun mélange entre FCFA, Euro et Dollar.
+            <p className="text-xs font-medium text-slate-400 mt-0.5">
+              {data.length} pèlerin{data.length > 1 ? 's' : ''} · {HAJJ_CURRENCY_MAP[selectedDevise].label} · Totaux strictement séparés par devise
             </p>
           </div>
-          <div className="flex w-full sm:w-auto items-center justify-end gap-2 shrink-0">
-            <div className="hidden md:block">
-              <YearSelector />
+
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Sélecteur de devise sobre segmenté */}
+            <div className="inline-flex items-center gap-0.5 p-1 bg-white border border-slate-200/90 rounded-xl shadow-2xs">
+              {HAJJ_CURRENCIES.map(cur => {
+                const active = selectedDevise === cur.code
+                return (
+                  <button
+                    key={cur.code}
+                    type="button"
+                    onClick={() => handleSelectDevise(cur.code)}
+                    className={`h-8 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                      active
+                        ? 'bg-slate-900 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span>{cur.shortLabel}</span>
+                    <span className={`text-[10px] tabular-nums ${active ? 'text-slate-300' : 'text-slate-400'}`}>
+                      {deviseCounts[cur.code] ?? 0}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
+
+            <YearSelector />
+
             <button
               type="button"
               onClick={() => {
                 setTab('depenses')
                 openNew()
               }}
-              className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-black shadow-sm transition-all cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-black shadow-xs transition cursor-pointer shrink-0"
             >
-              <Plus size={16} /> <span>Nouvelle dépense ({curSymbol})</span>
+              <Plus size={15} />
+              <span>Nouvelle dépense ({curSymbol})</span>
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* SÉLECTEUR DE DEVISE STRICT (FCFA | EUR | USD) */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <HajjCurrencyTabs
-            value={selectedDevise}
-            onChange={(next) => {
-              setSelectedDevise(next)
-              setExpandedAgence(null)
-              setExpandedDepense(null)
-              setExpandedPelerin(null)
-              setDetailId(null)
-              resetFilters()
-            }}
-            counts={deviseCounts}
-          />
-          <span className="text-[11px] font-bold text-slate-400">
-            {data.length} pèlerin(s) en {HAJJ_CURRENCY_MAP[selectedDevise].label}
-          </span>
-        </div>
+        {/* 2. BARRE D'ONGLETS SEGMENTÉS CLAIRS + EXPORT */}
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="inline-grid grid-cols-2 gap-1 p-1 bg-slate-200/70 rounded-2xl w-full max-w-[360px]">
+            <button
+              type="button"
+              onClick={() => setTab('apercu')}
+              className={`h-9 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition cursor-pointer ${
+                tab === 'apercu'
+                  ? 'bg-white text-slate-950 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <LayoutDashboard size={14} className={tab === 'apercu' ? 'text-slate-900' : 'text-slate-400'} />
+              <span>Vue d&apos;ensemble</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('depenses')}
+              className={`h-9 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition cursor-pointer ${
+                tab === 'depenses'
+                  ? 'bg-white text-slate-950 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Receipt size={14} className={tab === 'depenses' ? 'text-rose-600' : 'text-slate-400'} />
+              <span>Dépenses</span>
+              <span
+                className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
+                  tab === 'depenses' ? 'bg-rose-50 text-rose-700' : 'bg-white/60 text-slate-500'
+                }`}
+              >
+                {depenses.length}
+              </span>
+            </button>
+          </div>
 
-        {/* BARRE D'ONGLETS UNIFIÉE (MOBILE & BUREAU) */}
-        <div className="grid grid-cols-2 gap-1.5 p-1.5 bg-slate-200/80 rounded-2xl mb-5 max-w-lg">
           <button
             type="button"
-            onClick={() => setTab('apercu')}
-            className={`py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${tab === 'apercu' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
+            onClick={exportCsv}
+            disabled={filteredRows.length === 0}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold shadow-2xs transition disabled:opacity-40 cursor-pointer"
           >
-            <LayoutDashboard size={15} className={tab === 'apercu' ? 'text-blue-600' : 'text-slate-500'} />
-            <span>Vue d'ensemble</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('depenses')}
-            className={`py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${tab === 'depenses' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-          >
-            <Receipt size={15} className={tab === 'depenses' ? 'text-rose-600' : 'text-slate-500'} />
-            <span>Dépenses</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${tab === 'depenses' ? 'bg-blue-600 text-white' : 'bg-slate-300 text-slate-700'}`}>
-              {depenses.length}
-            </span>
+            <Download size={14} className="text-slate-500" />
+            <span>Exporter CSV</span>
           </button>
         </div>
 
         {loading ? (
           <div className="flex items-center justify-center py-28">
-            <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-slate-900 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : tab === 'apercu' ? (
-          <>
-            {/* ---- CARDS RÉSUMÉ DE TRÉSORERIE ---- */}
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3.5 mb-6">
-              <div className="bg-blue-600 p-4 rounded-2xl text-white shadow-xs col-span-2 lg:col-span-1 flex flex-col justify-between">
-                <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-blue-100">Encaissé Total</span>
-                  <div className="p-1.5 bg-white/15 rounded-xl"><Wallet size={16} /></div>
-                </div>
-                <div>
-                  <h3 className="text-xl sm:text-2xl font-black tabular-nums">{fmt(totalEncaisse)} <span className="text-xs font-bold text-blue-200">{curShort}</span></h3>
-                  <p className="text-[10px] text-blue-100 font-medium mt-0.5">Sur {fmt(totalAttendu)} {curShort} attendus</p>
-                </div>
-              </div>
+          (() => {
+            const margePct = totalEncaisse > 0 ? Math.round((beneficeReel / totalEncaisse) * 100) : 0
+            const encaisseMoyen = data.length > 0 ? Math.round(totalEncaisse / data.length) : 0
+            const coutMoyen = data.length > 0 ? Math.round(totalDepenses / data.length) : 0
+            const margeMoyenne = encaisseMoyen - coutMoyen
 
-              <button
-                type="button"
-                onClick={() => setTab('depenses')}
-                className="text-left bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between active:bg-slate-50 cursor-pointer"
-              >
-                <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Dépensé</span>
-                  <div className="p-1.5 bg-amber-50 text-amber-600 rounded-xl"><DollarSign size={16} /></div>
-                </div>
-                <div>
-                  <h3 className="text-base sm:text-xl font-black text-slate-900 tabular-nums">{fmt(totalDepenses)} <span className="text-xs font-bold text-slate-400">{curShort}</span></h3>
-                  <p className="text-[10px] text-slate-400 font-medium mt-0.5">{depenses.length} écriture(s)</p>
-                </div>
-              </button>
-
-              <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Bénéfice Réel</span>
-                  <div className={`p-1.5 rounded-xl ${beneficeReel >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
-                    <Landmark size={16} />
-                  </div>
-                </div>
-                <div>
-                  <h3 className={`text-base sm:text-xl font-black tabular-nums ${beneficeReel >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                    {beneficeReel > 0 ? '+' : ''}{fmt(beneficeReel)} <span className="text-xs font-bold text-slate-400">{curShort}</span>
-                  </h3>
-                  <p className="text-[10px] text-slate-400 font-medium mt-0.5">Encaissé moins sorties</p>
-                </div>
-              </div>
-
-              <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Reste à Recouvrer</span>
-                  <div className="p-1.5 bg-slate-100 text-slate-600 rounded-xl"><CreditCard size={16} /></div>
-                </div>
-                <div>
-                  <h3 className="text-base sm:text-xl font-black text-amber-700 tabular-nums">{fmt(totalRestant)} <span className="text-xs font-bold text-slate-400">{curShort}</span></h3>
-                  <p className="text-[10px] text-slate-400 font-medium mt-0.5">{enAttente.length} dossier(s) incomplet(s)</p>
-                </div>
-              </div>
-
-              <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Recouvrement</span>
-                  <div className="p-1.5 bg-blue-50 text-blue-600 rounded-xl"><TrendingUp size={16} /></div>
-                </div>
-                <div>
-                  <h3 className="text-base sm:text-xl font-black text-slate-900 tabular-nums">{tauxRecouvrement}%</h3>
-                  <div className="mt-1.5 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${tauxRecouvrement}%` }} />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* ---- APERÇU DES DÉPENSES PAR NATURE ---- */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 mb-5">
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 bg-amber-50 rounded-xl text-amber-600"><Receipt size={16} /></div>
-                  <h2 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wide">Dépenses par nature</h2>
-                </div>
-                <button type="button" onClick={() => setTab('depenses')} className="text-xs font-black text-blue-600 active:text-blue-800 py-1 cursor-pointer">
-                  Gérer les dépenses →
-                </button>
-              </div>
-              {natures.length === 0 ? (
-                <p className="text-xs text-slate-400 font-bold text-center py-6">Aucune dépense enregistrée.</p>
-              ) : (
-                renderNatureBars(5)
-              )}
-            </div>
-
-            {/* ---- PAR PACKAGE ---- */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 mb-5">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="p-2 bg-blue-50 rounded-xl text-blue-600"><Package size={16} /></div>
-                <h2 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wide">Recouvrement par Forfait / Package</h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {Object.entries(packages).map(([nom, pkg]) => {
-                  const taux = pkg.attendu > 0 ? Math.round((pkg.encaisse / pkg.attendu) * 100) : 0
-                  return (
-                    <div key={nom} className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="font-bold text-slate-900 text-xs truncate">{nom}</span>
-                          <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
-                            {pkg.count} pèlerin(s)
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-xs mb-1">
-                          <span className="text-emerald-700 font-bold">{fmt(pkg.encaisse)} {curShort}</span>
-                          <span className="text-slate-400">/ {fmt(pkg.attendu)} {curShort}</span>
-                        </div>
-                        <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                          <div className="h-full bg-blue-600 rounded-full" style={{ width: `${taux}%` }} />
-                        </div>
-                      </div>
-                      <div className="flex justify-between items-center text-[10px] font-bold text-slate-400 mt-2">
-                        <span>Reste : {fmt(pkg.attendu - pkg.encaisse)} {curShort}</span>
-                        <span>{taux}%</span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* ---- PAR AGENCE / PARTENAIRE ---- */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="p-2 bg-blue-50 rounded-xl text-blue-600"><BarChart2 size={16} /></div>
-                <h2 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wide">Situation par Agence & Partenaire</h2>
-              </div>
-              <div className="space-y-2">
-                {Object.entries(agences).sort((a, b) => b[1].encaisse - a[1].encaisse).map(([nom, agc]) => {
-                  const taux = agc.attendu > 0 ? Math.round((agc.encaisse / agc.attendu) * 100) : 0
-                  const isOpen = expandedAgence === nom
-                  return (
-                    <div key={nom} className="border border-slate-200 rounded-xl overflow-hidden">
-                      <button
-                        onClick={() => setExpandedAgence(isOpen ? null : nom)}
-                        className="w-full p-3.5 bg-slate-50 hover:bg-slate-100 active:bg-slate-100 transition-colors flex items-center justify-between text-left cursor-pointer"
+            return (
+              <div className="space-y-6">
+                {/* 3. RANGÉE 4 KPI ÉQUILIBRÉS (Vert = Bénéfice, Rouge = Dépenses, Neutre = Encaissé/Reste) */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* KPI 1 : Bénéfice réel (carte ardoise sobre mise en valeur) */}
+                  <div className="bg-[#0F172A] text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[132px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
+                        Bénéfice réel
+                      </span>
+                      <span
+                        className={`text-[10.5px] font-black px-2 py-0.5 rounded-full tabular-nums ${
+                          beneficeReel >= 0
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : 'bg-rose-500/20 text-rose-300'
+                        }`}
                       >
-                        <div className="min-w-0 pr-2">
-                          <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">{nom}</p>
-                          <p className="text-[10px] text-slate-400 font-medium">{agc.pelerins.length} pèlerin(s)</p>
-                        </div>
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <div className="text-right">
-                            <p className="text-xs font-black text-emerald-700">{fmt(agc.encaisse)} {curSymbol}</p>
-                            <p className="text-[10px] text-slate-400">{taux}% recouvré</p>
-                          </div>
-                          {isOpen ? <ChevronUp size={16} className="text-slate-400" /> : <ChevronDown size={16} className="text-slate-400" />}
-                        </div>
-                      </button>
+                        {beneficeReel >= 0 ? 'Excédent' : 'Déficit'}
+                        {totalEncaisse > 0 ? ` · ${margePct}%` : ''}
+                      </span>
+                    </div>
+                    <div className="mt-3">
+                      <p
+                        className={`text-2xl font-black tabular-nums tracking-tight leading-none ${
+                          beneficeReel >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                        }`}
+                      >
+                        {beneficeReel > 0 ? '+' : ''}
+                        {fmt(beneficeReel)} <span className="text-xs font-bold opacity-80">{curShort}</span>
+                      </p>
+                      <p className="text-[11px] text-slate-400 font-medium mt-1.5">
+                        Encaissé moins dépenses
+                      </p>
+                    </div>
+                  </div>
 
-                      {isOpen && (
-                        <div className="p-3 sm:p-4 border-t border-slate-200 bg-white">
-                          <div className="space-y-1.5">
-                            {agc.pelerins.map((p, i) => {
-                              const restant = (Number(p.prix_package) || 0) - (Number(p.total_paye) || 0)
-                              const solde = restant <= 0
-                              return (
-                                <div key={p.id || i} className="flex items-center justify-between gap-2 p-2.5 bg-slate-50 rounded-lg text-xs">
-                                  <div className="min-w-0">
-                                    <p className="font-bold text-slate-800 truncate">{p.prenom} {p.nom_complet || p.nom}</p>
-                                    <p className="text-[10px] text-slate-400 font-mono truncate">{p.num_passeport || 'Sans passeport'}</p>
-                                  </div>
-                                  <div className="text-right shrink-0">
-                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${solde ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                                      {solde ? 'Soldé' : `Reste: ${fmt(restant)} ${curShort}`}
-                                    </span>
-                                  </div>
+                  {/* KPI 2 : Total encaissé */}
+                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between min-h-[132px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
+                        Total encaissé
+                      </span>
+                      <span className="text-[11px] font-black text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full tabular-nums">
+                        {tauxRecouvrement}%
+                      </span>
+                    </div>
+                    <div className="mt-3">
+                      <p className="text-2xl font-black text-slate-950 tabular-nums tracking-tight leading-none">
+                        {fmt(totalEncaisse)} <span className="text-xs font-bold text-slate-400">{curShort}</span>
+                      </p>
+                      <div className="mt-2.5 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-slate-900 rounded-full transition-all"
+                          style={{ width: `${tauxRecouvrement}%` }}
+                        />
+                      </div>
+                      <p className="text-[10.5px] text-slate-400 font-medium mt-1.5 tabular-nums">
+                        Sur {fmt(totalAttendu)} {curShort} attendus
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* KPI 3 : Total dépenses (Rouge) */}
+                  <button
+                    type="button"
+                    onClick={() => setTab('depenses')}
+                    className="text-left bg-white hover:border-rose-200 rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between min-h-[132px] transition cursor-pointer group"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
+                        Total dépenses
+                      </span>
+                      <span className="p-1.5 rounded-lg bg-rose-50 text-rose-600">
+                        <Receipt size={14} />
+                      </span>
+                    </div>
+                    <div className="mt-3">
+                      <p className="text-2xl font-black text-rose-600 tabular-nums tracking-tight leading-none">
+                        -{fmt(totalDepenses)} <span className="text-xs font-bold text-rose-400">{curShort}</span>
+                      </p>
+                      <p className="text-[11px] text-slate-400 font-medium mt-1.5 group-hover:text-slate-600 transition">
+                        {depenses.length} écriture{depenses.length > 1 ? 's' : ''} · Voir le journal →
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* KPI 4 : Reste à recouvrer (sobre ardoise) */}
+                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between min-h-[132px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
+                        Reste à recouvrer
+                      </span>
+                      <span className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
+                        <CreditCard size={14} />
+                      </span>
+                    </div>
+                    <div className="mt-3">
+                      <p className="text-2xl font-black text-slate-900 tabular-nums tracking-tight leading-none">
+                        {fmt(totalRestant)} <span className="text-xs font-bold text-slate-400">{curShort}</span>
+                      </p>
+                      <p className="text-[11px] text-slate-400 font-medium mt-1.5">
+                        {enAttente.length} dossier{enAttente.length > 1 ? 's' : ''} à solder
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. GRILLE 2 COLONNES ÉQUILIBRÉE (7 / 5 — zéro sensation d'étirement) */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* COLONNE GAUCHE (7 cols) : Forfaits + Agences & Partenaires */}
+                  <div className="lg:col-span-7 space-y-5 min-w-0">
+                    {/* Recouvrement par Forfait / Package */}
+                    <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+                      <div className="flex items-center justify-between gap-2 pb-3.5 mb-4 border-b border-slate-100">
+                        <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                          <Package size={15} className="text-slate-500" />
+                          <span>Recouvrement par forfait</span>
+                        </h2>
+                        <span className="text-[11px] font-semibold text-slate-400">
+                          {Object.keys(packages).length} forfait{Object.keys(packages).length > 1 ? 's' : ''}
+                        </span>
+                      </div>
+
+                      {Object.keys(packages).length === 0 ? (
+                        <p className="text-xs text-slate-400 font-medium text-center py-6">
+                          Aucun pèlerin dans cette devise.
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {Object.entries(packages).map(([nom, pkg]) => {
+                            const taux = pkg.attendu > 0 ? Math.round((pkg.encaisse / pkg.attendu) * 100) : 0
+                            const restePkg = Math.max(0, pkg.attendu - pkg.encaisse)
+                            return (
+                              <div key={nom} className="p-4 bg-slate-50/75 border border-slate-200/70 rounded-xl space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold text-slate-900 text-xs truncate">{nom}</span>
+                                  <span className="text-[10.5px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
+                                    {pkg.count} pers.
+                                  </span>
                                 </div>
-                              )
-                            })}
-                          </div>
+                                <div className="flex items-baseline justify-between text-xs tabular-nums">
+                                  <span className="font-black text-slate-900">{fmt(pkg.encaisse)} {curShort}</span>
+                                  <span className="text-slate-400 text-[11px]">/ {fmt(pkg.attendu)} {curShort}</span>
+                                </div>
+                                <div className="h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full ${taux >= 100 ? 'bg-emerald-500' : 'bg-slate-800'}`}
+                                    style={{ width: `${Math.min(100, taux)}%` }}
+                                  />
+                                </div>
+                                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 tabular-nums">
+                                  <span>{restePkg === 0 ? 'Soldé' : `Reste ${fmt(restePkg)} ${curShort}`}</span>
+                                  <span className={taux >= 100 ? 'text-emerald-600 font-black' : 'text-slate-700 font-bold'}>{taux}%</span>
+                                </div>
+                              </div>
+                            )
+                          })}
                         </div>
                       )}
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            {/* ======================= ONGLET DÉPENSES ======================= */}
+                    </section>
 
-            {/* Stats en grille 2x2 propre sur mobile et 4 colonnes sur PC */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-4 sm:mb-5">
-              <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total dépensé</span>
-                <h3 className="text-base sm:text-xl font-black text-rose-600 tabular-nums mt-1">-{fmt(totalDepenses)} <span className="text-xs text-slate-400">{curShort}</span></h3>
-              </div>
-              <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Écritures</span>
-                <h3 className="text-base sm:text-xl font-black text-slate-900 tabular-nums mt-1">{depenses.length}</h3>
-              </div>
-              <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Coût moyen / pèlerin</span>
-                <h3 className="text-base sm:text-xl font-black text-slate-900 tabular-nums mt-1">
-                  {fmt(data.length ? totalDepenses / data.length : 0)} <span className="text-xs text-slate-400">{curShort}</span>
-                </h3>
-              </div>
-              <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Bénéfice réel</span>
-                <h3 className={`text-base sm:text-xl font-black tabular-nums mt-1 ${beneficeReel >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                  {beneficeReel > 0 ? '+' : ''}{fmt(beneficeReel)} <span className="text-xs text-slate-400">{curShort}</span>
-                </h3>
-              </div>
-            </div>
+                    {/* Situation par Agence & Partenaire */}
+                    <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                          <BarChart2 size={15} className="text-slate-500" />
+                          <span>Situation par agence &amp; partenaire</span>
+                        </h2>
+                        <span className="text-[11px] font-semibold text-slate-400">
+                          {Object.keys(agences).length} groupe{Object.keys(agences).length > 1 ? 's' : ''}
+                        </span>
+                      </div>
 
-            {/* Répartition par nature (repliable sur mobile) */}
-            {natures.length > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 mb-4 sm:mb-5">
-                <button
-                  type="button"
-                  onClick={() => setShowNatureBars(v => !v)}
-                  className="w-full flex items-center justify-between md:cursor-default cursor-pointer"
-                >
-                  <h2 className="text-xs font-black text-slate-900 uppercase tracking-wide">Répartition par nature</h2>
-                  <span className="flex items-center gap-2">
-                    {effectiveNature !== 'all' && (
-                      <span
-                        role="button"
-                        onClick={e => {
-                          e.stopPropagation()
-                          setFilterNature('all')
-                        }}
-                        className="text-[11px] font-bold text-blue-600 py-0.5"
-                      >
-                        Tout afficher
-                      </span>
-                    )}
-                    <ChevronDown size={16} className={`md:hidden text-slate-400 transition-transform ${showNatureBars ? 'rotate-180' : ''}`} />
-                  </span>
-                </button>
-                <div className={`${showNatureBars ? 'block' : 'hidden'} md:block mt-3.5`}>{renderNatureBars()}</div>
-              </div>
-            )}
+                      <div className="divide-y divide-slate-100">
+                        {Object.entries(agences).sort((a, b) => b[1].encaisse - a[1].encaisse).map(([nom, agc]) => {
+                          const taux = agc.attendu > 0 ? Math.round((agc.encaisse / agc.attendu) * 100) : 0
+                          const isOpen = expandedAgence === nom
+                          return (
+                            <div key={nom}>
+                              <button
+                                type="button"
+                                onClick={() => setExpandedAgence(isOpen ? null : nom)}
+                                className="w-full px-5 py-3.5 hover:bg-slate-50/90 transition-colors flex items-center justify-between text-left cursor-pointer"
+                              >
+                                <div className="min-w-0 pr-3">
+                                  <p className="font-bold text-slate-900 text-sm truncate">{nom}</p>
+                                  <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                                    {agc.pelerins.length} pèlerin{agc.pelerins.length > 1 ? 's' : ''} · {taux}% recouvré
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-3 shrink-0">
+                                  <div className="text-right tabular-nums">
+                                    <p className="text-sm font-black text-slate-900">{fmt(agc.encaisse)} {curShort}</p>
+                                    <p className="text-[10.5px] text-slate-400 font-medium">/ {fmt(agc.attendu)} {curShort}</p>
+                                  </div>
+                                  <ChevronDown size={15} className={`text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-slate-700' : ''}`} />
+                                </div>
+                              </button>
 
-            {/* Barre d'outils unifiée & responsive */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 mb-4 space-y-3">
-              <div className="flex gap-2">
-                {searchBox}
-                <button
-                  type="button"
-                  onClick={() => setShowFilters(true)}
-                  className="md:hidden relative w-11 shrink-0 rounded-xl bg-slate-50 border border-slate-200 active:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer"
-                  aria-label="Filtrer et trier"
-                >
-                  <SlidersHorizontal size={16} />
-                  {activeFilterCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full bg-blue-600 text-white text-[9px] font-black flex items-center justify-center">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={openNew}
-                  className="hidden md:inline-flex items-center gap-1.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black cursor-pointer shrink-0"
-                >
-                  <Plus size={15} /> Nouvelle dépense
-                </button>
-              </div>
+                              {isOpen && (
+                                <div className="px-5 py-3 bg-slate-50/70 border-t border-slate-100 space-y-1.5">
+                                  {agc.pelerins.map((p, i) => {
+                                    const restant = (Number(p.prix_package) || 0) - (Number(p.total_paye) || 0)
+                                    const solde = restant <= 0
+                                    return (
+                                      <Link
+                                        key={p.id || i}
+                                        href={`/hajj/pelerin?id=${p.id}`}
+                                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200/70 rounded-xl text-xs transition group"
+                                      >
+                                        <div className="min-w-0">
+                                          <p className="font-bold text-slate-800 group-hover:text-blue-600 transition-colors truncate">
+                                            {p.prenom} {p.nom_complet || p.nom}
+                                          </p>
+                                          <p className="text-[10.5px] text-slate-400 font-mono truncate">{p.num_passeport || 'Sans passeport'}</p>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                          <span
+                                            className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full tabular-nums ${
+                                              solde
+                                                ? 'bg-emerald-50 text-emerald-700'
+                                                : 'bg-slate-100 text-slate-700'
+                                            }`}
+                                          >
+                                            {solde ? 'Soldé' : `Reste ${fmt(restant)} ${curShort}`}
+                                          </span>
+                                          <ChevronRight size={13} className="text-slate-300 group-hover:text-blue-600 transition-colors" />
+                                        </div>
+                                      </Link>
+                                    )
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </section>
+                  </div>
 
-              {viewSwitch}
+                  {/* COLONNE DROITE STICKY (5 cols) : Répartition Dépenses (Rouge) + Indicateurs unitaires */}
+                  <aside className="lg:col-span-5 lg:sticky lg:top-6 space-y-5 min-w-0">
+                    {/* Répartition des dépenses par nature */}
+                    <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+                      <div className="flex items-center justify-between gap-3 pb-3.5 mb-4 border-b border-slate-100">
+                        <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-rose-500" />
+                          <span>Dépenses par nature</span>
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => setTab('depenses')}
+                          className="text-xs font-bold text-slate-500 hover:text-slate-900 transition cursor-pointer"
+                        >
+                          Tout voir →
+                        </button>
+                      </div>
 
-              <div className="hidden md:flex gap-2">
-                {sortSelect}
-                <button
-                  type="button"
-                  onClick={exportCsv}
-                  disabled={filteredRows.length === 0}
-                  className="px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-black flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
-                  title="Exporter en CSV"
-                >
-                  <Download size={14} /> CSV
-                </button>
-              </div>
+                      {natures.length === 0 ? (
+                        <div className="py-8 text-center space-y-2">
+                          <p className="text-xs text-slate-400 font-semibold">
+                            Aucune dépense enregistrée en {HAJJ_CURRENCY_MAP[selectedDevise].label}.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTab('depenses')
+                              openNew()
+                            }}
+                            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                          >
+                            <Plus size={13} /> Ajouter une dépense
+                          </button>
+                        </div>
+                      ) : (
+                        renderNatureBars(7)
+                      )}
+                    </section>
 
-              <div className="hidden md:block space-y-2">
-                {renderTypeChips()}
-                {natures.length > 0 && renderNatureChips()}
-              </div>
-
-              {natures.length > 0 && (
-                <div className="md:hidden pt-1">
-                  {renderNatureChips()}
+                    {/* Indicateurs unitaires moyens par pèlerin */}
+                    <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3">
+                      <h2 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                        Moyennes par pèlerin ({data.length})
+                      </h2>
+                      <div className="divide-y divide-slate-100 text-xs">
+                        <div className="py-2.5 flex items-center justify-between">
+                          <span className="font-semibold text-slate-500">Encaissement moyen</span>
+                          <span className="font-black text-slate-900 tabular-nums">
+                            {fmt(encaisseMoyen)} {curShort}
+                          </span>
+                        </div>
+                        <div className="py-2.5 flex items-center justify-between">
+                          <span className="font-semibold text-slate-500">Coût dépensé moyen</span>
+                          <span className="font-black text-rose-600 tabular-nums">
+                            -{fmt(coutMoyen)} {curShort}
+                          </span>
+                        </div>
+                        <div className="pt-2.5 flex items-center justify-between">
+                          <span className="font-bold text-slate-800">Marge nette moyenne</span>
+                          <span
+                            className={`font-black tabular-nums ${
+                              margeMoyenne >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                            }`}
+                          >
+                            {margeMoyenne > 0 ? '+' : ''}
+                            {fmt(margeMoyenne)} {curShort}
+                          </span>
+                        </div>
+                      </div>
+                    </section>
+                  </aside>
                 </div>
-              )}
+              </div>
+            )
+          })()
+        ) : (
+          /* ======================= ONGLET DÉPENSES PC (JOURNAL BANCAIRE SOBRE) ======================= */
+          <div className="space-y-5">
+            {/* 4 mini-compteurs sobres alignés */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">Total dépensé</span>
+                <p className="text-xl font-black text-rose-600 tabular-nums mt-1">
+                  -{fmt(totalDepenses)} <span className="text-xs text-rose-400">{curShort}</span>
+                </p>
+              </div>
+              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">Écritures</span>
+                <p className="text-xl font-black text-slate-900 tabular-nums mt-1">{depenses.length}</p>
+              </div>
+              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">Coût moyen / pèlerin</span>
+                <p className="text-xl font-black text-slate-900 tabular-nums mt-1">
+                  {fmt(data.length ? totalDepenses / data.length : 0)} <span className="text-xs text-slate-400">{curShort}</span>
+                </p>
+              </div>
+              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">Bénéfice réel</span>
+                <p className={`text-xl font-black tabular-nums mt-1 ${beneficeReel >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  {beneficeReel > 0 ? '+' : ''}
+                  {fmt(beneficeReel)} <span className="text-xs opacity-70">{curShort}</span>
+                </p>
+              </div>
             </div>
 
-            {/* Résumé du résultat */}
-            <div className="flex items-center justify-between px-1 mb-3 text-xs font-bold text-slate-500">
+            {/* Barre d'outils compacte (2 lignes max) */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-3">
+              <div className="flex items-center gap-3 flex-wrap">
+                {searchBox}
+                <div className="w-[310px] shrink-0">{viewSwitch}</div>
+                <div className="w-[210px] shrink-0">{sortSelect}</div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-slate-100">
+                <div className="space-y-1.5">
+                  {renderTypeChips()}
+                  {natures.length > 0 && renderNatureChips()}
+                </div>
+              </div>
+            </div>
+
+            {/* Ligne de synthèse du filtre actif */}
+            <div className="flex items-center justify-between px-1 text-xs font-semibold text-slate-500">
               <span>
-                {filteredRows.length} écriture(s)
+                {filteredRows.length} écriture{filteredRows.length > 1 ? 's' : ''} affichée{filteredRows.length > 1 ? 's' : ''}
                 {hasActiveFilter && (
-                  <button type="button" onClick={resetFilters} className="ml-2 text-blue-600 underline cursor-pointer">
-                    Réinitialiser
+                  <button type="button" onClick={resetFilters} className="ml-2 text-slate-900 underline font-bold cursor-pointer">
+                    Réinitialiser les filtres
                   </button>
                 )}
               </span>
-              <span className="text-rose-700 font-black tabular-nums">-{fmt(filteredTotal)} {curSymbol}</span>
+              <span className="text-rose-600 font-black tabular-nums">
+                Total affiché : -{fmt(filteredTotal)} {curSymbol}
+              </span>
             </div>
 
-            {/* Contenu selon la vue */}
+            {/* Contenu principal selon la vue */}
             {filteredRows.length === 0 ? (
-              <div className="text-center py-14 text-xs text-slate-400 font-bold border-2 border-dashed border-slate-200 rounded-2xl bg-white">
-                {depenses.length === 0 ? `Aucune dépense en ${HAJJ_CURRENCY_MAP[selectedDevise].label} enregistrée pour le moment.` : 'Aucune dépense ne correspond aux critères.'}
+              <div className="text-center py-14 text-xs text-slate-400 font-bold border border-dashed border-slate-300 rounded-2xl bg-white">
+                {depenses.length === 0
+                  ? `Aucune dépense en ${HAJJ_CURRENCY_MAP[selectedDevise].label} enregistrée pour le moment.`
+                  : 'Aucune dépense ne correspond aux filtres sélectionnés.'}
               </div>
             ) : viewMode === 'liste' ? (
               renderRowList(filteredRows)
@@ -3172,79 +3278,93 @@ export default function ComptabiliteHajj() {
                 {groupedByNature.map(g => {
                   const collapsed = collapsedNatures.includes(g.libelle)
                   const pct = filteredTotal > 0 ? Math.round((g.total / filteredTotal) * 100) : 0
+                  const CatIcon = LIBELLE_ICON[g.libelle] ?? Receipt
                   return (
-                    <div key={g.libelle} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                    <div key={g.libelle} className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
                       <button
                         type="button"
                         onClick={() =>
                           setCollapsedNatures(c => (c.includes(g.libelle) ? c.filter(x => x !== g.libelle) : [...c, g.libelle]))
                         }
-                        className="w-full p-3.5 sm:p-4 text-left active:bg-slate-50 cursor-pointer"
+                        className="w-full p-4 text-left hover:bg-slate-50/70 transition cursor-pointer"
                       >
                         <div className="flex items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="font-black text-slate-900 text-xs sm:text-sm truncate">{g.libelle}</p>
-                            <p className="text-[11px] text-slate-400 font-medium">{g.rows.length} écriture(s) • {pct}% du total</p>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                              <CatIcon size={16} />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-900 text-sm truncate">{g.libelle}</p>
+                              <p className="text-[11px] text-slate-400 font-medium">{g.rows.length} écriture{g.rows.length > 1 ? 's' : ''} · {pct}% du total</p>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <p className="text-xs sm:text-sm font-black text-rose-600 tabular-nums">-{fmt(g.total)} {curShort}</p>
-                            <ChevronDown size={16} className={`text-slate-400 transition-transform ${collapsed ? '' : 'rotate-180'}`} />
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <p className="text-sm font-black text-rose-600 tabular-nums">-{fmt(g.total)} {curShort}</p>
+                            <ChevronDown size={15} className={`text-slate-400 transition-transform ${collapsed ? '' : 'rotate-180'}`} />
                           </div>
                         </div>
-                        <div className="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-amber-500 rounded-full" style={{ width: `${pct}%` }} />
+                        <div className="mt-3 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div className="h-full bg-rose-500 rounded-full" style={{ width: `${pct}%` }} />
                         </div>
                       </button>
-                      {!collapsed && (
-                        <div className={isMobile ? 'border-t border-slate-100' : ''}>{renderRowList(g.rows, true)}</div>
-                      )}
+                      {!collapsed && renderRowList(g.rows, true)}
                     </div>
                   )
                 })}
               </div>
             ) : (
-              <div className="space-y-2.5">
-                <p className="text-[11px] text-slate-400 font-medium px-1">
-                  {perPelerin.length} pèlerin(s) concerné(s). Le coût correspond à la somme des quote-parts des dépenses affichées.
-                </p>
+              <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs divide-y divide-slate-100">
                 {perPelerin.map(({ p, cout, lignes }) => {
                   const k = String(p.id)
                   const open = expandedPelerin === k
                   const paye = Number(p.total_paye) || 0
                   const net = paye - cout
                   return (
-                    <div key={k} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                    <div key={k}>
                       <button
                         type="button"
                         onClick={() => setExpandedPelerin(open ? null : k)}
-                        className="w-full p-3.5 text-left flex items-center gap-3 active:bg-slate-50 cursor-pointer"
+                        className="w-full px-5 py-3.5 text-left flex items-center gap-4 hover:bg-slate-50/80 transition cursor-pointer"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">{pName(p)}</p>
-                          <p className="text-[10px] sm:text-[11px] text-slate-400 font-mono truncate">{p.num_passeport || 'Sans passeport'}</p>
-                          <p className="text-[11px] text-slate-500 font-semibold mt-0.5">
-                            Payé {fmt(paye)} {curShort} • {lignes.length} charge(s)
+                          <p className="font-bold text-slate-900 text-sm truncate">{pName(p)}</p>
+                          <p className="text-xs text-slate-400 font-medium mt-0.5">
+                            <span className="font-mono">{p.num_passeport || 'Sans passeport'}</span> · Payé {fmt(paye)} {curShort} · {lignes.length} charge{lignes.length > 1 ? 's' : ''}
                           </p>
                         </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-xs sm:text-sm font-black text-rose-600 tabular-nums">-{fmt(cout)} {curShort}</p>
-                          <span
-                            className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-md tabular-nums ${net >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                        <div className="text-right shrink-0 flex items-center gap-4">
+                          <div className="tabular-nums">
+                            <p className="text-sm font-black text-rose-600">-{fmt(cout)} {curShort}</p>
+                            <span
+                              className={`inline-block mt-0.5 text-[11px] font-bold ${
+                                net >= 0 ? 'text-emerald-600' : 'text-rose-600'
                               }`}
-                          >
-                            Marge {net > 0 ? '+' : ''}{fmt(net)} {curShort}
-                          </span>
+                            >
+                              Marge {net > 0 ? '+' : ''}{fmt(net)} {curShort}
+                            </span>
+                          </div>
+                          <ChevronDown size={15} className={`text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
                         </div>
-                        <ChevronDown size={14} className={`text-slate-300 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
                       </button>
                       {open && (
-                        <div className="border-t border-slate-100 bg-slate-50/70 p-3.5 space-y-1.5">
-                          {lignes.map((l, i) => (
-                            <div key={`${l.id}-${i}`} className="flex items-center justify-between text-xs bg-white border border-slate-200 rounded-lg px-3 py-2">
-                              <span className="font-semibold text-slate-700 truncate pr-2">{l.libelle}</span>
-                              <span className="font-black text-rose-600 tabular-nums shrink-0">-{fmt(l.part)} {curShort}</span>
-                            </div>
-                          ))}
+                        <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-3.5 space-y-2">
+                          <div className="space-y-1.5">
+                            {lignes.map((l, i) => (
+                              <div key={`${l.id}-${i}`} className="flex items-center justify-between text-xs bg-white border border-slate-200/80 rounded-xl px-3.5 py-2">
+                                <span className="font-semibold text-slate-700 truncate pr-2">{l.libelle}</span>
+                                <span className="font-black text-rose-600 tabular-nums shrink-0">-{fmt(l.part)} {curShort}</span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="pt-1 flex justify-end">
+                            <Link
+                              href={`/hajj/pelerin?id=${p.id}`}
+                              className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-blue-600 transition"
+                            >
+                              <span>Ouvrir la fiche du pèlerin</span>
+                              <ChevronRight size={13} />
+                            </Link>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -3252,7 +3372,7 @@ export default function ComptabiliteHajj() {
                 })}
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
 
