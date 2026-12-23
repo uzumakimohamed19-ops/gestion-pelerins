@@ -42,10 +42,10 @@ export function HajjCurrencyTabs<T extends HajjCurrency | HajjCurrencyFilter>({
             value === 'ALL'
               ? isHero
                 ? 'bg-white text-blue-700 shadow-sm'
-                : 'bg-slate-900 text-white shadow-sm'
+                : 'bg-slate-900 text-white shadow-sm dark:bg-[#2563EB] dark:text-white dark:shadow-none'
               : isHero
                 ? 'text-blue-100 hover:bg-white/10'
-                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800 dark:text-[#9AA3B2] dark:hover:bg-[#1E222B] dark:hover:text-[#F1F5F9]'
           }`}
         >
           <span>Toutes</span>
@@ -58,7 +58,7 @@ export function HajjCurrencyTabs<T extends HajjCurrency | HajjCurrencyFilter>({
                     : 'bg-white/20 text-white'
                   : isHero
                     ? 'bg-white/15 text-white'
-                    : 'bg-slate-100 text-slate-600'
+                    : 'bg-slate-100 text-slate-600 dark:bg-[#1E222B] dark:text-[#9AA3B2]'
               }`}
             >
               {totalCount}
@@ -79,10 +79,10 @@ export function HajjCurrencyTabs<T extends HajjCurrency | HajjCurrencyFilter>({
               active
                 ? isHero
                   ? 'bg-white text-blue-700 shadow-sm'
-                  : cur.pillActiveClass
+                  : `${cur.pillActiveClass} dark:!bg-[#2563EB] dark:!border-[#2563EB] dark:!text-white dark:shadow-none`
                 : isHero
                   ? 'text-blue-100 hover:bg-white/10'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-[#9AA3B2] dark:hover:bg-[#1E222B] dark:hover:text-[#F1F5F9]'
             }`}
           >
             <span>{cur.shortLabel}</span>
@@ -95,7 +95,7 @@ export function HajjCurrencyTabs<T extends HajjCurrency | HajjCurrencyFilter>({
                       : 'bg-white/20 text-white'
                     : isHero
                       ? 'bg-white/15 text-white'
-                      : 'bg-slate-100 text-slate-500'
+                      : 'bg-slate-100 text-slate-500 dark:bg-[#1E222B] dark:text-[#9AA3B2]'
                 }`}
               >
                 {count}

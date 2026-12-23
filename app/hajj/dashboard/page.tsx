@@ -691,7 +691,7 @@ export default function Dashboard() {
               <Link
                 href="/hajj/ajouter-pelerin"
                 onTouchStart={() => router.prefetch('/hajj/ajouter-pelerin')}
-                className="bg-white text-blue-700 h-8 px-3 rounded-full font-extrabold text-[11px] flex items-center gap-1 shadow-xs active:scale-95 transition-transform shrink-0"
+                className="bg-white text-blue-700 dark:!bg-[#0E1014] dark:!text-[#F1F5F9] dark:border dark:border-white/15 h-8 px-3 rounded-full font-extrabold text-[11px] flex items-center gap-1 shadow-xs dark:shadow-none active:scale-95 transition-transform shrink-0"
               >
                 <UserPlus size={12} />
                 <span>Ajouter</span>
@@ -1004,7 +1004,7 @@ export default function Dashboard() {
 
               <Link
                 href="/hajj/ajouter-pelerin"
-                className="inline-flex items-center gap-2 bg-white text-blue-600 text-xs font-black px-4 py-2.5 rounded-2xl hover:bg-blue-50 transition-all shadow-xs"
+                className="inline-flex items-center gap-2 bg-white text-blue-600 dark:!bg-[#0E1014] dark:!text-[#F1F5F9] dark:border dark:border-white/15 text-xs font-black px-4 py-2.5 rounded-2xl hover:bg-blue-50 dark:hover:!bg-[#161920] transition-all shadow-xs dark:shadow-none"
               >
                 <UserPlus size={14} />
                 Nouveau pèlerin

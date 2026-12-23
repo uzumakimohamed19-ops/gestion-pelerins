@@ -1,6 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 
 export type ThemeMode = 'light' | 'dark'
 
@@ -15,6 +16,7 @@ type UIContextType = {
 const UIContext = createContext<UIContextType | undefined>(undefined)
 
 export function UIProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
   const [hideNavbar, setHideNavbar] = useState<boolean>(false)
   const [theme, setTheme] = useState<ThemeMode>(() => {
     if (typeof window === 'undefined') return 'light'
@@ -22,13 +24,26 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   })
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-    document.documentElement.dataset.theme = theme
-    localStorage.setItem('app-theme', theme)
-  }, [theme])
+    const isAgenceRoute = (pathname || '').startsWith('/agence')
+    const applyDark = theme === 'dark' && !isAgenceRoute
+    document.documentElement.classList.toggle('dark', applyDark)
+    document.documentElement.dataset.theme = applyDark ? 'dark' : 'light'
+    try {
+      localStorage.setItem('app-theme', theme)
+    } catch {}
+    window.dispatchEvent(new Event('theme-change'))
+  }, [theme, pathname])
 
   return (
-    <UIContext.Provider value={{ hideNavbar, setHideNavbar, theme, setTheme, toggleTheme: () => setTheme((current) => current === 'light' ? 'dark' : 'light') }}>
+    <UIContext.Provider
+      value={{
+        hideNavbar,
+        setHideNavbar,
+        theme,
+        setTheme,
+        toggleTheme: () => setTheme((current) => (current === 'light' ? 'dark' : 'light')),
+      }}
+    >
       {children}
     </UIContext.Provider>
   )
@@ -40,7 +55,7 @@ export function useUI() {
     return {
       hideNavbar: false,
       setHideNavbar: (_: boolean) => {},
-      theme: 'light',
+      theme: 'light' as ThemeMode,
       setTheme: (_: ThemeMode) => {},
       toggleTheme: () => {},
     }

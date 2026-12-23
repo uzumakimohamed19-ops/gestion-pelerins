@@ -1173,7 +1173,7 @@ export default function DetailsPelerin() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 md:bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] md:from-slate-100 md:via-slate-50 md:to-white pb-28 md:pb-16">
+    <div className="min-h-screen bg-slate-50 md:bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] md:from-slate-100 md:via-slate-50 md:to-white dark:bg-[#0E1014] dark:md:bg-none pb-28 md:pb-16">
       {/* =================================================================== */}
       {/* 📱 VERSION MOBILE NATIVE — EN-TÊTE BLANC PUR (`md:hidden`)          */}
       {/* =================================================================== */}
@@ -2057,7 +2057,7 @@ export default function DetailsPelerin() {
                 {/* 1. Carte Identité Contact (finition Apple/Linear sobre & raffinée) */}
                 <div className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.14)] overflow-hidden">
                   {/* Bande architecturale douce + badge statut discret */}
-                  <div className="h-20 bg-gradient-to-br from-slate-100 via-blue-50/80 to-slate-100/70 border-b border-slate-100 px-4 pt-3.5 flex items-start justify-between">
+                  <div className="h-20 bg-gradient-to-br from-slate-100 via-blue-50/80 to-slate-100/70 dark:bg-none dark:bg-[#1B202B] border-b border-slate-100 dark:border-[#242935] px-4 pt-3.5 flex items-start justify-between">
                     <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                       {p.campagne ? `Hajj ${p.campagne}` : 'Fiche pèlerin'}
                     </span>
@@ -2228,7 +2228,7 @@ export default function DetailsPelerin() {
                 </div>
 
                 {/* 2. Carte Balance Comptable sobre & raffinée (ardoise #0F172A) */}
-                <div className="bg-[#0F172A] text-white rounded-3xl p-5 shadow-[0_12px_30px_-14px_rgba(15,23,42,0.45)] ring-1 ring-white/10 space-y-4">
+                <div className="bg-[#0F172A] dark:bg-[#161920] text-white rounded-3xl p-5 shadow-[0_12px_30px_-14px_rgba(15,23,42,0.45)] dark:shadow-none ring-1 ring-white/10 dark:ring-[#242935] space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
                       Reste à payer

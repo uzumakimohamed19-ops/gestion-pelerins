@@ -8,6 +8,7 @@ import { PowerSyncContext } from "@powersync/react";
 import { powersync } from "@/lib/powersync/db";
 import { SupabaseConnector } from "@/lib/powersync/SupabaseConnector";
 import { supabase, getSession } from "@/lib/supabase";
+import InitialSyncProgressOverlay from "@/components/InitialSyncProgressOverlay";
 
 export default function ClientPowerSyncWrapper({
   children,
@@ -237,6 +238,7 @@ export default function ClientPowerSyncWrapper({
 
   return (
     <PowerSyncContext.Provider value={powersync}>
+      <InitialSyncProgressOverlay />
       {children}
     </PowerSyncContext.Provider>
   );

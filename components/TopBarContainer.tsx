@@ -98,14 +98,14 @@ function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
   let statusColor = '#ffffff'
 
   if (clean === '/') {
-    bodyBg = appDark ? '#202124' : '#f9fafb'
-    statusColor = appDark ? '#202124' : '#f9fafb'
+    bodyBg = appDark ? '#0e1014' : '#f9fafb'
+    statusColor = appDark ? '#0e1014' : '#f9fafb'
   } else if (clean === '/login') {
-    bodyBg = appDark ? '#202124' : '#f4f6f8'
-    statusColor = appDark ? '#202124' : '#f4f6f8'
+    bodyBg = appDark ? '#0e1014' : '#f4f6f8'
+    statusColor = appDark ? '#0e1014' : '#f4f6f8'
   } else if (clean === '/profile-selection') {
-    bodyBg = appDark ? '#202124' : '#f8fafc'
-    statusColor = appDark ? '#202124' : '#f8fafc'
+    bodyBg = appDark ? '#0e1014' : '#f8fafc'
+    statusColor = appDark ? '#0e1014' : '#f8fafc'
   } else if (clean.startsWith('/agence')) {
     bodyBg = appDark ? '#000000' : '#fbfbfb'
     if (clean === '/agence' || clean === '/agence/dashboard') {
@@ -129,11 +129,11 @@ function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
       statusColor = appDark ? '#000000' : '#fbfbfb'
     }
   } else if (clean.startsWith('/hajj')) {
-    bodyBg = appDark ? '#202124' : '#f8fafc'
+    bodyBg = appDark ? '#0e1014' : '#f8fafc'
     if (clean === '/hajj' || clean === '/hajj/dashboard' || clean === '/hajj/dash') {
-      statusColor = isMobile ? '#2563eb' : appDark ? '#303134' : '#ffffff'
+      statusColor = isMobile ? '#2563eb' : appDark ? '#0e1014' : '#ffffff'
     } else if (clean === '/hajj/repartition-hotels') {
-      statusColor = isMobile ? '#2563eb' : appDark ? '#202124' : '#f8fafc'
+      statusColor = isMobile ? '#2563eb' : appDark ? '#0e1014' : '#f8fafc'
     } else if (
       clean === '/hajj/liste-pelerins' ||
       clean === '/hajj/ajouter-pelerin' ||
@@ -143,13 +143,13 @@ function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
       clean.startsWith('/hajj/pelerin') ||
       clean.startsWith('/hajj/modifier-pelerin')
     ) {
-      statusColor = appDark ? '#303134' : '#ffffff'
+      statusColor = appDark ? '#161920' : '#ffffff'
     } else {
-      statusColor = appDark ? '#202124' : '#f8fafc'
+      statusColor = appDark ? '#0e1014' : '#f8fafc'
     }
   } else {
-    bodyBg = appDark ? '#202124' : '#f8fafc'
-    statusColor = appDark ? '#202124' : '#ffffff'
+    bodyBg = appDark ? '#0e1014' : '#f8fafc'
+    statusColor = appDark ? '#0e1014' : '#ffffff'
   }
 
   // Surcharge explicite si une modale plein écran (ex : caméra noire) est ouverte

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   /* Votre couleur sable exacte */
@@ -7,8 +8,9 @@
 }
 
 html.dark {
-  --bg-app: #202124;
-  --foreground: #e8eaed;
+  --bg-app: #0E1014;
+  --foreground: #F1F5F9;
+  color-scheme: dark;
 }
 
 /* 🔒 1. VERROUILLAGE TOTAL DU ZOOM & GESTES TACTILES IOS (COMPORTEMENT APP NATIVE) */
@@ -122,123 +124,427 @@ html[data-tauri] .tauri-safe-area {
   padding-top: 0 !important;
 }
 
-/* Neutral surfaces only: semantic colors (success, warning, actions) stay intact. */
-html.dark body,
+/* ═══════════════════════════════════════════════════════════════════════════
+   MODE SOMBRE MONOCHROME MAT (HAJJ — PC & MOBILE)
+   Palette : Canvas #0E1014 · Cartes/Sidebar #161920 · Contrôles #1E222B
+   Bordures #242935 · Accent unique #2563EB (zéro reflet, zéro halo lumineux)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* 1. Surfaces de fond principales (Canvas #0E1014) */
+html.dark body {
+  background-color: #0E1014 !important;
+  background-image: none !important;
+  color: #F1F5F9;
+}
+
 html.dark .bg-gray-50,
 html.dark .bg-slate-50,
+html.dark .bg-slate-50\/30,
 html.dark .bg-slate-50\/40,
 html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/70,
 html.dark .bg-slate-50\/80,
 html.dark .bg-slate-50\/90,
-html.dark .bg-slate-50\/30,
-html.dark .bg-gray-50\/50 {
-  background-color: #202124 !important;
+html.dark .bg-slate-50\/95,
+html.dark .bg-gray-50\/50,
+html.dark .bg-\[\#F8FAFC\],
+html.dark .bg-\[\#f8fafc\],
+html.dark .bg-\[\#F8F7F2\],
+html.dark .bg-\[\#F4F6F8\] {
+  background-color: #0E1014 !important;
 }
 
+/* 2. Surfaces élevées (Cartes, Modales, Barres, Tiroirs #161920) */
 html.dark .bg-white,
-html.dark .bg-white\/80,
-html.dark .bg-white\/95 {
-  background-color: #303134 !important;
-}
-
-html.dark .bg-gray-100,
-html.dark .bg-slate-100 {
-  background-color: #3c4043 !important;
-}
-
-html.dark .bg-white\/10 { background-color: rgba(255, 255, 255, 0.08) !important; }
-html.dark .bg-white\/15 { background-color: rgba(255, 255, 255, 0.12) !important; }
-html.dark .bg-white\/20 { background-color: rgba(255, 255, 255, 0.14) !important; }
-html.dark .bg-white\/60 { background-color: #3c4043 !important; }
-html.dark .bg-white\/80,
+html.dark .bg-white\/98,
 html.dark .bg-white\/95,
-html.dark .bg-white\/50 { background-color: rgba(48, 49, 52, 0.95) !important; }
-
-html.dark .bg-gradient-to-br.from-slate-50.to-slate-100 {
-  background-image: linear-gradient(to bottom right, #202124, #303134) !important;
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/75,
+html.dark .bg-white\/70 {
+  background-color: #161920 !important;
 }
 
-html.dark .bg-slate-50\/40 {
-  background-color: rgba(32, 33, 36, 0.82) !important;
+/* 3. Surfaces secondaires / Contrôles / Badges neutres (#1E222B) */
+html.dark .bg-gray-100,
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/70,
+html.dark .bg-slate-100\/80,
+html.dark .bg-white\/60,
+html.dark .bg-white\/50 {
+  background-color: #1E222B !important;
 }
 
+html.dark .bg-gray-200,
+html.dark .bg-slate-200,
+html.dark .bg-slate-200\/60,
+html.dark .bg-slate-200\/70,
+html.dark .bg-slate-200\/80 {
+  background-color: #252A36 !important;
+}
+
+/* Pilules et blocs sombres de la version claire -> charbon surélevé lisible */
+html.dark .bg-slate-900,
+html.dark .bg-slate-950,
+html.dark .bg-\[\#0F172A\],
+html.dark .bg-\[\#0f172a\] {
+  background-color: #222733 !important;
+}
+
+html.dark .bg-slate-800 {
+  background-color: #282E3C !important;
+}
+
+/* Transparences sur bannières bleues (restent subtiles sans reflet) */
+html.dark .bg-white\/10 { background-color: rgba(255, 255, 255, 0.08) !important; }
+html.dark .bg-white\/12 { background-color: rgba(255, 255, 255, 0.09) !important; }
+html.dark .bg-white\/15 { background-color: rgba(255, 255, 255, 0.11) !important; }
+html.dark .bg-white\/20 { background-color: rgba(255, 255, 255, 0.14) !important; }
+
+/* États hover mats */
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-50\/70:hover,
+html.dark .hover\:bg-slate-50\/80:hover,
+html.dark .hover\:bg-gray-50:hover {
+  background-color: #1C2029 !important;
+}
+
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-gray-100:hover,
+html.dark .hover\:bg-blue-50:hover {
+  background-color: #252A36 !important;
+}
+
+html.dark .hover\:bg-slate-800:hover,
+html.dark .hover\:bg-slate-900:hover {
+  background-color: #2D3445 !important;
+}
+
+/* 4. Suppression des dégradés pâles / reflets -> surfaces mates unies */
+html.dark .bg-gradient-to-br.from-slate-50,
+html.dark .bg-gradient-to-b.from-slate-50,
+html.dark .bg-gradient-to-r.from-slate-50,
+html.dark .bg-gradient-to-br.from-slate-100,
+html.dark .bg-gradient-to-b.from-slate-100,
+html.dark .bg-gradient-to-br.from-white,
+html.dark .bg-gradient-to-b.from-white,
+html.dark .bg-gradient-to-br.from-blue-50,
+html.dark .bg-gradient-to-r.from-blue-50,
+html.dark .bg-gradient-to-br.from-emerald-50,
+html.dark .bg-gradient-to-br.from-purple-50,
+html.dark .bg-gradient-to-br.from-amber-50,
+html.dark .bg-gradient-to-br.from-sky-50,
+html.dark .bg-gradient-to-r.from-indigo-50\/50 {
+  background-image: none !important;
+  background-color: #161920 !important;
+}
+
+/* Bannières bleues mobile & PC : aplat mat #2563EB sans dégradé ni halo lumineux */
+html.dark .from-\[\#2563EB\].to-\[\#1D4ED8\],
+html.dark .from-blue-600.to-blue-700 {
+  background-image: none !important;
+  background-color: #2563EB !important;
+  box-shadow: none !important;
+}
+
+/* Cartes architecturales sombres mobile -> unifiées en ardoise charbon mate monochrome */
+html.dark .bg-\[\#1E3A5F\],
+html.dark .bg-\[\#2C3A47\],
+html.dark .bg-\[\#1F3F3B\] {
+  background-color: #181C25 !important;
+  border: 1px solid #2A303E !important;
+  box-shadow: none !important;
+}
+
+/* Pilules devises mobile : en mode sombre, une seule couleur d'accent (#2563EB), zéro multicolore / halo */
+html.dark .bg-\[\#007AFF\],
+html.dark .bg-\[\#248A3D\],
+html.dark .bg-\[\#5856D6\],
+html.dark .bg-\[\#0E7C94\] {
+  background-color: #2563EB !important;
+  border-color: #2563EB !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+html.dark .bg-\[\#007AFF\]\/10,
+html.dark .bg-\[\#34C759\]\/12,
+html.dark .bg-\[\#5856D6\]\/10,
+html.dark .bg-\[\#30B0C7\]\/12 {
+  background-color: #161920 !important;
+  border-color: #242935 !important;
+  color: #9AA3B2 !important;
+  box-shadow: none !important;
+}
+
+/* 5. Accent unique #2563EB (teintes douces mates, zéro néon) */
+html.dark .bg-blue-50,
+html.dark .bg-blue-50\/50,
+html.dark .bg-blue-50\/60,
+html.dark .bg-blue-50\/70,
+html.dark .bg-blue-50\/80,
+html.dark .bg-blue-100,
+html.dark .bg-sky-50,
+html.dark .bg-sky-100,
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-100,
+html.dark .bg-violet-50,
+html.dark .bg-purple-50,
+html.dark .bg-cyan-50,
+html.dark .bg-teal-50 {
+  background-color: rgba(37, 99, 235, 0.14) !important;
+}
+
+html.dark .border-blue-100,
+html.dark .border-blue-200,
+html.dark .border-blue-200\/80,
+html.dark .border-blue-300,
+html.dark .border-indigo-100,
+html.dark .border-indigo-200,
+html.dark .border-sky-200,
+html.dark .border-violet-200 {
+  border-color: rgba(59, 130, 246, 0.30) !important;
+}
+
+html.dark .text-blue-600,
+html.dark .text-blue-700,
+html.dark .text-blue-800,
+html.dark .text-blue-900,
+html.dark .text-blue-950,
+html.dark .text-indigo-600,
+html.dark .text-indigo-700,
+html.dark .text-sky-600,
+html.dark .text-sky-700 {
+  color: #60A5FA !important;
+}
+
+/* 6. Sémantique finance uniquement (Vert = bénéfice/soldé · Rouge = dépense/alerte · Ambre = attente) */
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/50,
+html.dark .bg-emerald-50\/60,
+html.dark .bg-emerald-50\/70,
+html.dark .bg-emerald-100,
+html.dark .bg-green-50,
+html.dark .bg-green-100 {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+html.dark .border-emerald-100,
+html.dark .border-emerald-200,
+html.dark .border-emerald-300,
+html.dark .border-green-200 {
+  border-color: rgba(16, 185, 129, 0.28) !important;
+}
+
+html.dark .text-emerald-600,
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-green-600,
+html.dark .text-green-700 {
+  color: #34D399 !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/50,
+html.dark .bg-rose-50\/60,
+html.dark .bg-rose-100,
+html.dark .bg-red-50,
+html.dark .bg-red-100 {
+  background-color: rgba(244, 63, 94, 0.12) !important;
+}
+
+html.dark .border-rose-100,
+html.dark .border-rose-200,
+html.dark .border-rose-300,
+html.dark .border-red-200 {
+  border-color: rgba(244, 63, 94, 0.28) !important;
+}
+
+html.dark .text-rose-600,
+html.dark .text-rose-700,
+html.dark .text-rose-800,
+html.dark .text-red-600,
+html.dark .text-red-700 {
+  color: #FB7185 !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/60,
+html.dark .bg-amber-50\/80,
+html.dark .bg-amber-100,
+html.dark .bg-orange-50 {
+  background-color: rgba(245, 158, 11, 0.11) !important;
+}
+
+html.dark .border-amber-100,
+html.dark .border-amber-200,
+html.dark .border-amber-300,
+html.dark .border-orange-200 {
+  border-color: rgba(245, 158, 11, 0.26) !important;
+}
+
+html.dark .text-amber-600,
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .text-orange-600,
+html.dark .text-orange-700 {
+  color: #FBBF24 !important;
+}
+
+/* 7. Typographie monochrome haute lisibilité */
+html.dark .text-gray-950,
+html.dark .text-slate-950,
 html.dark .text-gray-900,
 html.dark .text-slate-900,
 html.dark .text-gray-800,
-html.dark .text-slate-800 {
-  color: #e8eaed !important;
+html.dark .text-slate-800,
+html.dark .text-black {
+  color: #F1F5F9 !important;
 }
 
 html.dark .text-gray-700,
 html.dark .text-slate-700,
 html.dark .text-gray-600,
 html.dark .text-slate-600 {
-  color: #bdc1c6 !important;
+  color: #A8B1C2 !important;
 }
 
 html.dark .text-gray-500,
 html.dark .text-slate-500,
 html.dark .text-gray-400,
 html.dark .text-slate-400 {
-  color: #9aa0a6 !important;
+  color: #737D8F !important;
 }
 
+/* Préserver le texte blanc sur boutons & bannières bleues/sémantiques pleines */
+html.dark .bg-blue-600,
+html.dark .bg-blue-700,
+html.dark .bg-\[\#2563EB\],
+html.dark .bg-emerald-600,
+html.dark .bg-rose-600,
+html.dark .bg-rose-500 {
+  color: #FFFFFF;
+}
+
+html.dark .bg-blue-600 .text-blue-600,
+html.dark .bg-\[\#2563EB\] .text-blue-700,
+html.dark .from-\[\#2563EB\] .text-blue-700 {
+  color: #60A5FA !important;
+}
+
+/* 8. Bordures, séparateurs & rings mats */
 html.dark .border-gray-100,
 html.dark .border-slate-100,
+html.dark .border-slate-100\/80,
 html.dark .border-slate-200,
+html.dark .border-slate-200\/60,
+html.dark .border-slate-200\/70,
 html.dark .border-slate-200\/80,
 html.dark .border-slate-200\/90,
 html.dark .border-gray-200,
 html.dark .border-gray-200\/60 {
-  border-color: #3c4043 !important;
+  border-color: #242935 !important;
 }
 
 html.dark .border-slate-300,
 html.dark .border-gray-300 {
-  border-color: #5f6368 !important;
+  border-color: #32394A !important;
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #222733 !important;
 }
 
 html.dark .border-white,
+html.dark .border-white\/80 {
+  border-color: #242935 !important;
+}
+
+html.dark .border-white\/15,
 html.dark .border-white\/20,
 html.dark .border-white\/25,
-html.dark .border-white\/30,
-html.dark .border-white\/80 {
-  border-color: rgba(255, 255, 255, 0.12) !important;
+html.dark .border-white\/30 {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html.dark .ring-white {
+  --tw-ring-color: #161920 !important;
+}
+
+html.dark .ring-slate-100,
+html.dark .ring-slate-200,
+html.dark .ring-gray-200 {
+  --tw-ring-color: #242935 !important;
+}
+
+html.dark .ring-blue-50,
+html.dark .ring-blue-100,
+html.dark .ring-indigo-100 {
+  --tw-ring-color: rgba(37, 99, 235, 0.25) !important;
 }
 
 html.dark .dashboard-tile {
-  border-color: #3c4043 !important;
+  border-color: #242935 !important;
+  box-shadow: none !important;
 }
 
+html.dark .dashboard-tile:hover {
+  border-color: #2563EB !important;
+}
+
+/* 9. Zéro halo lumineux / ombres plates propres */
+html.dark .shadow-2xs,
+html.dark .shadow-xs,
 html.dark .shadow-sm,
 html.dark .shadow-md,
 html.dark .shadow-lg,
 html.dark .shadow-xl,
 html.dark .shadow-2xl {
-  --tw-shadow-color: rgba(0, 0, 0, 0.28) !important;
+  --tw-shadow-color: rgba(0, 0, 0, 0.32) !important;
 }
 
-html.dark .ring-blue-50,
-html.dark .ring-indigo-100 {
-  --tw-ring-color: rgba(138, 180, 248, 0.18) !important;
-}
-
+/* 10. Champs de formulaire mats */
 html.dark input,
 html.dark select,
 html.dark textarea {
-  background-color: #303134 !important;
-  color: #e8eaed !important;
-  border-color: #5f6368 !important;
+  background-color: #1E222B !important;
+  color: #F1F5F9 !important;
+  border-color: #2E3444 !important;
+}
+
+html.dark input.bg-transparent,
+html.dark textarea.bg-transparent {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  border-color: #2563EB !important;
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #94a3b8 !important;
+  color: #6B7487 !important;
 }
 
 html.dark select option {
-  background-color: #303134 !important;
-  color: #e8eaed !important;
+  background-color: #161920 !important;
+  color: #F1F5F9 !important;
+}
+
+/* Barre de défilement sombre mate */
+html.dark ::-webkit-scrollbar-thumb {
+  background: #2C3240;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #3B4254;
 }
 
 body {
@@ -477,4 +783,19 @@ body {
   stroke-dashoffset: 12;
   animation: ap-line-travel 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) 1480ms infinite;
   will-change: stroke-dashoffset;
+}
+
+/* Animation discrète et authentique de l'icône Kaaba sur la barre de synchronisation initiale */
+@keyframes ap-kaaba-glide {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.ap-kaaba-glide {
+  animation: ap-kaaba-glide 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
 }

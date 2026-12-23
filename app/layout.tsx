@@ -101,20 +101,34 @@ export default function RootLayout({
             }
             var p = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
             var isMob = window.innerWidth < 768;
+            var isAgence = p.indexOf('/agence') === 0;
             var agenceDark = false;
+            var appDark = false;
             try { agenceDark = localStorage.getItem('compta_theme_dark') === 'true'; } catch (_) {}
+            try { appDark = localStorage.getItem('app-theme') === 'dark'; } catch (_) {}
+            if (appDark && !isAgence) {
+              document.documentElement.classList.add('dark');
+              document.documentElement.dataset.theme = 'dark';
+            }
             var c = '#ffffff';
-            if (p === '/') c = '#f9fafb';
-            else if (p === '/login') c = '#f4f6f8';
-            else if (p === '/profile-selection') c = '#f8fafc';
-            else if (isMob && (p === '/hajj' || p === '/hajj/dashboard' || p === '/hajj/dash' || p === '/hajj/repartition-hotels')) c = '#2563eb';
-            else if (p === '/agence' || p === '/agence/dashboard') c = isMob ? (agenceDark ? '#1c1c1e' : '#1e293b') : (agenceDark ? '#000000' : '#fbfbfb');
-            else if (p.indexOf('/agence') === 0) c = agenceDark ? '#161618' : (p === '/agence/compta' ? '#fafbfd' : '#ffffff');
-            else if (p === '/hajj/documents' || p === '/hajj/nusuk' || p.indexOf('/hajj/admin') === 0) c = '#f8fafc';
+            if (isAgence) {
+              if (p === '/agence' || p === '/agence/dashboard') c = isMob ? (agenceDark ? '#1c1c1e' : '#1e293b') : (agenceDark ? '#000000' : '#fbfbfb');
+              else c = agenceDark ? '#161618' : (p === '/agence/compta' ? '#fafbfd' : '#ffffff');
+            } else if (appDark) {
+              if (isMob && (p === '/hajj' || p === '/hajj/dashboard' || p === '/hajj/dash' || p === '/hajj/repartition-hotels')) c = '#2563eb';
+              else if (p === '/hajj/liste-pelerins' || p === '/hajj/ajouter-pelerin' || p === '/hajj/comptabilite' || p === '/hajj/virements' || p === '/hajj/etat-general' || p.indexOf('/hajj/pelerin') === 0 || p.indexOf('/hajj/modifier-pelerin') === 0) c = '#161920';
+              else c = '#0e1014';
+            } else {
+              if (p === '/') c = '#f9fafb';
+              else if (p === '/login') c = '#f4f6f8';
+              else if (p === '/profile-selection') c = '#f8fafc';
+              else if (isMob && (p === '/hajj' || p === '/hajj/dashboard' || p === '/hajj/dash' || p === '/hajj/repartition-hotels')) c = '#2563eb';
+              else if (p === '/hajj/documents' || p === '/hajj/nusuk' || p.indexOf('/hajj/admin') === 0) c = '#f8fafc';
+            }
             var isAndroidWeb = /Android/i.test(navigator.userAgent || '') && !window.Capacitor;
             var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             var isLightHex = c === '#ffffff' || c === '#f9fafb' || c === '#f4f6f8' || c === '#f8fafc' || c === '#fafbfd' || c === '#fbfbfb';
-            if (isAndroidWeb && sysDark && !agenceDark && isLightHex) c = '#0f172a';
+            if (isAndroidWeb && sysDark && !agenceDark && !appDark && isLightHex) c = '#0f172a';
             document.documentElement.style.setProperty('--status-bar-bg', c);
             document.documentElement.style.setProperty('background-color', c, 'important');
             var tm = document.querySelector('meta[name="theme-color"]');
@@ -135,7 +149,7 @@ export default function RootLayout({
         }} />
       </head>
       
-      <body className="min-h-screen m-0 p-0 antialiased text-slate-900 flex flex-col overscroll-y-contain bg-white dark:bg-[#000000]">
+      <body className="min-h-screen m-0 p-0 antialiased text-slate-900 flex flex-col overscroll-y-contain bg-white dark:bg-[#0E1014]">
         <AppLaunchSplash />
         <NetworkProvider>
           <AppUpdateBanner />

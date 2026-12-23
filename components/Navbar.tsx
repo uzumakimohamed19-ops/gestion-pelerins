@@ -25,8 +25,11 @@ import {
   LockKeyhole,
   BedDouble,
   Bell,
-  Landmark
+  Landmark,
+  Moon,
+  Sun
 } from 'lucide-react'
+import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
 import { useQuery } from '@powersync/react'
 import { hapticNav, hapticImpact } from '@/lib/nativeHaptics'
@@ -37,16 +40,7 @@ import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 const CONCAVE_R = 20
 
 export default function Navbar() {
-  const { hideNavbar, theme } = (function safeUseUI() {
-    try {
-      // dynamic import inside component to avoid server-only execution errors
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { useUI } = require('@/lib/UIContext')
-      return useUI()
-    } catch (e) {
-      return { hideNavbar: false, theme: 'light' as const }
-    }
-  })()
+  const { hideNavbar, theme, toggleTheme } = useUI()
 
   // 🔑 Récupération des permissions du profil connecté
   const { isDirection, isIntermediaire, canViewAmounts, clearProfile } = useWorkProfile()
@@ -189,31 +183,50 @@ export default function Navbar() {
       `}</style>
 
       {/* 💻 DESKTOP SIDEBAR */}
-      <nav className={`hidden lg:flex flex-col justify-between w-64 fixed top-0 bottom-0 left-0 z-50 p-6 print:hidden overflow-y-auto ${isDark ? 'bg-[#202124] border-r border-[#3c4043]' : 'bg-gradient-to-b from-[#4A7DF0] via-[#6E97F2] to-[#DCE7FC]'}`}>
-        
+      <nav
+        className={`hidden lg:flex flex-col justify-between w-64 fixed top-0 bottom-0 left-0 z-50 p-6 print:hidden overflow-y-auto overflow-x-hidden ${
+          isDark
+            ? 'bg-[#161920]'
+            : 'bg-gradient-to-b from-[#4A7DF0] via-[#6E97F2] to-[#DCE7FC]'
+        }`}
+      >
+        {/* Filet vertical ultra-discret en mode sombre — recouvert proprement par l'onglet actif z-10 */}
+        {isDark && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 right-0 bottom-0 w-px bg-[#222733] z-0"
+          />
+        )}
+
         {/* Section Haut */}
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 relative z-10">
           
           {/* LOGO & NOM AGENCE */}
           <Link href="/" className="flex items-center gap-3 shrink-0">
-            <div className="w-11 h-11 bg-white rounded-2xl flex items-center justify-center shadow-md shrink-0">
-              <Building2 className="text-blue-600 w-5 h-5" />
+            <div
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                isDark
+                  ? 'bg-[#1E222B] border border-[#2A303E]'
+                  : 'bg-white shadow-md'
+              }`}
+            >
+              <Building2 className={isDark ? 'text-[#60A5FA] w-5 h-5' : 'text-blue-600 w-5 h-5'} />
             </div>
             <div className="flex flex-col global-logo-text min-w-0">
               {/* Drapeau du Mali */}
               <div 
-                className="w-full h-[6px] rounded-[1px] flex overflow-hidden mb-1 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),_0_1px_2px_rgba(0,0,0,0.2)] border border-black/10"
+                className="w-full h-[6px] rounded-[1px] flex overflow-hidden mb-1 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),_0_1px_2px_rgba(0,0,0,0.2)] border border-black/15"
                 title="Drapeau du Mali"
               >
-                <div className="flex-1 bg-[#14B53A] bg-gradient-to-b from-white/30 via-transparent to-black/20" />
-                <div className="flex-1 bg-[#FCD116] bg-gradient-to-b from-white/30 via-transparent to-black/20" />
-                <div className="flex-1 bg-[#CE1126] bg-gradient-to-b from-white/30 via-transparent to-black/20" />
+                <div className="flex-1 bg-[#14B53A]" />
+                <div className="flex-1 bg-[#FCD116]" />
+                <div className="flex-1 bg-[#CE1126]" />
               </div>
 
-              <span className="text-sm font-black text-white truncate uppercase tracking-tight drop-shadow-sm">
+              <span className={`text-sm font-black truncate uppercase tracking-tight ${isDark ? 'text-[#F1F5F9]' : 'text-white drop-shadow-sm'}`}>
                 {nomAgence}
               </span>
-              <span className="text-[9px] font-semibold text-blue-50/90 uppercase tracking-widest whitespace-nowrap mt-1">
+              <span className={`text-[9px] font-semibold uppercase tracking-widest whitespace-nowrap mt-1 ${isDark ? 'text-[#737D8F]' : 'text-blue-50/90'}`}>
                 Plateforme Hajj
               </span>
             </div>
@@ -224,9 +237,13 @@ export default function Navbar() {
             {role === 'admin' && (
               <Link 
                 href="/hajj/admin" 
-                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold bg-amber-400 text-amber-900 hover:bg-amber-300 transition-all mb-2 shadow-sm"
+                className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all mb-2 ${
+                  isDark
+                    ? 'bg-[#2563EB]/15 border border-[#2563EB]/30 text-[#60A5FA] hover:bg-[#2563EB]/25'
+                    : 'bg-amber-400 text-amber-900 hover:bg-amber-300 shadow-sm'
+                }`}
               >
-                <div className="w-8 h-8 rounded-xl bg-white/40 flex items-center justify-center shrink-0">
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isDark ? 'bg-[#2563EB]/20' : 'bg-white/40'}`}>
                   <ShieldCheck size={16} />
                 </div>
                 <span>Admin</span>
@@ -235,6 +252,7 @@ export default function Navbar() {
 
             {navItems.map((item) => {
               const isActive = pathname === item.href
+              const activeSurface = isDark ? '#0E1014' : '#f8fafc'
               return (
                 <Link
                   key={item.name}
@@ -242,13 +260,17 @@ export default function Navbar() {
                   onMouseEnter={() => router.prefetch(item.href)}
                   className={`relative flex items-center gap-3 h-11 px-3 text-sm font-semibold transition-all duration-200
                     ${isActive
-                      ? 'text-blue-600 font-bold'
-                      : 'rounded-2xl text-white/90 hover:bg-white/15'
+                      ? isDark
+                        ? 'text-[#60A5FA] font-bold z-10'
+                        : 'text-blue-600 font-bold z-10'
+                      : isDark
+                        ? 'rounded-2xl text-[#9AA3B2] hover:bg-[#1E222B] hover:text-[#F1F5F9]'
+                        : 'rounded-2xl text-white/90 hover:bg-white/15'
                     }`}
                   style={
                     isActive
                       ? {
-                          background: isDark ? '#303134' : '#f8fafc',
+                          background: activeSurface,
                           borderRadius: '24px 0 0 24px',
                           marginRight: '-24px',
                           paddingRight: '24px',
@@ -256,7 +278,7 @@ export default function Navbar() {
                       : undefined
                   }
                 >
-                  {/* Patch concave HAUT */}
+                  {/* Touche de transition HAUT (identique au mode clair, alignée sur #0E1014 en sombre) */}
                   {isActive && (
                     <span
                       aria-hidden
@@ -266,19 +288,39 @@ export default function Navbar() {
                         top: -CONCAVE_R,
                         width: CONCAVE_R,
                         height: CONCAVE_R,
-                        background: `radial-gradient(circle at bottom right, ${isDark ? '#303134' : '#f8fafc'} ${CONCAVE_R}px, transparent ${CONCAVE_R + 1}px)`,
+                        background: `radial-gradient(circle at bottom right, ${activeSurface} ${CONCAVE_R}px, transparent ${CONCAVE_R + 1}px)`,
                         pointerEvents: 'none',
                       }}
                     />
                   )}
 
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all
-                    ${isActive ? 'bg-blue-50' : 'bg-white/20'}`}>
-                    <item.icon size={16} className={isActive ? 'text-blue-600' : 'text-white'} />
+                  <div
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+                      isActive
+                        ? isDark
+                          ? 'bg-[#2563EB]/18'
+                          : 'bg-blue-50'
+                        : isDark
+                          ? 'bg-[#1E222B]'
+                          : 'bg-white/20'
+                    }`}
+                  >
+                    <item.icon
+                      size={16}
+                      className={
+                        isActive
+                          ? isDark
+                            ? 'text-[#60A5FA]'
+                            : 'text-blue-600'
+                          : isDark
+                            ? 'text-[#8C96A8]'
+                            : 'text-white'
+                      }
+                    />
                   </div>
                   <span className="truncate">{item.name}</span>
 
-                  {/* Patch concave BAS */}
+                  {/* Touche de transition BAS (identique au mode clair, alignée sur #0E1014 en sombre) */}
                   {isActive && (
                     <span
                       aria-hidden
@@ -288,7 +330,7 @@ export default function Navbar() {
                         bottom: -CONCAVE_R,
                         width: CONCAVE_R,
                         height: CONCAVE_R,
-                        background: `radial-gradient(circle at top right, ${isDark ? '#303134' : '#f8fafc'} ${CONCAVE_R}px, transparent ${CONCAVE_R + 1}px)`,
+                        background: `radial-gradient(circle at top right, ${activeSurface} ${CONCAVE_R}px, transparent ${CONCAVE_R + 1}px)`,
                         pointerEvents: 'none',
                       }}
                     />
@@ -299,51 +341,95 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Section Bas : Profil & Déconnexion */}
-        <div className="pt-4 border-t border-white/25 space-y-2 shrink-0">
+        {/* Section Bas : Apparence, Profil & Déconnexion */}
+        <div className={`pt-4 space-y-2 shrink-0 relative z-10 border-t ${isDark ? 'border-[#222733]' : 'border-white/25'}`}>
           {role === 'admin' && (
             <Link
               href="/hajj/admin/notifications"
-              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-white/15 border border-white/25 text-sm font-black text-white hover:bg-white/25 transition-all"
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border text-sm font-black transition-all ${
+                isDark
+                  ? 'bg-[#1E222B] border-[#2A303E] text-[#F1F5F9] hover:bg-[#252A36]'
+                  : 'bg-white/15 border-white/25 text-white hover:bg-white/25'
+              }`}
               title="Contrôle Notifications Push (Admin)"
             >
               <span className="flex items-center gap-2">
-                <Bell size={17} />
+                <Bell size={17} className={isDark ? 'text-[#60A5FA]' : ''} />
                 <span>Centre Push</span>
               </span>
-              <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950">
+              <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${isDark ? 'bg-[#2563EB] text-white' : 'bg-amber-400 text-amber-950'}`}>
                 Admin
               </span>
             </Link>
           )}
 
+          {/* Bouton Mode Sombre / Mode Clair */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border text-xs font-bold transition-all cursor-pointer ${
+              isDark
+                ? 'bg-[#1E222B] border-[#2A303E] text-[#F1F5F9] hover:bg-[#252A36]'
+                : 'bg-white/15 border-white/25 text-white hover:bg-white/25'
+            }`}
+            title={isDark ? 'Passer en mode clair' : 'Passer en mode sombre'}
+          >
+            <span className="flex items-center gap-2.5">
+              {isDark ? (
+                <Sun size={16} className="text-[#60A5FA]" />
+              ) : (
+                <Moon size={16} className="text-white" />
+              )}
+              <span>{isDark ? 'Mode clair' : 'Mode sombre'}</span>
+            </span>
+            <span
+              className={`w-8 h-4.5 rounded-full p-0.5 flex items-center transition-colors ${
+                isDark ? 'bg-[#2563EB] justify-end' : 'bg-white/25 justify-start'
+              }`}
+            >
+              <span className="w-3.5 h-3.5 rounded-full bg-white" />
+            </span>
+          </button>
+
           <button
             onClick={handleLock}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl bg-white/15 border border-white/25 text-sm font-black text-white hover:bg-white/25 transition-all cursor-pointer"
+            className={`w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl border text-sm font-black transition-all cursor-pointer ${
+              isDark
+                ? 'bg-[#1E222B] border-[#2A303E] text-[#F1F5F9] hover:bg-[#252A36]'
+                : 'bg-white/15 border-white/25 text-white hover:bg-white/25'
+            }`}
             title="Verrouiller"
           >
-            <LockKeyhole size={18} />
+            <LockKeyhole size={17} className={isDark ? 'text-[#9AA3B2]' : ''} />
             <span>Verrouiller</span>
           </button>
 
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-2 py-2">
+          <div
+            className={`flex items-center justify-between gap-3 rounded-2xl px-2 py-2 ${
+              isDark ? 'bg-[#12151C] border border-[#222733]' : 'bg-white/10'
+            }`}
+          >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-white/20 border-2 border-white/40 overflow-hidden shadow-inner shrink-0">
+              <div className={`w-9 h-9 rounded-full overflow-hidden shrink-0 ${isDark ? 'bg-[#1E222B] border border-[#2A303E]' : 'bg-white/20 border-2 border-white/40 shadow-inner'}`}>
                 <Image
-                  src={`https://ui-avatars.com/api/?name=${avatarFallbackName}&background=eff6ff&color=2563eb&bold=true`}
+                  src={`https://ui-avatars.com/api/?name=${avatarFallbackName}&background=${isDark ? '1e222b' : 'eff6ff'}&color=${isDark ? '60a5fa' : '2563eb'}&bold=true`}
                   alt="Avatar"
                   width={36}
                   height={36}
                 />
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold text-white truncate">{userName || 'Utilisateur'}</span>
-                <span className="text-[10px] text-blue-50/80 uppercase font-medium">{role}</span>
+                <span className={`text-xs font-bold truncate ${isDark ? 'text-[#F1F5F9]' : 'text-white'}`}>{userName || 'Utilisateur'}</span>
+                <span className={`text-[10px] uppercase font-medium ${isDark ? 'text-[#737D8F]' : 'text-blue-50/80'}`}>{role}</span>
               </div>
             </div>
             <button
               onClick={handleLogout}
-              className="p-2 text-white/80 hover:text-white hover:bg-white/15 rounded-xl transition-all shrink-0 cursor-pointer"
+              className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                isDark
+                  ? 'text-[#737D8F] hover:text-[#FB7185] hover:bg-[#1E222B]'
+                  : 'text-white/80 hover:text-white hover:bg-white/15'
+              }`}
               title="Déconnexion"
             >
               <LogOut size={18} />
@@ -358,7 +444,11 @@ export default function Navbar() {
         {/* BARRE FIXE BAS */}
         <div 
           data-mobile-bottom-nav="true"
-          className="fixed bottom-0 left-0 right-0 bg-white/85 backdrop-blur-md border-t border-slate-100 rounded-t-[2.2rem] shadow-[0_-10px_30px_rgba(0,0,0,0.04)] z-[90] flex items-center justify-between px-4 pt-1 transition-all duration-200"
+          className={`fixed bottom-0 left-0 right-0 rounded-t-[2.2rem] z-[90] flex items-center justify-between px-4 pt-1 transition-all duration-200 ${
+            isDark
+              ? 'bg-[#161920]/95 backdrop-blur-md border-t border-[#242935]'
+              : 'bg-white/85 backdrop-blur-md border-t border-slate-100 shadow-[0_-10px_30px_rgba(0,0,0,0.04)]'
+          }`}
           style={{
             minHeight: 'calc(4.75rem + env(safe-area-inset-bottom))',
             paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
@@ -374,10 +464,14 @@ export default function Navbar() {
                   href={item.href}
                   onTouchStart={() => router.prefetch(item.href)}
                   onClick={() => hapticNav()}
-                  className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${isActive ? 'text-blue-600' : 'text-slate-400'}`}
+                  className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${
+                    isActive
+                      ? isDark ? 'text-[#60A5FA]' : 'text-blue-600'
+                      : isDark ? 'text-[#737D8F]' : 'text-slate-400'
+                  }`}
                 >
-                  <item.icon size={22} className={isActive ? 'text-blue-600' : 'text-slate-400'} />
-                  <span className={`text-[10px] font-medium truncate max-w-[65px] ${isActive ? 'text-blue-600 font-bold' : 'text-slate-400'}`}>{item.name.split(' ')[0]}</span>
+                  <item.icon size={22} className={isActive ? (isDark ? 'text-[#60A5FA]' : 'text-blue-600') : (isDark ? 'text-[#737D8F]' : 'text-slate-400')} />
+                  <span className={`text-[10px] font-medium truncate max-w-[65px] ${isActive ? (isDark ? 'text-[#60A5FA] font-bold' : 'text-blue-600 font-bold') : (isDark ? 'text-[#737D8F]' : 'text-slate-400')}`}>{item.name.split(' ')[0]}</span>
                 </Link>
               )
             })}
@@ -390,10 +484,15 @@ export default function Navbar() {
                 hapticImpact('light')
                 setIsMenuOpen(!isMenuOpen)
               }}
-              className={`w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg transition-all duration-300 active:scale-95 border-4 border-white cursor-pointer
+              className={`w-16 h-16 rounded-full flex items-center justify-center text-white transition-all duration-300 active:scale-95 border-4 cursor-pointer
+                ${isDark ? 'border-[#0E1014]' : 'border-white shadow-lg'}
                 ${isMenuOpen 
-                  ? 'bg-rose-500 rotate-45 shadow-rose-300' 
-                  : 'bg-[#2B3A67] shadow-slate-400'}`}
+                  ? isDark
+                    ? 'bg-rose-600 rotate-45'
+                    : 'bg-rose-500 rotate-45 shadow-rose-300'
+                  : isDark
+                    ? 'bg-[#2563EB]'
+                    : 'bg-[#2B3A67] shadow-slate-400'}`}
             >
               <Plus size={28} className="transition-transform duration-200" />
             </button>
@@ -407,10 +506,10 @@ export default function Navbar() {
                 href={item.href}
                 onTouchStart={() => router.prefetch(item.href)}
                 onClick={() => hapticNav()}
-                className="flex flex-col items-center justify-center gap-1 w-14 h-14 text-slate-400 active:scale-90 transition-transform duration-150"
+                className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${isDark ? 'text-[#737D8F]' : 'text-slate-400'}`}
               >
-                <item.icon size={22} className="text-slate-400" />
-                <span className="text-[10px] font-medium text-slate-400 truncate max-w-[65px]">{item.name.split(' ')[0]}</span>
+                <item.icon size={22} className={isDark ? 'text-[#737D8F]' : 'text-slate-400'} />
+                <span className={`text-[10px] font-medium truncate max-w-[65px] ${isDark ? 'text-[#737D8F]' : 'text-slate-400'}`}>{item.name.split(' ')[0]}</span>
               </Link>
             ))}
           </div>
@@ -418,7 +517,7 @@ export default function Navbar() {
 
         {/* FOND FLOU */}
         <div 
-          className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[85] transition-opacity duration-300 
+          className={`fixed inset-0 bg-black/55 backdrop-blur-sm z-[85] transition-opacity duration-300 
             ${isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
           onClick={() => {
             hapticNav()
@@ -428,21 +527,22 @@ export default function Navbar() {
 
         {/* TIROIR MOBILE */}
         <div 
-          className={`fixed bottom-0 left-0 right-0 z-[88] bg-white rounded-t-[2.5rem] border-t border-slate-100 shadow-2xl p-6 max-h-[78vh] overflow-y-auto transition-transform duration-500 cubic-bezier(0.32, 0.94, 0.6, 1)
+          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.5rem] border-t p-6 max-h-[82vh] overflow-y-auto transition-transform duration-500 cubic-bezier(0.32, 0.94, 0.6, 1)
+            ${isDark ? 'bg-[#161920] border-[#242935]' : 'bg-white border-slate-100 shadow-2xl'}
             ${isMenuOpen ? 'translate-y-0' : 'translate-y-full'}`}
           style={{
             paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom))',
           }}
         >
-          <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
+          <div className={`w-12 h-1 rounded-full mx-auto mb-5 ${isDark ? 'bg-[#2C3240]' : 'bg-slate-200'}`} />
 
-          <div className="flex items-center gap-4 mb-6 pb-4 border-b border-slate-100">
-            <div className="w-10 h-10 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center text-blue-600 font-bold shrink-0">
+          <div className={`flex items-center gap-4 mb-5 pb-4 border-b ${isDark ? 'border-[#222733]' : 'border-slate-100'}`}>
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0 border ${isDark ? 'bg-[#1E222B] border-[#2A303E] text-[#60A5FA]' : 'bg-blue-50 border-blue-100 text-blue-600'}`}>
               <Building2 size={20} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-black text-slate-800 truncate">{nomAgence}</p>
-              <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Toutes les sections</p>
+              <p className={`text-sm font-black truncate ${isDark ? 'text-[#F1F5F9]' : 'text-slate-800'}`}>{nomAgence}</p>
+              <p className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-[#60A5FA]' : 'text-blue-600'}`}>Toutes les sections</p>
             </div>
           </div>
 
@@ -473,17 +573,51 @@ export default function Navbar() {
                   }}
                   className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl border transition-all active:scale-[0.98]
                     ${isActive
-                      ? 'bg-blue-600 border-blue-600 text-white font-bold shadow-lg'
-                      : 'bg-slate-50/50 border-slate-100 text-slate-600'
+                      ? 'bg-[#2563EB] border-[#2563EB] text-white font-bold'
+                      : isDark
+                        ? 'bg-[#1E222B] border-[#242935] text-[#C4CCD9]'
+                        : 'bg-slate-50/50 border-slate-100 text-slate-600'
                     }`}
                 >
-                  <item.icon size={19} className={isActive ? 'text-white' : 'text-slate-400'} />
+                  <item.icon size={19} className={isActive ? 'text-white' : (isDark ? 'text-[#8C96A8]' : 'text-slate-400')} />
                   <span className="text-[11px] font-bold tracking-tight text-center truncate w-full">
                     {item.name}
                   </span>
                 </Link>
               )
             })}
+
+            {/* Interrupteur Mode Sombre / Clair sur Mobile */}
+            <button
+              type="button"
+              onClick={() => {
+                hapticImpact('light')
+                toggleTheme()
+              }}
+              className={`col-span-2 flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border active:scale-[0.98] transition-all cursor-pointer mt-1 ${
+                isDark
+                  ? 'bg-[#1E222B] border-[#2A303E] text-[#F1F5F9]'
+                  : 'bg-slate-50 border-slate-200/80 text-slate-800'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                {isDark ? (
+                  <Sun size={18} className="text-[#60A5FA]" />
+                ) : (
+                  <Moon size={18} className="text-slate-600" />
+                )}
+                <span className="text-xs font-black tracking-wide">
+                  {isDark ? 'Mode sombre monochrome' : 'Mode clair'}
+                </span>
+              </span>
+              <span
+                className={`w-10 h-5.5 rounded-full p-0.5 flex items-center transition-colors ${
+                  isDark ? 'bg-[#2563EB] justify-end' : 'bg-slate-300 justify-start'
+                }`}
+              >
+                <span className="w-4.5 h-4.5 rounded-full bg-white" />
+              </span>
+            </button>
 
             {/* Accès Centre Push réservé à l'Admin */}
             {role === 'admin' && (
@@ -524,7 +658,7 @@ export default function Navbar() {
                 setIsMenuOpen(false)
                 handleLogout()
               }}
-              className="flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 col-span-2 mt-2 active:scale-[0.98] transition-transform cursor-pointer"
+              className="flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 col-span-2 mt-1 active:scale-[0.98] transition-transform cursor-pointer"
             >
               <LogOut size={19} />
               <span className="text-[11px] font-black uppercase tracking-wider">Déconnexion</span>

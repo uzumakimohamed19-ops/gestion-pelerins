@@ -21,6 +21,7 @@ const USER_SCOPED_PREFIXES = [
   'bio_enrolled_',
   'last_pin_date_',
   'pin_attempts_',
+  'ap_initial_sync_done_',
 ]
 
 /**
