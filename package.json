@@ -8,7 +8,7 @@
     "prebuild": "npm run version:generate",
     "build": "next build",
     "prebuild:static": "npm run version:generate",
-    "build:static": "cross-env STATIC_EXPORT=true next build",
+    "build:static": "node scripts/build-static.mjs",
     "clean:caches": "node scripts/clean-caches.mjs",
     "setup:hooks": "git config core.hooksPath .githooks",
     "prepare:push": "npm run clean:caches",
