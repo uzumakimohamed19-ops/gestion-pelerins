@@ -17,8 +17,11 @@ import {
   Briefcase,
   Loader2,
   Star,
+  Moon,
+  Sun,
 } from 'lucide-react'
 import { useWorkProfile, type WorkProfile, type WorkProfileType } from '@/lib/ProfileContext'
+import { useUI } from '@/lib/UIContext'
 import { usePowerSync, useQuery } from '@powersync/react'
 import { requireSupabaseRows, supabase, getSession, getPersistedSupabaseUserId } from '@/lib/supabase'
 import AppSplashScreen from '@/components/AppSplashScreen'
@@ -29,6 +32,8 @@ export type ExtendedProfileType = WorkProfileType | 'intermediaire'
 export default function ProfileSelectionPage() {
   const router = useRouter()
   const db = usePowerSync()
+  const { theme, toggleTheme } = useUI()
+  const isDark = theme === 'dark'
 
   const {
     profiles,
@@ -773,6 +778,18 @@ export default function ProfileSelectionPage() {
       id="role-selection-page"
       className="fixed inset-0 z-50 w-full min-h-dvh bg-[#F8FAFC] flex flex-col justify-between overflow-y-auto overflow-x-hidden select-none font-sans antialiased"
     >
+      {/* Bouton discret Mode Sombre / Clair */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        title={isDark ? 'Passer en mode clair' : 'Passer en mode sombre'}
+        className="fixed right-4 z-[55] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-xs font-bold text-slate-600 hover:text-slate-900 active:scale-95 transition cursor-pointer"
+        style={{ top: 'max(1rem, calc(env(safe-area-inset-top) + 0.5rem))' }}
+      >
+        {isDark ? <Sun size={14} className="text-[#60A5FA]" /> : <Moon size={14} className="text-blue-600" />}
+        <span className="hidden sm:inline">{isDark ? 'Clair' : 'Sombre'}</span>
+      </button>
+
       {/* 1. EN-TÊTE : NOM DE L'AGENCE + MESSAGE DE BIENVENUE */}
       <header
         className="w-full max-w-4xl mx-auto px-6 md:pt-14 text-center shrink-0"
@@ -1066,8 +1083,8 @@ export default function ProfileSelectionPage() {
                         isFilled
                           ? error
                             ? 'w-4 h-4 bg-rose-500 scale-110'
-                            : 'w-4 h-4 bg-slate-900 scale-110'
-                          : 'w-3.5 h-3.5 bg-slate-200'
+                            : 'w-4 h-4 bg-slate-900 dark:!bg-[#2563EB] scale-110'
+                          : 'w-3.5 h-3.5 bg-slate-200 dark:!bg-[#252A36]'
                       }`}
                     />
                   )
@@ -1154,7 +1171,7 @@ export default function ProfileSelectionPage() {
             <button
               type="submit"
               disabled={pin.length < 4 || isPending}
-              className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 text-white disabled:text-slate-300 font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] shadow-sm disabled:shadow-none cursor-pointer"
+              className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 dark:!bg-[#2563EB] dark:hover:!bg-[#1D4ED8] disabled:bg-slate-100 dark:disabled:!bg-[#1E222B] text-white disabled:text-slate-300 dark:disabled:!text-[#646D7E] font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] shadow-sm dark:shadow-none disabled:shadow-none cursor-pointer"
             >
               {isPending ? (
                 <Loader2 className="w-5 h-5 animate-spin text-white" />

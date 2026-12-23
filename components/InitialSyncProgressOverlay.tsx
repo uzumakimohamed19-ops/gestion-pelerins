@@ -56,15 +56,15 @@ function MiniKaabaEmblem({ complete }: { complete: boolean }) {
           {/* Bandeau Hizam (Kiswah) fin et authentique */}
           <path
             d="M6.4 13.8 L16 18.6 L25.6 13.8"
-            stroke="#D6B26E"
+            className="stroke-[#D6B26E] dark:stroke-[#60A5FA]"
             strokeWidth="1.5"
             strokeLinejoin="round"
           />
           {/* Bab al-Kaaba */}
           <path
             d="M19.5 19.6 L22.5 18.1 L22.5 23.2 L19.5 24.7 Z"
-            fill="#D6B26E"
-            fillOpacity="0.88"
+            className="fill-[#D6B26E] dark:fill-[#60A5FA]"
+            fillOpacity="0.9"
           />
         </svg>
       )}

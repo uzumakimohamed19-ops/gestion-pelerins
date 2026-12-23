@@ -233,7 +233,7 @@ export default function ClientPowerSyncWrapper({
   // Pendant le démarrage, AppLaunchSplash couvre déjà l'écran au-dessus (z-[9998]) :
   // on rend une surface blanche neutre pour éviter tout doublon ou redémarrage d'animation.
   if (!ready && pathname !== "/login") {
-    return <div className="fixed inset-0 bg-white" style={{ backgroundColor: "#FFFFFF" }} />;
+    return <div className="fixed inset-0 bg-white dark:bg-[#0E1014]" />;
   }
 
   return (

@@ -548,8 +548,9 @@ export default function PelerinProfilPage() {
             <div>
               <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Visite Médicale</p>
               <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black"
-                style={{ backgroundColor: pelerin.visite_medicale ? '#ecfdf5' : '#f3f4f6', color: pelerin.visite_medicale ? '#059669' : '#6b7280' }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black ${
+                  pelerin.visite_medicale ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-100 text-gray-500'
+                }`}
               >
                 {pelerin.visite_medicale ? '✓ Oui' : '✗ Non'}
               </div>
@@ -557,8 +558,9 @@ export default function PelerinProfilPage() {
             <div>
               <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Vacciné</p>
               <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black"
-                style={{ backgroundColor: pelerin.vacciné ? '#ecfdf5' : '#f3f4f6', color: pelerin.vacciné ? '#059669' : '#6b7280' }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black ${
+                  pelerin.vacciné ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-100 text-gray-500'
+                }`}
               >
                 {pelerin.vacciné ? '✓ Oui' : '✗ Non'}
               </div>
@@ -566,8 +568,9 @@ export default function PelerinProfilPage() {
             <div>
               <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Fièvre Jaune</p>
               <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black"
-                style={{ backgroundColor: pelerin.vaccination_fievre_jaune ? '#ecfdf5' : '#f3f4f6', color: pelerin.vaccination_fievre_jaune ? '#059669' : '#6b7280' }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black ${
+                  pelerin.vaccination_fievre_jaune ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-100 text-gray-500'
+                }`}
               >
                 {pelerin.vaccination_fievre_jaune ? '✓ Oui' : '✗ Non'}
               </div>
@@ -586,8 +589,9 @@ export default function PelerinProfilPage() {
             <div>
               <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Formation Suivie</p>
               <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black"
-                style={{ backgroundColor: pelerin.formation_suivie ? '#ecfdf5' : '#f3f4f6', color: pelerin.formation_suivie ? '#059669' : '#6b7280' }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black ${
+                  pelerin.formation_suivie ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-100 text-gray-500'
+                }`}
               >
                 {pelerin.formation_suivie ? '✓ Oui' : '✗ Non'}
               </div>
@@ -651,8 +655,9 @@ export default function PelerinProfilPage() {
             <div>
               <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Visa Obtenu</p>
               <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black"
-                style={{ backgroundColor: pelerin.visa_obtenu ? '#ecfdf5' : '#f3f4f6', color: pelerin.visa_obtenu ? '#059669' : '#6b7280' }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black ${
+                  pelerin.visa_obtenu ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-100 text-gray-500'
+                }`}
               >
                 {pelerin.visa_obtenu ? '✓ Oui' : '✗ Non'}
               </div>

@@ -1297,7 +1297,7 @@ export default function Dashboard() {
                     <div className="flex items-center gap-4">
                       <div className="relative w-24 h-24 shrink-0">
                         <svg viewBox="0 0 88 88" className="w-24 h-24 -rotate-90">
-                          <circle cx="44" cy="44" r={r} fill="none" stroke="#f1f5f9" strokeWidth="10" />
+                          <circle cx="44" cy="44" r={r} fill="none" className="stroke-slate-100 dark:stroke-[#222733]" strokeWidth="10" />
                           {nbSoldes > 0 && (
                             <circle
                               cx="44"
@@ -1316,7 +1316,7 @@ export default function Dashboard() {
                               cy="44"
                               r={r}
                               fill="none"
-                              stroke="#93c5fd"
+                              className="stroke-[#93c5fd] dark:stroke-[#60A5FA]/55"
                               strokeWidth="10"
                               strokeDasharray={`${lenPartiel} ${c}`}
                               strokeDashoffset={-lenSolde}
@@ -1328,7 +1328,7 @@ export default function Dashboard() {
                               cy="44"
                               r={r}
                               fill="none"
-                              stroke="#cbd5e1"
+                              className="stroke-[#cbd5e1] dark:stroke-[#32394A]"
                               strokeWidth="10"
                               strokeDasharray={`${lenNonPaye} ${c}`}
                               strokeDashoffset={-(lenSolde + lenPartiel)}

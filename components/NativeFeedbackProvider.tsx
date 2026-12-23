@@ -111,8 +111,8 @@ export default function NativeFeedbackProvider() {
               <div
                 className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                   dialog.danger
-                    ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400'
-                    : 'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400'
+                    ? 'bg-rose-100 text-rose-600 dark:!bg-[#1E222B] dark:!text-[#F1F5F9] dark:border dark:border-[#2A303E]'
+                    : 'bg-blue-100 text-blue-600 dark:!bg-[#2563EB]/15 dark:!text-[#60A5FA]'
                 }`}
               >
                 {dialog.danger ? (

@@ -427,7 +427,7 @@ export default function Navbar() {
               onClick={handleLogout}
               className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
                 isDark
-                  ? 'text-[#737D8F] hover:text-[#FB7185] hover:bg-[#1E222B]'
+                  ? 'text-[#737D8F] hover:text-[#F1F5F9] hover:bg-[#1E222B]'
                   : 'text-white/80 hover:text-white hover:bg-white/15'
               }`}
               title="Déconnexion"
@@ -488,7 +488,7 @@ export default function Navbar() {
                 ${isDark ? 'border-[#0E1014]' : 'border-white shadow-lg'}
                 ${isMenuOpen 
                   ? isDark
-                    ? 'bg-rose-600 rotate-45'
+                    ? 'bg-[#262C3A] rotate-45'
                     : 'bg-rose-500 rotate-45 shadow-rose-300'
                   : isDark
                     ? 'bg-[#2563EB]'

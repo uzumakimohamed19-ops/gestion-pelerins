@@ -118,7 +118,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   if (isPublicRoute) return <>{children}</>
 
   if (!ready || !authenticated) {
-    return <div className="fixed inset-0 bg-white" style={{ backgroundColor: '#FFFFFF' }} />
+    return <div className="fixed inset-0 bg-white dark:bg-[#0E1014]" />
   }
 
   return <>{children}</>

@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { supabase, getSession } from '@/lib/supabase'
 import { clearAllLocalSessionArtifacts } from '@/lib/sessionCleanup'
 import { useRouter } from 'next/navigation'
-import { Lock, Mail, Loader2, AlertCircle, ShieldCheck, CheckSquare, Square, KeyRound, X, CheckCircle2 } from 'lucide-react'
+import { Lock, Mail, Loader2, AlertCircle, ShieldCheck, CheckSquare, Square, KeyRound, X, CheckCircle2, Moon, Sun } from 'lucide-react'
+import { useUI } from '@/lib/UIContext'
 
 // Fonction utilitaire pour éviter qu'une promesse Supabase ne freeze indéfiniment
 function withTimeout<T>(promise: Promise<T>, ms = 10000, errorMsg = 'Le serveur met trop de temps à répondre.'): Promise<T> {
@@ -15,6 +16,8 @@ function withTimeout<T>(promise: Promise<T>, ms = 10000, errorMsg = 'Le serveur 
 }
 
 export default function LoginPage() {
+  const { theme, toggleTheme } = useUI()
+  const isDark = theme === 'dark'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(true)
@@ -257,7 +260,18 @@ export default function LoginPage() {
       className="login-page min-h-screen bg-[#F4F6F8] flex items-center justify-center p-6 font-sans w-full relative"
       style={{ paddingTop: 'max(1.5rem, env(safe-area-inset-top))' }}
     >
-      <div className="max-w-md w-full bg-white rounded-[2.5rem] shadow-xl p-8 sm:p-10 border border-slate-100 relative z-10">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        title={isDark ? 'Passer en mode clair' : 'Passer en mode sombre'}
+        className="fixed right-4 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-xs font-bold text-slate-600 hover:text-slate-900 active:scale-95 transition cursor-pointer"
+        style={{ top: 'max(1rem, calc(env(safe-area-inset-top) + 0.5rem))' }}
+      >
+        {isDark ? <Sun size={14} className="text-[#60A5FA]" /> : <Moon size={14} className="text-blue-600" />}
+        <span className="hidden sm:inline">{isDark ? 'Clair' : 'Sombre'}</span>
+      </button>
+
+      <div className="max-w-md w-full bg-white rounded-[2.5rem] shadow-xl dark:shadow-none p-8 sm:p-10 border border-slate-100 relative z-10">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-2xl mb-4 shadow-lg shadow-blue-600/20">
             <ShieldCheck className="text-white" size={32} />
