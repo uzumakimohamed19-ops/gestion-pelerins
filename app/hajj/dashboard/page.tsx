@@ -37,6 +37,12 @@ import { updateAppIconBadge } from '@/lib/nativeAppBadge'
 import { hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
+import { useUI } from '@/lib/UIContext'
+import {
+  NativeSheetGrabber,
+  useNativeSheetSwipe,
+} from '@/components/ui/NativeBottomSheet'
+import { ArchitecturalEmptyState } from '@/components/ui/ArchitecturalEmptyState'
 import { openDesktopCommandPalette } from '@/components/hajj/DesktopCommandPalette'
 
 const PelerinPdfModal = dynamic(
@@ -205,6 +211,7 @@ export default function Dashboard() {
   const router = useRouter()
   const { selectedYear, setSelectedYear, availableYears } = useYear()
   const { canViewAmounts } = useWorkProfile()
+  const { privacyMode } = useUI()
 
   const [stats, setStats] = useState({
     total: 0, avecDoc: 0, sansDoc: 0,
@@ -227,14 +234,22 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState('all')
   const [nusukPaymentFilter, setNusukPaymentFilter] = useState('all')
   const [showAmount, setShowAmount] = useState(true)
-  const financialVisible = canViewAmounts && showAmount
+  const financialVisible = canViewAmounts && showAmount && !privacyMode
   const [pdfConfirmOpen, setPdfConfirmOpen] = useState(false)
   const [pdfExportTarget, setPdfExportTarget] = useState<{ items: Pelerin[]; title: string } | null>(null)
   const [quickSearchOpen, setQuickSearchOpen] = useState(false)
   const [nomAgence, setNomAgence] = useState('')
   const agencyBranding = useAgencyBranding(nomAgence)
-  const [touchStartY, setTouchStartY] = useState<number | null>(null)
-  const [dragOffset, setDragOffset] = useState(0)
+  const {
+    sheetRef: kpiSheetRef,
+    backdropRef: kpiBackdropRef,
+    grabberRef: kpiGrabberRef,
+    closeWithAnimation: closeKpiSheet,
+    swipeHandlers: kpiSwipeHandlers,
+  } = useNativeSheetSwipe({
+    open: Boolean(modal),
+    onClose: () => setModal(null),
+  })
   const dateDuJour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
   useEffect(() => {
@@ -329,25 +344,6 @@ export default function Dashboard() {
       list.push({ type: 'blue', msg: `${stats.total - stats.totalGouv} pèlerin(s) manquants sur Plateforme Gouv`, filter: 'Plateforme Gouv' })
     return list
   }, [stats, allData])
-
-  const handleSheetTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (window.innerWidth >= 768) return
-    setTouchStartY(e.touches[0].clientY)
-  }
-
-  const handleSheetTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (touchStartY === null || window.innerWidth >= 768) return
-    const delta = e.touches[0].clientY - touchStartY
-    if (delta > 0) setDragOffset(delta)
-  }
-
-  const handleSheetTouchEnd = () => {
-    if (dragOffset > 95) {
-      setModal(null)
-    }
-    setTouchStartY(null)
-    setDragOffset(0)
-  }
 
   function openModal(label: string, card?: TileCard) {
     const map: Record<string, { items: Pelerin[]; title: string }> = {
@@ -1421,20 +1417,23 @@ export default function Dashboard() {
         </main>
       </div>
 
-      {/* MODALE */}
+      {/* MODALE KPI (Swipe 60 FPS GPU + bouton Fermer) */}
       {modal && (
-        <div className="fixed inset-0 z-[2000] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4" onClick={() => setModal(null)}>
+        <div className="fixed inset-0 z-[2000] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div
-            className="bg-white w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl shadow-xl h-[85vh] sm:h-auto max-h-[85vh] sm:max-h-[calc(100vh-80px)] flex flex-col border border-slate-100"
+            ref={kpiBackdropRef}
+            onClick={closeKpiSheet}
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150"
+          />
+          <div
+            ref={kpiSheetRef}
+            {...kpiSwipeHandlers}
+            style={{ willChange: 'transform' }}
+            className="relative z-10 bg-white w-full sm:max-w-3xl rounded-t-[2rem] sm:rounded-2xl shadow-xl h-[86dvh] sm:h-auto max-h-[88dvh] sm:max-h-[calc(100vh-80px)] flex flex-col border border-slate-100 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
             onClick={e => e.stopPropagation()}
-            onTouchStart={handleSheetTouchStart}
-            onTouchMove={handleSheetTouchMove}
-            onTouchEnd={handleSheetTouchEnd}
-            onTouchCancel={handleSheetTouchEnd}
-            style={{ transform: dragOffset > 0 ? `translateY(${dragOffset}px)` : undefined }}
           >
-            <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto my-3 sm:hidden shrink-0" />
-            <div className="flex items-center justify-between px-5 pb-4 pt-1 sm:py-4 border-b border-slate-100 shrink-0">
+            <NativeSheetGrabber grabberRef={kpiGrabberRef} className="sm:hidden" />
+            <div data-sheet-handle="true" className="flex items-center justify-between px-5 pb-4 pt-1 sm:py-4 border-b border-slate-100 shrink-0">
               <div>
                 {modal.card ? (
                   <>
@@ -1455,10 +1454,10 @@ export default function Dashboard() {
                   </>
                 )}
               </div>
-              <button onClick={() => setModal(null)} className="p-2 rounded-xl bg-slate-50 text-slate-400 border border-slate-100"><X size={16} /></button>
+              <button onClick={closeKpiSheet} aria-label="Fermer" className="p-2 rounded-xl bg-slate-50 text-slate-400 border border-slate-100 cursor-pointer"><X size={16} /></button>
             </div>
 
-            <div className="px-5 py-4 border-b border-slate-100 space-y-3 bg-slate-50/50 shrink-0">
+            <div className="px-5 py-3.5 border-b border-slate-100 space-y-3 bg-slate-50/50 shrink-0">
               <div className="flex gap-2">
                 <div className="flex-1 relative">
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -1473,46 +1472,73 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="overflow-y-auto flex-1 px-5 py-4">
-              <ul className="space-y-2">
-                {filteredItems.map((p, i) => (
-                  <li key={p.id || i} className="px-4 py-3 rounded-xl bg-white border border-slate-100 flex items-center justify-between gap-3 shadow-xs">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-slate-800 truncate">{p.prenom} {p.nom_complet}</p>
-                      <p className="text-xs text-slate-400">{p.telephone_pelerin || 'Pas de numéro'}</p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <span className={`text-xs font-black px-2.5 py-1 rounded-md tabular-nums ${(p.total_paye ?? 0) > 0 ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50'}`}>
-                        {financialVisible && (p.total_paye ?? 0) > 0 ? formatHajjMoney(p.total_paye, p.devise) : financialVisible ? 'Impayé' : '••••••'}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+            <div className="overflow-y-auto overscroll-contain flex-1 px-5 py-4">
+              {filteredItems.length === 0 ? (
+                <ArchitecturalEmptyState
+                  kind="pilgrims"
+                  compact
+                  title="Aucun pèlerin dans cette vue"
+                  description="Essayez un autre mot-clé ou réinitialisez votre filtre."
+                />
+              ) : (
+                <ul className="space-y-2">
+                  {filteredItems.map((p, i) => (
+                    <li
+                      key={p.id || i}
+                      onClick={() => {
+                        if (!p.id) return
+                        hapticTap()
+                        setModal(null)
+                        router.push(`/hajj/pelerin?id=${p.id}`)
+                      }}
+                      className="px-4 py-3 rounded-xl bg-white border border-slate-100 flex items-center justify-between gap-3 shadow-xs cursor-pointer active:scale-[0.99] transition"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-slate-800 truncate">{p.prenom} {p.nom_complet}</p>
+                        <p className="text-xs text-slate-400">{p.telephone_pelerin || 'Pas de numéro'}</p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <span className={`text-xs font-black px-2.5 py-1 rounded-md tabular-nums ${(p.total_paye ?? 0) > 0 ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50'}`}>
+                          {financialVisible && (p.total_paye ?? 0) > 0 ? formatHajjMoney(p.total_paye, p.devise) : financialVisible ? 'Impayé' : '••••••'}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
-            <div className="px-5 py-4 border-t border-slate-100 bg-slate-50/50 shrink-0 flex flex-wrap gap-2 items-center justify-between">
-              <p className="text-xs text-slate-400 font-medium">
-                {filteredItems.length} pèlerin(s) affiché(s)
-              </p>
-              <div className="flex gap-2 flex-wrap">
-                <button
-                  onClick={() => exportToExcel(filteredItems, modal.title)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all shadow-xs"
-                >
-                  <FileSpreadsheet size={13} className="text-slate-600" />
-                  Excel
-                </button>
-                <button
-                  onClick={() => triggerPdfExport(filteredItems, modal.title)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all shadow-xs"
-                >
-                  <FileText size={13} />
-                  PDF
-                </button>
+            <div className="px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/50 shrink-0 space-y-2.5">
+              <div className="flex flex-wrap gap-2 items-center justify-between">
+                <p className="text-xs text-slate-400 font-medium">
+                  {filteredItems.length} pèlerin(s) affiché(s)
+                </p>
+                <div className="flex gap-2 flex-wrap">
+                  <button
+                    onClick={() => exportToExcel(filteredItems, modal.title)}
+                    className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all shadow-xs cursor-pointer"
+                  >
+                    <FileSpreadsheet size={13} className="text-slate-600" />
+                    Excel
+                  </button>
+                  <button
+                    onClick={() => triggerPdfExport(filteredItems, modal.title)}
+                    className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all shadow-xs cursor-pointer"
+                  >
+                    <FileText size={13} />
+                    PDF
+                  </button>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={closeKpiSheet}
+                className="sm:hidden w-full h-11 rounded-2xl bg-slate-100 border border-slate-200/70 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
+              >
+                <X size={15} />
+                <span>Fermer</span>
+              </button>
             </div>
-
           </div>
         </div>
       )}

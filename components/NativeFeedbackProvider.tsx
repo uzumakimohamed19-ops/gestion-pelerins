@@ -11,6 +11,7 @@ import {
 import { hapticImpact, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
+import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeBottomSheet'
 
 export default function NativeFeedbackProvider() {
   const [mounted, setMounted] = useState(false)
@@ -57,6 +58,11 @@ export default function NativeFeedbackProvider() {
 
   useRegisterBackOverlay(Boolean(dialog), () => closeDialog(false))
   useLockBodyScroll(Boolean(dialog))
+  const { sheetRef, backdropRef, grabberRef, closeWithAnimation, swipeHandlers } =
+    useNativeSheetSwipe({
+      open: Boolean(dialog),
+      onClose: () => closeDialog(false),
+    })
 
   if (!mounted || typeof document === 'undefined') return null
 
@@ -91,21 +97,26 @@ export default function NativeFeedbackProvider() {
 
       {/* Feuille basse native (mobile) / Modale (PC) remplaçant alert() et confirm() */}
       {dialog && (
-        <div
-          className="fixed inset-0 z-[100000] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
-          onClick={() => closeDialog(false)}
-        >
+        <div className="fixed inset-0 z-[100000] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div
+            ref={backdropRef}
+            onClick={closeWithAnimation}
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
+          />
+          <div
+            ref={sheetRef}
+            {...swipeHandlers}
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-white dark:bg-[#1C1C1E] rounded-t-[2rem] sm:rounded-3xl shadow-2xl border border-slate-200/80 dark:border-[#2C2C2E] px-5 pt-3 sm:pt-5"
+            className="relative z-10 w-full sm:max-w-md bg-white dark:bg-[#161920] rounded-t-[2rem] sm:rounded-3xl shadow-2xl dark:shadow-none border border-slate-200/80 dark:border-[#242935] px-5 pt-1 sm:pt-5 animate-in slide-in-from-bottom duration-200"
             style={{
               paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
+              willChange: 'transform',
             }}
           >
-            {/* Poignée visuelle mobile */}
-            <div className="sm:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mb-4" />
+            {/* Poignée visuelle mobile réactive */}
+            <NativeSheetGrabber grabberRef={grabberRef} className="sm:hidden mb-2" />
 
             <div className="flex items-start gap-3.5">
               <div

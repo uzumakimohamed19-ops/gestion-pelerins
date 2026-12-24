@@ -8,6 +8,7 @@ import { requireSupabaseRows, supabase, getUser } from '@/lib/supabase'
 import { useUI } from '@/lib/UIContext'
 import { nativeConfirm, nativeToast } from '@/lib/nativeFeedback'
 import { useScreenWakeLock } from '@/lib/nativeWakeLock'
+import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeBottomSheet'
 import jsPDF from 'jspdf'
 import {
   ArrowLeft,
@@ -208,6 +209,29 @@ export default function RepartitionHotelsPage() {
 
   const [showAddHotelModal, setShowAddHotelModal] = useState(false)
   const [showAddChambreModal, setShowAddChambreModal] = useState(false)
+
+  const actionSheetSwipe = useNativeSheetSwipe({
+    open: mobileActionSheetOpen,
+    onClose: () => setMobileActionSheetOpen(false),
+  })
+  const filterSheetSwipe = useNativeSheetSwipe({
+    open: mobileFilterSheetOpen,
+    onClose: () => setMobileFilterSheetOpen(false),
+  })
+  const assignSheetSwipe = useNativeSheetSwipe({
+    open: Boolean(quickAssignChambre),
+    onClose: () => {
+      if (!isProcessing) setQuickAssignChambre(null)
+    },
+  })
+  const addHotelSwipe = useNativeSheetSwipe({
+    open: showAddHotelModal,
+    onClose: () => setShowAddHotelModal(false),
+  })
+  const addChambreSwipe = useNativeSheetSwipe({
+    open: showAddChambreModal,
+    onClose: () => setShowAddChambreModal(false),
+  })
 
   const [nouveauNomHotel, setNouveauNomHotel] = useState('')
   const [nouvelleAdresseHotel, setNouvelleAdresseHotel] = useState('')
@@ -2579,19 +2603,24 @@ export default function RepartitionHotelsPage() {
       {/* 📱 BOTTOM SHEETS NATIFS MOBILE (`lg:hidden`)                        */}
       {/* =================================================================== */}
 
-      {/* 1. Action Sheet rapide "+" (Ajouter Hôtel / Chambre / PDF) */}
+      {/* 1. Action Sheet rapide "+" (Swipe 60 FPS GPU) */}
       {mobileActionSheetOpen && (
-        <div
-          onClick={() => setMobileActionSheetOpen(false)}
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[999] flex items-end lg:hidden animate-in fade-in duration-150"
-        >
+        <div className="fixed inset-0 z-[999] flex items-end lg:hidden">
           <div
+            ref={actionSheetSwipe.backdropRef}
+            onClick={actionSheetSwipe.closeWithAnimation}
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+          />
+          <div
+            ref={actionSheetSwipe.sheetRef}
+            {...actionSheetSwipe.swipeHandlers}
             onClick={(e) => e.stopPropagation()}
-            className="w-full bg-white rounded-t-[2rem] shadow-2xl px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-3 animate-in slide-in-from-bottom duration-200"
+            style={{ willChange: 'transform' }}
+            className="relative z-10 w-full bg-white rounded-t-[2rem] shadow-2xl px-4 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 animate-in slide-in-from-bottom duration-200"
           >
-            <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto" />
+            <NativeSheetGrabber grabberRef={actionSheetSwipe.grabberRef} />
 
-            <div className="flex items-center justify-between pt-1">
+            <div data-sheet-handle="true" className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-black text-slate-900">Actions rapides</h3>
                 <p className="text-xs font-semibold text-slate-500">
@@ -2694,18 +2723,23 @@ export default function RepartitionHotelsPage() {
         </div>
       )}
 
-      {/* 2. Bottom Sheet Filtres & Tri avancés mobile */}
+      {/* 2. Bottom Sheet Filtres & Tri avancés mobile (Swipe 60 FPS GPU) */}
       {mobileFilterSheetOpen && (
-        <div
-          onClick={() => setMobileFilterSheetOpen(false)}
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[999] flex items-end lg:hidden animate-in fade-in duration-150"
-        >
+        <div className="fixed inset-0 z-[999] flex items-end lg:hidden">
           <div
+            ref={filterSheetSwipe.backdropRef}
+            onClick={filterSheetSwipe.closeWithAnimation}
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+          />
+          <div
+            ref={filterSheetSwipe.sheetRef}
+            {...filterSheetSwipe.swipeHandlers}
             onClick={(e) => e.stopPropagation()}
-            className="w-full bg-white rounded-t-[2rem] shadow-2xl max-h-[85vh] flex flex-col animate-in slide-in-from-bottom duration-200"
+            style={{ willChange: 'transform' }}
+            className="relative z-10 w-full bg-white rounded-t-[2rem] shadow-2xl max-h-[86dvh] flex flex-col animate-in slide-in-from-bottom duration-200"
           >
-            <div className="px-4 pt-3 pb-3 border-b border-slate-100 shrink-0">
-              <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-3" />
+            <NativeSheetGrabber grabberRef={filterSheetSwipe.grabberRef} />
+            <div data-sheet-handle="true" className="px-4 pt-1 pb-3 border-b border-slate-100 shrink-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -2833,44 +2867,59 @@ export default function RepartitionHotelsPage() {
               )}
             </div>
 
-            <div className="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-white flex gap-2.5 shrink-0">
+            <div className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-white space-y-2 shrink-0">
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetFilters()
+                  }}
+                  className="h-12 px-4 rounded-2xl bg-slate-100 text-slate-700 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+                >
+                  <RotateCcw size={15} />
+                  <span>Réinitialiser</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={filterSheetSwipe.closeWithAnimation}
+                  className="h-12 flex-1 rounded-2xl bg-blue-600 text-white font-black text-sm shadow-md shadow-blue-600/20 active:scale-[0.98] transition cursor-pointer"
+                >
+                  Afficher ({pelerinsEnAttenteFiltres.length})
+                </button>
+              </div>
               <button
                 type="button"
-                onClick={() => {
-                  resetFilters()
-                }}
-                className="h-12 px-4 rounded-2xl bg-slate-100 text-slate-700 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+                onClick={filterSheetSwipe.closeWithAnimation}
+                className="w-full h-11 rounded-2xl bg-slate-100 border border-slate-200/70 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
               >
-                <RotateCcw size={15} />
-                <span>Réinitialiser</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileFilterSheetOpen(false)}
-                className="h-12 flex-1 rounded-2xl bg-blue-600 text-white font-black text-sm shadow-md shadow-blue-600/20 active:scale-[0.98] transition cursor-pointer"
-              >
-                Afficher ({pelerinsEnAttenteFiltres.length})
+                <X size={15} />
+                <span>Fermer</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* 3. Bottom Sheet Placement Rapide dans une chambre (1-tap depuis la carte chambre) */}
+      {/* 3. Bottom Sheet Placement Rapide dans une chambre (Swipe 60 FPS GPU) */}
       {quickAssignChambre && (
-        <div
-          onClick={() => {
-            if (!isProcessing) setQuickAssignChambre(null)
-          }}
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[999] flex items-end lg:hidden animate-in fade-in duration-150"
-        >
+        <div className="fixed inset-0 z-[999] flex items-end lg:hidden">
           <div
+            ref={assignSheetSwipe.backdropRef}
+            onClick={() => {
+              if (!isProcessing) assignSheetSwipe.closeWithAnimation()
+            }}
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+          />
+          <div
+            ref={assignSheetSwipe.sheetRef}
+            {...assignSheetSwipe.swipeHandlers}
             onClick={(e) => e.stopPropagation()}
-            className="w-full bg-white rounded-t-[2rem] shadow-2xl h-[86vh] flex flex-col animate-in slide-in-from-bottom duration-200"
+            style={{ willChange: 'transform' }}
+            className="relative z-10 w-full bg-white rounded-t-[2rem] shadow-2xl h-[86dvh] flex flex-col animate-in slide-in-from-bottom duration-200"
           >
+            <NativeSheetGrabber grabberRef={assignSheetSwipe.grabberRef} />
             {/* En-tête fixe */}
-            <div className="px-4 pt-3 pb-3 border-b border-slate-100 shrink-0 space-y-3">
-              <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto" />
+            <div data-sheet-handle="true" className="px-4 pt-1 pb-3 border-b border-slate-100 shrink-0 space-y-3">
 
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -3082,15 +3131,20 @@ export default function RepartitionHotelsPage() {
       {/* =================================================================== */}
 
       {showAddHotelModal && (
-        <div
-          onClick={() => setShowAddHotelModal(false)}
-          className="fixed inset-0 bg-slate-900/50 lg:bg-slate-900/40 backdrop-blur-sm z-[999] lg:z-50 flex items-end lg:items-center justify-center p-0 lg:p-4"
-        >
+        <div className="fixed inset-0 z-[999] lg:z-50 flex items-end lg:items-center justify-center p-0 lg:p-4">
           <div
+            ref={addHotelSwipe.backdropRef}
+            onClick={addHotelSwipe.closeWithAnimation}
+            className="fixed inset-0 bg-slate-900/50 lg:bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
+          />
+          <div
+            ref={addHotelSwipe.sheetRef}
+            {...addHotelSwipe.swipeHandlers}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-t-[2rem] lg:rounded-3xl border border-slate-100 shadow-2xl w-full lg:max-w-sm px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:p-5 space-y-4 lg:space-y-3.5 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom lg:fade-in lg:zoom-in-95 duration-200"
+            style={{ willChange: 'transform' }}
+            className="relative z-10 bg-white rounded-t-[2rem] lg:rounded-3xl border border-slate-100 shadow-2xl w-full lg:max-w-sm px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:p-5 space-y-4 lg:space-y-3.5 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom lg:fade-in lg:zoom-in-95 duration-200"
           >
-            <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto lg:hidden" />
+            <NativeSheetGrabber grabberRef={addHotelSwipe.grabberRef} className="lg:hidden" />
 
             <div className="flex items-center justify-between pb-2.5 lg:pb-2 border-b border-slate-100">
               <div className="flex items-center gap-2 lg:gap-1.5 min-w-0">
@@ -3168,15 +3222,20 @@ export default function RepartitionHotelsPage() {
       )}
 
       {showAddChambreModal && (
-        <div
-          onClick={() => setShowAddChambreModal(false)}
-          className="fixed inset-0 bg-slate-900/50 lg:bg-slate-900/40 backdrop-blur-sm z-[999] lg:z-50 flex items-end lg:items-center justify-center p-0 lg:p-4"
-        >
+        <div className="fixed inset-0 z-[999] lg:z-50 flex items-end lg:items-center justify-center p-0 lg:p-4">
           <div
+            ref={addChambreSwipe.backdropRef}
+            onClick={addChambreSwipe.closeWithAnimation}
+            className="fixed inset-0 bg-slate-900/50 lg:bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
+          />
+          <div
+            ref={addChambreSwipe.sheetRef}
+            {...addChambreSwipe.swipeHandlers}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-t-[2rem] lg:rounded-3xl border border-slate-100 shadow-2xl w-full lg:max-w-sm px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:p-5 space-y-4 lg:space-y-3.5 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom lg:fade-in lg:zoom-in-95 duration-200"
+            style={{ willChange: 'transform' }}
+            className="relative z-10 bg-white rounded-t-[2rem] lg:rounded-3xl border border-slate-100 shadow-2xl w-full lg:max-w-sm px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:p-5 space-y-4 lg:space-y-3.5 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom lg:fade-in lg:zoom-in-95 duration-200"
           >
-            <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto lg:hidden" />
+            <NativeSheetGrabber grabberRef={addChambreSwipe.grabberRef} className="lg:hidden" />
 
             <div className="flex items-center justify-between pb-2.5 lg:pb-2 border-b border-slate-100">
               <div className="flex items-center gap-2 lg:gap-1.5">

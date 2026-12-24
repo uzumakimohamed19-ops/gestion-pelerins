@@ -28,6 +28,7 @@ import {
 import { hapticImpact, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
+import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeBottomSheet'
 
 export interface PelerinDocsExportModalProps {
   isOpen: boolean
@@ -57,6 +58,11 @@ export function PelerinDocsExportModal({
 
   useRegisterBackOverlay(isOpen && !busy, onClose)
   useLockBodyScroll(isOpen)
+  const { sheetRef, backdropRef, grabberRef, closeWithAnimation, swipeHandlers } =
+    useNativeSheetSwipe({
+      open: isOpen && !busy,
+      onClose,
+    })
 
   useEffect(() => {
     if (isOpen) {
@@ -109,16 +115,24 @@ export function PelerinDocsExportModal({
   }
 
   const content = (
-    <div
-      className="fixed inset-0 z-[99999] flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-xs p-0 sm:p-4"
-      onClick={() => !busy && onClose()}
-    >
+    <div className="fixed inset-0 z-[99999] flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div
-        className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]"
+        ref={backdropRef}
+        onClick={() => !busy && closeWithAnimation()}
+        className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150"
+      />
+      <div
+        ref={sheetRef}
+        {...swipeHandlers}
+        style={{ willChange: 'transform' }}
+        className="relative z-10 bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in slide-in-from-bottom duration-200"
         onClick={(e) => e.stopPropagation()}
       >
+        <div data-sheet-handle="true" className="sm:hidden bg-slate-900">
+          <NativeSheetGrabber grabberRef={grabberRef} className="!pt-2 !pb-1" />
+        </div>
         {/* En-tête */}
-        <div className="bg-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+        <div data-sheet-handle="true" className="bg-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center shrink-0">
               <FolderArchive size={19} className="text-blue-300" />
@@ -407,11 +421,12 @@ export function PelerinDocsExportModal({
             disabled={busy}
             onClick={() => {
               hapticTap()
-              onClose()
+              closeWithAnimation()
             }}
-            className="w-full h-10 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-extrabold hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
+            className="w-full h-11 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-extrabold hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
           >
-            Annuler
+            <X size={14} />
+            <span>Fermer</span>
           </button>
         </div>
       </div>

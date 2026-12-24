@@ -4,12 +4,34 @@ import '../globals.css'
 import Navbar from '../../components/Navbar'
 import DesktopCommandPalette from '@/components/hajj/DesktopCommandPalette'
 import { usePathname } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
 import { YearProvider } from '@/lib/YearContext'
+
+function getRouteDepth(path: string | null): number {
+  if (!path) return 1
+  if (path.startsWith('/hajj/pelerin') || path.startsWith('/hajj/modifier-pelerin')) return 2
+  if (path.startsWith('/hajj/admin/')) return 2
+  return 1
+}
 
 export default function HajjLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const prevDepthRef = useRef<number>(getRouteDepth(pathname))
+  const [routeAnimClass, setRouteAnimClass] = useState<string>('')
 
-  const isDashboard = pathname === '/hajj' || pathname === '/hajj/dashboard'
+  useEffect(() => {
+    const nextDepth = getRouteDepth(pathname)
+    const prevDepth = prevDepthRef.current
+    prevDepthRef.current = nextDepth
+
+    if (nextDepth > prevDepth) {
+      setRouteAnimClass('ap-route-push')
+    } else if (nextDepth < prevDepth) {
+      setRouteAnimClass('ap-route-pop')
+    } else {
+      setRouteAnimClass('')
+    }
+  }, [pathname])
 
   return (
     <YearProvider scope="hajj">
@@ -20,7 +42,7 @@ export default function HajjLayout({ children }: { children: React.ReactNode }) 
           __html: `
             /* 🚫 Bloque le pull-to-refresh de Chrome Android et l'overscroll élastique iOS */
             html, body {
-              overscroll-behavior-y: contain !important;
+              overscroll-behavior-y: none !important;
             }
 
             @media (min-width: 1024px) {
@@ -56,10 +78,11 @@ export default function HajjLayout({ children }: { children: React.ReactNode }) 
         <Navbar />
         <DesktopCommandPalette />
         
-        {/* Sur mobile : padding-top s'adapte aux encoches. 
+        {/* Sur mobile : padding-top s'adapte aux encoches + transitions directionnelles natives. 
             Sur PC : Le CSS injecté ci-dessus force tout à 0px. */}
-        <main 
-          className="flex-1 w-full flex flex-col relative hajj-main-content tauri-safe-area"
+        <main
+          key={pathname}
+          className={`flex-1 w-full flex flex-col relative hajj-main-content tauri-safe-area ${routeAnimClass}`}
           style={{ paddingTop: 'env(safe-area-inset-top)' }}
         >
           {children}

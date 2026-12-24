@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { nativeConfirm } from '@/lib/nativeFeedback'
 import { hapticSuccess, hapticError } from '@/lib/nativeHaptics'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
+import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeBottomSheet'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
@@ -276,23 +277,35 @@ function Sheet({
   z?: string
 }) {
   useLockBodyScroll(open)
+  const { sheetRef, backdropRef, grabberRef, closeWithAnimation, swipeHandlers } =
+    useNativeSheetSwipe({ open, onClose })
 
   if (!open) return null
   return (
     <div className={`fixed inset-0 ${z} flex items-end md:items-center justify-center p-0 md:p-4`}>
-      <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] animate-in fade-in duration-150" onClick={onClose} />
-      <div className="relative w-full md:max-w-xl bg-white rounded-t-[2rem] md:rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] md:max-h-[88vh] animate-in slide-in-from-bottom md:zoom-in-95 duration-200">
-        <div className="md:hidden flex justify-center pt-3">
-          <div className="w-12 h-1.5 rounded-full bg-slate-200" />
-        </div>
-        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 pt-3 md:pt-5 pb-3 border-b border-slate-100">
+      <div
+        ref={backdropRef}
+        className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] animate-in fade-in duration-150"
+        onClick={closeWithAnimation}
+      />
+      <div
+        ref={sheetRef}
+        {...swipeHandlers}
+        style={{ willChange: 'transform' }}
+        className="relative w-full md:max-w-xl bg-white rounded-t-[2rem] md:rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] md:max-h-[88vh] animate-in slide-in-from-bottom md:zoom-in-95 duration-200"
+      >
+        <NativeSheetGrabber grabberRef={grabberRef} className="md:hidden" />
+        <div
+          data-sheet-handle="true"
+          className="flex items-start justify-between gap-3 px-4 sm:px-5 pt-1 md:pt-5 pb-3 border-b border-slate-100"
+        >
           <div className="min-w-0">
             <h2 className="font-black text-slate-900 text-sm sm:text-base leading-tight truncate">{title}</h2>
             {subtitle && <p className="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 line-clamp-2">{subtitle}</p>}
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={closeWithAnimation}
             className="p-2 -mr-1 -mt-1 rounded-xl text-slate-400 hover:bg-slate-100 active:bg-slate-100 shrink-0 cursor-pointer"
             aria-label="Fermer"
           >
@@ -300,11 +313,17 @@ function Sheet({
           </button>
         </div>
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4">{children}</div>
-        {footer && (
-          <div className="px-4 sm:px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-white rounded-b-2xl">
-            {footer}
-          </div>
-        )}
+        <div className="px-4 sm:px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-white rounded-b-2xl space-y-2">
+          {footer}
+          <button
+            type="button"
+            onClick={closeWithAnimation}
+            className="md:hidden w-full h-11 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/70 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
+          >
+            <X size={15} />
+            <span>Fermer</span>
+          </button>
+        </div>
       </div>
     </div>
   )

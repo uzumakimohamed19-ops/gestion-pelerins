@@ -6,7 +6,8 @@ import { performFullLogout } from '@/lib/sessionCleanup'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { Plus, Moon, Sun } from 'lucide-react'
+import { Plus, Moon, Sun, Eye, EyeOff, X } from 'lucide-react'
+import { useNativeSheetSwipe, NativeSheetGrabber } from '@/components/ui/NativeBottomSheet'
 import {
   HajjBrandMarkIcon,
   KaabaDashboardIcon,
@@ -34,7 +35,7 @@ import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 const CONCAVE_R = 20
 
 export default function Navbar() {
-  const { hideNavbar, theme, toggleTheme } = useUI()
+  const { hideNavbar, theme, toggleTheme, privacyMode, togglePrivacyMode } = useUI()
 
   // 🔑 Récupération des permissions du profil connecté
   const { isDirection, isIntermediaire, canViewAmounts, clearProfile } = useWorkProfile()
@@ -52,6 +53,16 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   useRegisterBackOverlay(isMenuOpen, () => setIsMenuOpen(false))
   useLockBodyScroll(isMenuOpen)
+  const {
+    sheetRef: mobileDrawerRef,
+    backdropRef: mobileBackdropRef,
+    grabberRef: mobileGrabberRef,
+    closeWithAnimation: closeMobileDrawer,
+    swipeHandlers: mobileDrawerSwipe,
+  } = useNativeSheetSwipe({
+    open: isMenuOpen,
+    onClose: () => setIsMenuOpen(false),
+  })
 
   // 1. Détection immédiate du compte connecté
   useEffect(() => {
@@ -511,25 +522,29 @@ export default function Navbar() {
         </div>
 
         {/* FOND FLOU */}
-        <div 
+        <div
+          ref={mobileBackdropRef}
           className={`fixed inset-0 bg-black/55 backdrop-blur-sm z-[85] transition-opacity duration-300 
             ${isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
           onClick={() => {
             hapticNav()
-            setIsMenuOpen(false)
+            closeMobileDrawer()
           }}
         />
 
-        {/* TIROIR MOBILE — Minimaliste sans cartes, icônes architecturales agrandies & monochromes */}
-        <div 
-          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.25rem] border-t px-6 pt-4 max-h-[84vh] overflow-y-auto transition-transform duration-500 cubic-bezier(0.32, 0.94, 0.6, 1)
+        {/* TIROIR MOBILE — Minimaliste sans cartes, swipe 60 FPS GPU & bouton Fermer */}
+        <div
+          ref={mobileDrawerRef}
+          {...mobileDrawerSwipe}
+          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.25rem] border-t px-6 pt-1 max-h-[85vh] overflow-y-auto overscroll-contain transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]
             ${isDark ? 'bg-[#161920] border-[#242935]' : 'bg-white border-slate-100 shadow-2xl'}
-            ${isMenuOpen ? 'translate-y-0' : 'translate-y-full'}`}
+            ${isMenuOpen ? 'translate-y-0' : 'translate-y-full pointer-events-none'}`}
           style={{
-            paddingBottom: 'calc(6.25rem + env(safe-area-inset-bottom))',
+            paddingBottom: 'calc(6rem + env(safe-area-inset-bottom))',
+            willChange: 'transform',
           }}
         >
-          <div className={`w-11 h-1 rounded-full mx-auto mb-5 ${isDark ? 'bg-[#2C3240]' : 'bg-slate-200'}`} />
+          <NativeSheetGrabber grabberRef={mobileGrabberRef} className="mb-2" />
 
           {/* En-tête sobre sans boîte */}
           <div className={`flex items-center gap-3 pb-4 mb-6 border-b ${isDark ? 'border-[#222733]' : 'border-slate-100'}`}>
@@ -654,6 +669,38 @@ export default function Navbar() {
               </span>
             </button>
 
+            {/* Mode Comptoir / Confidentialité rapide des montants */}
+            {canViewAmounts && (
+              <button
+                type="button"
+                onClick={() => {
+                  hapticImpact('light')
+                  togglePrivacyMode()
+                }}
+                className={`w-full flex items-center justify-between py-2.5 px-1 active:opacity-70 transition-opacity cursor-pointer ${
+                  isDark ? 'text-[#E2E8F0]' : 'text-slate-800'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  {privacyMode ? (
+                    <EyeOff size={20} strokeWidth={1.65} className={isDark ? 'text-[#60A5FA]' : 'text-[#2563EB]'} />
+                  ) : (
+                    <Eye size={20} strokeWidth={1.65} className={isDark ? 'text-[#9AA3B2]' : 'text-slate-700'} />
+                  )}
+                  <span className="text-xs font-bold tracking-tight">
+                    {privacyMode ? 'Montants masqués (Comptoir)' : 'Masquer les montants'}
+                  </span>
+                </span>
+                <span
+                  className={`w-10 h-5.5 rounded-full p-0.5 flex items-center transition-colors ${
+                    privacyMode ? 'bg-[#2563EB] justify-end' : isDark ? 'bg-[#252A36] justify-start' : 'bg-slate-200 justify-start'
+                  }`}
+                >
+                  <span className="w-4.5 h-4.5 rounded-full bg-white" />
+                </span>
+              </button>
+            )}
+
             {/* Centre Push Admin (discret) */}
             {role === 'admin' && (
               <Link
@@ -705,6 +752,25 @@ export default function Navbar() {
               >
                 <SignOutPortalIcon size={19} strokeWidth={1.65} />
                 <span className="text-xs font-bold tracking-tight">Déconnexion</span>
+              </button>
+            </div>
+
+            {/* Bouton Fermer en bas du tiroir (zone du pouce) */}
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  hapticNav()
+                  closeMobileDrawer()
+                }}
+                className={`w-full h-11 rounded-2xl border font-bold text-xs tracking-wide inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer ${
+                  isDark
+                    ? 'bg-[#1E222B] border-[#2A303E] text-[#E2E8F0]'
+                    : 'bg-slate-100 border-slate-200/70 text-slate-700'
+                }`}
+              >
+                <X size={15} strokeWidth={2.2} />
+                <span>Fermer</span>
               </button>
             </div>
           </div>

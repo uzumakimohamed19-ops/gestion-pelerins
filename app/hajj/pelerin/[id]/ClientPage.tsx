@@ -19,6 +19,8 @@ import { getPassportPublicUrl, uploadPassportFile } from '@/lib/hajjPassport'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
+import { recordRecentPilgrim } from '@/lib/recentPilgrims'
+import { useScrolledTopBar } from '@/lib/useScrolledTopBar'
 import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
 import dynamic from 'next/dynamic'
 import { exportReceiptPng } from '@/lib/receiptImageGenerator'
@@ -314,8 +316,23 @@ export default function DetailsPelerin() {
   const [payments, setPayments] = useState<any[]>([])
   const [savingPayment, setSavingPayment] = useState(false)
   const [updatingDevise, setUpdatingDevise] = useState(false)
+  const [savedMorph, setSavedMorph] = useState(false)
   const [mobileTab, setMobileTab] = useState<'dossier' | 'paiements' | 'voyage'>('dossier')
   const { setHideNavbar } = useUI()
+  const mobileTopScrolled = useScrolledTopBar(12)
+
+  // Mémorisation locale pour « Consultés récemment » (Recherche mobile & Ctrl+K PC)
+  useEffect(() => {
+    if (!p?.id) return
+    recordRecentPilgrim({
+      id: String(p.id),
+      prenom: p.prenom || '',
+      nom_complet: p.nom_complet || '',
+      num_passeport: p.num_passeport || null,
+      telephone_pelerin: p.telephone_pelerin || null,
+      photo_url: p.photo_url || null,
+    })
+  }, [p?.id, p?.prenom, p?.nom_complet, p?.num_passeport, p?.telephone_pelerin, p?.photo_url])
 
   const pelerinDevise: HajjCurrency = normalizeHajjCurrency(p?.devise)
   const deviseSymbol = getHajjCurrencySymbol(pelerinDevise)
@@ -550,6 +567,9 @@ export default function DetailsPelerin() {
       setPelerin(savedState)
       initialPelerinRef.current = savedState
       setHasUnsavedChanges(false)
+      hapticSuccess()
+      setSavedMorph(true)
+      window.setTimeout(() => setSavedMorph(false), 1500)
       nativeToast("Dossier mis à jour avec succès !", "success")
     } catch (error) {
       console.error(error)
@@ -1178,8 +1198,11 @@ export default function DetailsPelerin() {
       {/* 📱 VERSION MOBILE NATIVE — EN-TÊTE BLANC PUR (`md:hidden`)          */}
       {/* =================================================================== */}
       <div className="md:hidden">
-        {/* 1. BARRE SUPÉRIEURE BLANCHE COLLANTE */}
-        <div className="bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 py-3 sticky top-0 z-30 flex items-center justify-between gap-2">
+        {/* 1. BARRE SUPÉRIEURE ADAPTATIVE COLLANTE */}
+        <div
+          data-scrolled={mobileTopScrolled ? '1' : '0'}
+          className="ap-sticky-frosted bg-white border-b border-transparent px-4 py-3 sticky top-0 z-30 flex items-center justify-between gap-2"
+        >
           <Link
             href="/hajj/liste-pelerins"
             aria-label="Retour à la liste"
@@ -1201,10 +1224,18 @@ export default function DetailsPelerin() {
             type="button"
             onClick={saveAdvancedData}
             disabled={updating}
-            className="h-10 px-3.5 rounded-full bg-slate-900 text-white text-xs font-black flex items-center gap-1.5 active:scale-95 transition disabled:opacity-50 shrink-0 cursor-pointer"
+            className={`h-10 px-3.5 rounded-full text-white text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all duration-200 disabled:opacity-50 shrink-0 cursor-pointer ${
+              savedMorph ? 'bg-[#2563EB]' : 'bg-slate-900'
+            }`}
           >
-            {updating ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-            <span>Enreg.</span>
+            {updating ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : savedMorph ? (
+              <Check size={14} strokeWidth={3} />
+            ) : (
+              <Save size={14} />
+            )}
+            <span>{savedMorph ? 'OK' : 'Enreg.'}</span>
           </button>
         </div>
 

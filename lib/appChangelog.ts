@@ -5,8 +5,8 @@ export interface ChangelogItem {
   description: string
 }
 
-export const APP_RELEASE_VERSION = '2.10.0'
-export const APP_RELEASE_CODENAME = 'Mode Sombre Monochrome & Synchronisation Kaaba'
+export const APP_RELEASE_VERSION = '2.11.0'
+export const APP_RELEASE_CODENAME = 'Tiroirs 60 FPS, Icônes Hajj & Expérience Native'
 export const APP_DEV_NAME = 'Mohamed Koné'
 export const APP_DEV_ROLE = 'Développeur Full Stack'
 
@@ -15,31 +15,31 @@ export const APP_DEV_ROLE = 'Développeur Full Stack'
  */
 export const APP_RELEASE_HIGHLIGHTS: ChangelogItem[] = [
   {
-    id: 'monochrome-dark-mode',
-    tag: 'Mode Sombre',
-    title: 'Mode sombre monochrome mat (PC & Mobile)',
+    id: 'native-sheets-60fps',
+    tag: 'Fluidité',
+    title: 'Tiroirs 60 FPS GPU, fermeture au swipe & bouton Fermer',
     description:
-      'Palette sombre sobre sans reflet ni halo lumineux (#0E1014 / #161920), accent unique bleu #2563EB, transition concave de la barre latérale préservée à l’identique et barre de statut mobile synchronisée.',
+      'Suppression du pull-to-refresh conflictuel, moteur de glissement 60 FPS avec effet de profondeur iOS (Scale-Back), poignée réactive au toucher et bouton Fermer en bas de chaque tiroir.',
   },
   {
-    id: 'initial-sync-kaaba',
-    tag: 'Synchro',
-    title: 'Barre de chargement initiale 1 → 100 % avec icône Kaaba',
+    id: 'bespoke-hajj-icons',
+    tag: 'Identité',
+    title: 'Icônes SVG Pèlerinage & tiroir mobile minimaliste',
     description:
-      'Lors d’une première connexion sur un nouvel appareil ou après déconnexion/reconnexion, une barre animée avec emblème Kaaba suit en temps réel la synchronisation locale de vos données.',
+      'Nouvelle famille d’icônes architecturales sur mesure (Kaaba, Ihram, Passeport, Dôme de Médine, Boussole Qibla, Avion de transfert) et tiroir + mobile épuré sans cartes avec icônes 32 px.',
   },
   {
-    id: 'pc-compta-redesign',
-    tag: 'Comptabilité',
-    title: 'Refonte complète de la Comptabilité PC & recadrage Nusuk v3',
+    id: 'native-polish-controls',
+    tag: 'Natif',
+    title: 'Curseur glissant iOS, dossiers récents & mode Comptoir',
     description:
-      'Nouvelle mise en page centrée à 2 colonnes (vert bénéfice / rouge dépense), grand livre bancaire fluide et détection intelligente des photos Nusuk 480×640 parfaitement centrées.',
+      'Sélecteurs à curseur glissant GPU, dossiers consultés récemment dans la recherche mobile et Ctrl + K, en-têtes adaptatifs au scroll, transitions directionnelles et masquage rapide des montants.',
   },
   {
-    id: 'pc-command-palette',
-    tag: 'PC Pro',
-    title: 'Palette de commandes Ctrl + K & Fiche Pèlerin unifiée',
+    id: 'monochrome-dark-kaaba',
+    tag: 'Thème',
+    title: 'Mode sombre 100 % monochrome + bleu & synchro Kaaba',
     description:
-      'Recherche clavier instantanée, saisie passeport simplifiée (glisser-déposer et Ctrl + V) et fiche pèlerin PC épurée avec navigation Précédent/Suivant.',
+      'Thème sombre mat sans reflet sur toutes les pages (y compris Accueil, Profil et Connexion) et barre de synchronisation initiale 1 → 100 % avec icône Kaaba.',
   },
 ]

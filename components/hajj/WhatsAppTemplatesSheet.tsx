@@ -7,6 +7,11 @@ import { formatHajjMoney, type HajjCurrency } from '@/lib/hajjCurrency'
 import { hapticImpact, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
+import {
+  NativeSheetCloseFooter,
+  NativeSheetGrabber,
+  useNativeSheetSwipe,
+} from '@/components/ui/NativeBottomSheet'
 
 export interface WhatsAppTemplatePelerin {
   prenom?: string | null
@@ -53,6 +58,8 @@ export default function WhatsAppTemplatesSheet({
 
   useRegisterBackOverlay(open, onClose)
   useLockBodyScroll(open)
+  const { sheetRef, backdropRef, grabberRef, closeWithAnimation, swipeHandlers } =
+    useNativeSheetSwipe({ open, onClose })
 
   if (!mounted || !open || !pelerin) return null
 
@@ -130,20 +137,22 @@ export default function WhatsAppTemplatesSheet({
   }
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[100000] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-[100000] flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div
+        ref={backdropRef}
+        onClick={closeWithAnimation}
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150"
+      />
+      <div
+        ref={sheetRef}
+        {...swipeHandlers}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md bg-white rounded-t-[2rem] sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88dvh]"
-        style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+        style={{ willChange: 'transform' }}
+        className="relative z-10 w-full sm:max-w-md bg-white rounded-t-[2rem] sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88dvh] animate-in slide-in-from-bottom duration-200"
       >
-        <div className="sm:hidden flex justify-center pt-2.5">
-          <div className="w-10 h-1 rounded-full bg-slate-200" />
-        </div>
+        <NativeSheetGrabber grabberRef={grabberRef} className="sm:hidden" />
 
-        <div className="px-5 pt-3 pb-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div className="px-5 pt-2 pb-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h3 className="text-sm font-black text-slate-900 truncate">
               WhatsApp rapide • {nomComplet}
@@ -156,7 +165,7 @@ export default function WhatsAppTemplatesSheet({
             type="button"
             onClick={() => {
               hapticTap()
-              onClose()
+              closeWithAnimation()
             }}
             aria-label="Fermer"
             className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer"
@@ -165,7 +174,7 @@ export default function WhatsAppTemplatesSheet({
           </button>
         </div>
 
-        <div className="p-4 space-y-2.5 overflow-y-auto overscroll-contain">
+        <div className="p-4 space-y-2.5 overflow-y-auto overscroll-contain flex-1">
           {templates.map((tpl) => {
             const Icon = tpl.icon
             return (
@@ -190,6 +199,8 @@ export default function WhatsAppTemplatesSheet({
             )
           })}
         </div>
+
+        <NativeSheetCloseFooter onClose={closeWithAnimation} />
       </div>
     </div>,
     document.body

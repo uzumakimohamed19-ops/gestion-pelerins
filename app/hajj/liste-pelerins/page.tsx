@@ -35,6 +35,9 @@ import { useScreenWakeLock } from '@/lib/nativeWakeLock'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { hapticError, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeBottomSheet'
+import { SlidingSegmentedControl } from '@/components/ui/SlidingSegmentedControl'
+import { useScrolledTopBar } from '@/lib/useScrolledTopBar'
 
 const NativeImageLightbox = dynamic(
   () => import('@/components/NativeImageLightbox'),
@@ -272,6 +275,7 @@ export default function ListePelerins() {
   const [previewLightbox, setPreviewLightbox] = useState<{ src: string; title: string; fileName: string } | null>(null)
 
   useScreenWakeLock(isDownloadingZip)
+  const mobileTopScrolled = useScrolledTopBar(12)
   useRegisterBackOverlay(mobileFilterSheetOpen, () => setMobileFilterSheetOpen(false))
   useRegisterBackOverlay(mobileExportSheetOpen, () => setMobileExportSheetOpen(false))
   useRegisterBackOverlay(Boolean(quickViewPelerin), () => setQuickViewPelerin(null))
@@ -283,6 +287,19 @@ export default function ListePelerins() {
         showDeleteConfirm
     )
   )
+
+  const qvSwipe = useNativeSheetSwipe({
+    open: Boolean(quickViewPelerin),
+    onClose: () => setQuickViewPelerin(null),
+  })
+  const exportSwipe = useNativeSheetSwipe({
+    open: mobileExportSheetOpen,
+    onClose: () => setMobileExportSheetOpen(false),
+  })
+  const filterSwipe = useNativeSheetSwipe({
+    open: mobileFilterSheetOpen,
+    onClose: () => setMobileFilterSheetOpen(false),
+  })
 
   // Toast natif flottant (remplace les alert() navigateur)
   const [toast, setToast] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
@@ -1199,18 +1216,20 @@ export default function ListePelerins() {
           const qvScanUrl = quickViewPelerin.document_url ? getPassportPublicUrl(quickViewPelerin.document_url) : null
 
           return (
-            <div
-              className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-950/50 backdrop-blur-xs animate-in fade-in duration-150 touch-none"
-              onClick={() => {
-                hapticTap()
-                setQuickViewPelerin(null)
-              }}
-            >
+            <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-0 md:p-4">
               <div
-                className="relative bg-white rounded-t-[2rem] md:rounded-3xl shadow-2xl w-full md:max-w-[460px] overflow-hidden border-t md:border border-slate-200/90 flex flex-col max-h-[92dvh] md:max-h-[88vh] animate-in slide-in-from-bottom md:zoom-in-95 duration-200 transition-transform touch-auto"
-                style={sheetDragY > 0 ? { transform: `translateY(${sheetDragY}px)`, transition: 'none' } : undefined}
+                ref={qvSwipe.backdropRef}
+                onClick={qvSwipe.closeWithAnimation}
+                className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs animate-in fade-in duration-150"
+              />
+              <div
+                ref={qvSwipe.sheetRef}
+                {...qvSwipe.swipeHandlers}
+                style={{ willChange: 'transform' }}
+                className="relative z-10 bg-white rounded-t-[2rem] md:rounded-3xl shadow-2xl w-full md:max-w-[460px] overflow-hidden border-t md:border border-slate-200/90 flex flex-col max-h-[92dvh] md:max-h-[88vh] animate-in slide-in-from-bottom md:zoom-in-95 duration-200"
                 onClick={(e) => e.stopPropagation()}
               >
+                <NativeSheetGrabber grabberRef={qvSwipe.grabberRef} className="md:hidden" />
                 {/* Barre PC Précédent / Suivant (enchaînement rapide clavier ↑ ↓) */}
                 <div className="hidden md:flex items-center justify-between px-5 py-2.5 bg-slate-50 border-b border-slate-100 shrink-0">
                   <div className="flex items-center gap-1.5">
@@ -1592,10 +1611,10 @@ export default function ListePelerins() {
                   </div>
                 </div>
 
-                {/* Pied épuré : 1 action principale nette */}
+                {/* Pied épuré : ouvrir fiche + bouton Fermer zone pouce */}
                 <div
-                  className="px-5 pt-3 border-t border-slate-100 bg-white shrink-0"
-                  style={{ paddingBottom: 'max(1.1rem, env(safe-area-inset-bottom))' }}
+                  className="px-5 pt-3 border-t border-slate-100 bg-white shrink-0 space-y-2"
+                  style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
                 >
                   <Link
                     href={`/hajj/pelerin?id=${quickViewPelerin.id}`}
@@ -1608,6 +1627,14 @@ export default function ListePelerins() {
                     <span>Ouvrir la fiche complète</span>
                     <ChevronRight size={15} />
                   </Link>
+                  <button
+                    type="button"
+                    onClick={qvSwipe.closeWithAnimation}
+                    className="md:hidden w-full h-11 rounded-2xl bg-slate-100 border border-slate-200/70 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
+                  >
+                    <X size={15} />
+                    <span>Fermer</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1716,8 +1743,11 @@ export default function ListePelerins() {
         {/* 📱 VERSION MOBILE NATIVE — APPROCHE ÉTAT GÉNÉRAL (`md:hidden`)      */}
         {/* =================================================================== */}
         <div className="md:hidden pb-32 bg-slate-50 min-h-screen">
-          {/* 1. EN-TÊTE BLANC ÉPURÉ & COLLANT (z-40 pour que tout défile proprement dessous) */}
-          <div className="bg-white border-b border-slate-100 px-5 pt-4 pb-3.5 sticky top-0 z-40 shadow-[0_1px_8px_rgba(15,23,42,0.03)]">
+          {/* 1. EN-TÊTE ADAPTATIF COLLANT (verre mat + filet fin dès le scroll) */}
+          <div
+            data-scrolled={mobileTopScrolled ? '1' : '0'}
+            className="ap-sticky-frosted bg-white border-b border-transparent px-5 pt-4 pb-3.5 sticky top-0 z-40"
+          >
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h1 className="text-2xl font-black text-blue-600 tracking-tight leading-none">
@@ -2089,22 +2119,17 @@ export default function ListePelerins() {
                     })}
                   </div>
 
-                  {/* Indicateurs cliquables assortis à la couleur architecturale active */}
-                  <div className="flex items-center justify-center gap-2 pt-2">
-                    {deckCards.map((card, idx) => (
-                      <button
-                        key={card.id}
-                        type="button"
-                        onClick={() => setHeroSlideIndex(idx)}
-                        className={`h-5 px-2.5 rounded-full text-[10px] font-bold transition cursor-pointer ${
-                          heroSlideIndex === idx
-                            ? `${card.bgClass} text-white`
-                            : 'text-slate-400 active:bg-slate-200/70'
-                        }`}
-                      >
-                        {card.label}
-                      </button>
-                    ))}
+                  {/* Contrôle segmenté natif avec curseur glissant GPU */}
+                  <div className="flex justify-center pt-2.5">
+                    <SlidingSegmentedControl
+                      options={deckCards.map((c, idx) => ({
+                        value: String(idx),
+                        label: c.label,
+                      }))}
+                      value={String(heroSlideIndex)}
+                      onChange={(val) => setHeroSlideIndex(Number(val))}
+                      size="sm"
+                    />
                   </div>
                 </div>
               )
@@ -3528,24 +3553,24 @@ export default function ListePelerins() {
         {/* 📱 BOTTOM SHEETS NATIFS MOBILE (EXPORT & FILTRES AVANCÉS)           */}
         {/* =================================================================== */}
 
-        {/* 1. Bottom Sheet Exporter */}
+        {/* 1. Bottom Sheet Exporter (Swipe 60 FPS GPU) */}
         {mobileExportSheetOpen && (
-          <div
-            onClick={() => setMobileExportSheetOpen(false)}
-            className="fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-xs flex items-end md:hidden animate-in fade-in duration-150"
-          >
+          <div className="fixed inset-0 z-[9999] flex items-end md:hidden">
             <div
+              ref={exportSwipe.backdropRef}
+              onClick={exportSwipe.closeWithAnimation}
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+            />
+            <div
+              ref={exportSwipe.sheetRef}
+              {...exportSwipe.swipeHandlers}
               onClick={(e) => e.stopPropagation()}
-              style={sheetDragY > 0 ? { transform: `translateY(${sheetDragY}px)`, transition: 'none' } : undefined}
-              className="w-full bg-white rounded-t-[2rem] shadow-2xl px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-3.5 animate-in slide-in-from-bottom duration-200 transition-transform"
+              style={{ willChange: 'transform' }}
+              className="relative z-10 w-full bg-white rounded-t-[2rem] shadow-2xl px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3.5 animate-in slide-in-from-bottom duration-200"
             >
-              <div
-                {...getSheetDragHandlers(() => setMobileExportSheetOpen(false))}
-                className="space-y-3 touch-none"
-              >
-                <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto" />
-
-                <div className="flex items-center justify-between pt-1">
+              <NativeSheetGrabber grabberRef={exportSwipe.grabberRef} />
+              <div data-sheet-handle="true" className="space-y-2">
+                <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-base font-black text-slate-900">Exporter les dossiers</h3>
                     <p className="text-xs font-semibold text-slate-500">
@@ -3556,7 +3581,7 @@ export default function ListePelerins() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setMobileExportSheetOpen(false)}
+                    onClick={exportSwipe.closeWithAnimation}
                     aria-label="Fermer"
                     className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center active:scale-90 transition cursor-pointer"
                   >
@@ -3634,22 +3659,26 @@ export default function ListePelerins() {
           </div>
         )}
 
-        {/* 2. Bottom Sheet Filtres avancés & Tri */}
+        {/* 2. Bottom Sheet Filtres avancés & Tri (Swipe 60 FPS GPU) */}
         {mobileFilterSheetOpen && (
-          <div
-            onClick={() => setMobileFilterSheetOpen(false)}
-            className="fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-xs flex items-end md:hidden animate-in fade-in duration-150"
-          >
+          <div className="fixed inset-0 z-[9999] flex items-end md:hidden">
             <div
+              ref={filterSwipe.backdropRef}
+              onClick={filterSwipe.closeWithAnimation}
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+            />
+            <div
+              ref={filterSwipe.sheetRef}
+              {...filterSwipe.swipeHandlers}
               onClick={(e) => e.stopPropagation()}
-              style={sheetDragY > 0 ? { transform: `translateY(${sheetDragY}px)`, transition: 'none' } : undefined}
-              className="w-full bg-white rounded-t-[2rem] shadow-2xl max-h-[88dvh] flex flex-col animate-in slide-in-from-bottom duration-200 transition-transform"
+              style={{ willChange: 'transform' }}
+              className="relative z-10 w-full bg-white rounded-t-[2rem] shadow-2xl max-h-[88dvh] flex flex-col animate-in slide-in-from-bottom duration-200"
             >
+              <NativeSheetGrabber grabberRef={filterSwipe.grabberRef} />
               <div
-                {...getSheetDragHandlers(() => setMobileFilterSheetOpen(false))}
-                className="px-5 pt-3 pb-3.5 border-b border-slate-100 shrink-0 touch-none"
+                data-sheet-handle="true"
+                className="px-5 pt-1 pb-3.5 border-b border-slate-100 shrink-0"
               >
-                <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-3" />
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-base font-black text-slate-900">Filtres & Tri</h3>
@@ -3660,7 +3689,7 @@ export default function ListePelerins() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setMobileFilterSheetOpen(false)}
+                    onClick={filterSwipe.closeWithAnimation}
                     aria-label="Fermer"
                     className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center active:scale-90 transition cursor-pointer"
                   >
@@ -3838,20 +3867,30 @@ export default function ListePelerins() {
                 </div>
               </div>
 
-              <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-white flex gap-2.5 shrink-0">
+              <div className="px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-white space-y-2 shrink-0">
+                <div className="flex gap-2.5">
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="h-12 px-4 rounded-2xl bg-slate-100 text-slate-700 font-black text-xs active:scale-95 transition cursor-pointer"
+                  >
+                    Réinitialiser
+                  </button>
+                  <button
+                    type="button"
+                    onClick={filterSwipe.closeWithAnimation}
+                    className="h-12 flex-1 rounded-2xl bg-slate-900 text-white font-black text-sm shadow-sm active:scale-[0.98] transition cursor-pointer"
+                  >
+                    Afficher ({pelerinsFiltrés.length})
+                  </button>
+                </div>
                 <button
                   type="button"
-                  onClick={clearAllFilters}
-                  className="h-12 px-4 rounded-2xl bg-slate-100 text-slate-700 font-black text-xs active:scale-95 transition cursor-pointer"
+                  onClick={filterSwipe.closeWithAnimation}
+                  className="w-full h-11 rounded-2xl bg-slate-100 border border-slate-200/70 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
                 >
-                  Réinitialiser
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileFilterSheetOpen(false)}
-                  className="h-12 flex-1 rounded-2xl bg-slate-900 text-white font-black text-sm shadow-sm active:scale-[0.98] transition cursor-pointer"
-                >
-                  Afficher ({pelerinsFiltrés.length})
+                  <X size={15} />
+                  <span>Fermer</span>
                 </button>
               </div>
             </div>

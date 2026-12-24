@@ -26,6 +26,7 @@ import { useYear } from '@/lib/YearContext'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { formatHajjMoney, normalizeHajjCurrency } from '@/lib/hajjCurrency'
+import { getRecentPilgrims } from '@/lib/recentPilgrims'
 
 export function openDesktopCommandPalette() {
   if (typeof window !== 'undefined') {
@@ -147,12 +148,41 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         if (matchedPelerins.length >= 7) break
       }
     } else {
-      // Par défaut : 4 dossiers récents de la campagne active
+      // Par défaut : dossiers consultés récemment en priorité, complétés par les récents de la campagne
+      const recentStored = getRecentPilgrims()
+      const byId = new Map<string, any>(pelerinsList.map((p: any) => [String(p.id), p]))
+      const seen = new Set<string>()
+
+      for (const rec of recentStored) {
+        const p = byId.get(String(rec.id))
+        if (!p) continue
+        seen.add(String(p.id))
+        const fullName = `${p.prenom || ''} ${p.nom_complet || ''}`.trim()
+        const devise = normalizeHajjCurrency(p.devise)
+        const paye = Number(p.total_paye || 0)
+        const prix = Number(p.prix_package || 0)
+        matchedPelerins.push({
+          kind: 'pelerin',
+          id: `pel-${p.id}`,
+          label: fullName || 'Pèlerin',
+          sub: [p.num_passeport || 'Sans passeport', p.telephone_pelerin].filter(Boolean).join(' • '),
+          href: `/hajj/pelerin?id=${p.id}`,
+          photoUrl: p.photo_url ? getPassportPublicUrl(p.photo_url) : null,
+          initials: `${(p.prenom || '?')[0] || ''}${(p.nom_complet || '')[0] || ''}`.toUpperCase(),
+          campagne: p.campagne,
+          payeLabel: canViewAmounts ? formatHajjMoney(paye, devise, { compact: true }) : null,
+          isSolde: prix > 0 && paye >= prix,
+          isNusuk: Boolean(p.sur_plateforme_nusuk),
+        })
+      }
+
       const scoped =
         selectedYear === 'all'
           ? pelerinsList
           : pelerinsList.filter((p) => String(p.campagne ?? '') === String(selectedYear))
-      for (const p of scoped.slice(0, 4)) {
+      for (const p of scoped) {
+        if (matchedPelerins.length >= 5) break
+        if (seen.has(String(p.id))) continue
         const fullName = `${p.prenom || ''} ${p.nom_complet || ''}`.trim()
         const devise = normalizeHajjCurrency(p.devise)
         const paye = Number(p.total_paye || 0)
