@@ -722,25 +722,6 @@ export default function Navbar() {
                 <span className="text-xs font-bold tracking-tight">Déconnexion</span>
               </button>
             </div>
-
-            {/* Bouton Fermer en bas du tiroir (zone du pouce) */}
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  hapticNav()
-                  closeMobileDrawer()
-                }}
-                className={`w-full h-11 rounded-2xl border font-bold text-xs tracking-wide inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer ${
-                  isDark
-                    ? 'bg-[#1E222B] border-[#2A303E] text-[#E2E8F0]'
-                    : 'bg-slate-100 border-slate-200/70 text-slate-700'
-                }`}
-              >
-                <X size={15} strokeWidth={2.2} />
-                <span>Fermer</span>
-              </button>
-            </div>
           </div>
         </div>
       </div>

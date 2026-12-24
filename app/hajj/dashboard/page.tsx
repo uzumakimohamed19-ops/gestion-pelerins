@@ -32,6 +32,7 @@ import {
   type PelerinPdfOptions,
 } from '@/lib/pelerinListPdf'
 import { useAgencyBranding } from '@/lib/useAgencyBranding'
+import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import { updateAppIconBadge } from '@/lib/nativeAppBadge'
 import { hapticTap } from '@/lib/nativeHaptics'
@@ -104,6 +105,22 @@ type ModalState = {
   title: string
   card?: TileCard
 } | null
+
+// ─── Avatar miniature Pèlerin (photo réelle + initiales de secours) ──────────
+function PelerinThumb({ p, size = 'md' }: { p: Pelerin; size?: 'sm' | 'md' }) {
+  const photoUrl = p.photo_url ? getPassportPublicUrl(p.photo_url) : null
+  const initials = `${(p.prenom || '?')[0] || ''}${(p.nom_complet || '')[0] || ''}`.toUpperCase()
+  const dim = size === 'sm' ? 'w-9 h-9 rounded-full' : 'w-10 h-10 rounded-full'
+  return (
+    <div className={`${dim} bg-slate-100 border border-slate-200/80 text-slate-700 flex items-center justify-center text-xs font-black shrink-0 overflow-hidden`}>
+      {photoUrl ? (
+        <img src={photoUrl} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
+      ) : (
+        <span>{initials}</span>
+      )}
+    </div>
+  )
+}
 
 // ─── Stat Card PC — Sobre, monochrome ardoise + bleu signature ───────────────
 function Tile({ card, loading, onClick }: { card: TileCard; loading: boolean; onClick: () => void }) {
@@ -864,25 +881,29 @@ export default function Dashboard() {
                   Voir tout
                 </Link>
               </div>
-              <ul className="divide-y divide-slate-50">
-                {derniersPelerins.slice(0, 3).map((p, i) => (
-                  <li key={p.id || i} className="p-4 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold shrink-0">
-                        {(p.prenom?.[0] || '?').toUpperCase()}
+              <ul className="divide-y divide-slate-100">
+                {derniersPelerins.slice(0, 4).map((p, i) => (
+                  <li key={p.id || i}>
+                    <Link
+                      href={`/hajj/pelerin?id=${p.id}`}
+                      onTouchStart={() => p.id && router.prefetch(`/hajj/pelerin?id=${p.id}`)}
+                      className="px-4 py-3 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <PelerinThumb p={p} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-slate-900 truncate">{p.prenom} {p.nom_complet}</p>
+                          <p className="text-[10.5px] text-slate-400 truncate">{p.agences?.nom_agence || 'Direct'}</p>
+                        </div>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-slate-800 truncate">{p.prenom} {p.nom_complet}</p>
-                        <p className="text-[10px] text-slate-400 truncate">{p.agences?.nom_agence || 'Direct'}</p>
+                      <div className="shrink-0">
+                        {(p.total_paye ?? 0) > 0 ? (
+                          <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Payé</span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">Attente</span>
+                        )}
                       </div>
-                    </div>
-                    <div className="shrink-0">
-                      {(p.total_paye ?? 0) > 0 ? (
-                        <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Payé</span>
-                      ) : (
-                        <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">Attente</span>
-                      )}
-                    </div>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -1107,9 +1128,7 @@ export default function Dashboard() {
                           className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/90 transition-colors group"
                         >
                           <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-black text-blue-700 shrink-0 shadow-xs">
-                              {(p.prenom?.[0] || '?').toUpperCase()}
-                            </div>
+                            <PelerinThumb p={p} size="sm" />
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-bold text-slate-800 group-hover:text-blue-700 transition-colors truncate">{p.prenom} {p.nom_complet}</p>
                               <p className="text-[10px] text-slate-400 truncate">{p.telephone_pelerin || '—'}</p>
@@ -1181,9 +1200,7 @@ export default function Dashboard() {
                           className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/90 transition-colors group"
                         >
                           <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-xs font-black text-blue-700 shrink-0 shadow-xs">
-                              {(p.prenom?.[0] || '?').toUpperCase()}
-                            </div>
+                            <PelerinThumb p={p} size="sm" />
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-bold text-slate-800 group-hover:text-blue-700 transition-colors truncate">{p.prenom} {p.nom_complet}</p>
                               <div className="flex gap-1.5 mt-0.5 flex-wrap items-center">
@@ -1470,7 +1487,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="overflow-y-auto overscroll-contain flex-1 px-5 py-4">
+            <div className="overflow-y-auto overscroll-contain flex-1">
               {filteredItems.length === 0 ? (
                 <ArchitecturalEmptyState
                   kind="pilgrims"
@@ -1479,7 +1496,7 @@ export default function Dashboard() {
                   description="Essayez un autre mot-clé ou réinitialisez votre filtre."
                 />
               ) : (
-                <ul className="space-y-2">
+                <ul className="divide-y divide-slate-100">
                   {filteredItems.map((p, i) => (
                     <li
                       key={p.id || i}
@@ -1489,16 +1506,22 @@ export default function Dashboard() {
                         setModal(null)
                         router.push(`/hajj/pelerin?id=${p.id}`)
                       }}
-                      className="px-4 py-3 rounded-xl bg-white border border-slate-100 flex items-center justify-between gap-3 shadow-xs cursor-pointer active:scale-[0.99] transition"
+                      className="px-5 py-3 flex items-center justify-between gap-3 active:bg-slate-50 hover:bg-slate-50/80 cursor-pointer transition-colors"
                     >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-slate-800 truncate">{p.prenom} {p.nom_complet}</p>
-                        <p className="text-xs text-slate-400">{p.telephone_pelerin || 'Pas de numéro'}</p>
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <PelerinThumb p={p} size="md" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-bold text-slate-900 truncate">{p.prenom} {p.nom_complet}</p>
+                          <p className="text-xs text-slate-400 truncate">
+                            {p.telephone_pelerin || p.num_passeport || 'Pas de numéro'}
+                          </p>
+                        </div>
                       </div>
-                      <div className="shrink-0 text-right">
-                        <span className={`text-xs font-black px-2.5 py-1 rounded-md tabular-nums ${(p.total_paye ?? 0) > 0 ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50'}`}>
-                          {financialVisible && (p.total_paye ?? 0) > 0 ? formatHajjMoney(p.total_paye, p.devise) : financialVisible ? 'Impayé' : '••••••'}
+                      <div className="shrink-0 text-right flex items-center gap-2">
+                        <span className={`text-xs font-black tabular-nums ${(p.total_paye ?? 0) > 0 ? 'text-emerald-700' : 'text-slate-500'}`}>
+                          {financialVisible && (p.total_paye ?? 0) > 0 ? formatHajjMoney(p.total_paye, p.devise, { compact: true }) : financialVisible ? 'Impayé' : '••••••'}
                         </span>
+                        <ChevronRight size={14} className="text-slate-300" />
                       </div>
                     </li>
                   ))}

@@ -153,7 +153,7 @@ const SORT_OPTIONS = [
 
 const STATUT_STYLE: Record<Statut, string> = {
   solde: 'bg-emerald-50 text-emerald-700',
-  partiel: 'bg-amber-50 text-amber-700',
+  partiel: 'bg-slate-100 text-slate-700',
   non_paye: 'bg-rose-50 text-rose-700',
 }
 const STATUT_LABEL: Record<Statut, string> = { solde: 'Soldé', partiel: 'Partiel', non_paye: 'Non payé' }
@@ -2066,41 +2066,24 @@ export default function ComptabiliteHajj() {
 
         {/* 2. CORPS DE PAGE AÉRÉ (z-0 isolé pour glisser proprement sous l'en-tête) */}
         <div className="relative z-0 px-5 pt-3.5 space-y-4">
-          {/* Sélecteur de devise style Apple (disparaît au scroll) */}
-          <div className="grid grid-cols-3 gap-1.5">
+          {/* Sélecteur de devise sobre monochrome + bleu */}
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100/90 border border-slate-200/70">
             {HAJJ_CURRENCIES.map(cur => {
               const active = selectedDevise === cur.code
               const count = deviseCounts[cur.code] ?? 0
-              const applePalette =
-                cur.code === 'FCFA'
-                  ? {
-                      active: 'bg-[#248A3D] text-white border-[#248A3D] shadow-[0_3px_10px_-3px_rgba(36,138,61,0.5)]',
-                      idle: 'bg-[#34C759]/12 text-[#1D7A36] border-[#34C759]/25',
-                      countIdle: 'text-[#1D7A36]/70',
-                    }
-                  : cur.code === 'EUR'
-                  ? {
-                      active: 'bg-[#5856D6] text-white border-[#5856D6] shadow-[0_3px_10px_-3px_rgba(88,86,214,0.5)]',
-                      idle: 'bg-[#5856D6]/10 text-[#4846C2] border-[#5856D6]/20',
-                      countIdle: 'text-[#4846C2]/70',
-                    }
-                  : {
-                      active: 'bg-[#0E7C94] text-white border-[#0E7C94] shadow-[0_3px_10px_-3px_rgba(14,124,148,0.5)]',
-                      idle: 'bg-[#30B0C7]/12 text-[#0C6E84] border-[#30B0C7]/25',
-                      countIdle: 'text-[#0C6E84]/70',
-                    }
-
               return (
                 <button
                   key={cur.code}
                   type="button"
                   onClick={() => handleSelectDevise(cur.code)}
-                  className={`h-9 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 transition active:scale-[0.97] cursor-pointer ${
-                    active ? applePalette.active : applePalette.idle
+                  className={`h-9 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition active:scale-[0.97] cursor-pointer ${
+                    active
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <span>{cur.shortLabel}</span>
-                  <span className={`text-[10px] tabular-nums ${active ? 'text-white/80' : applePalette.countIdle}`}>
+                  <span className={`text-[10px] tabular-nums ${active ? 'text-white/75' : 'text-slate-400'}`}>
                     {count}
                   </span>
                 </button>
@@ -2703,7 +2686,7 @@ export default function ComptabiliteHajj() {
                             </div>
                           </div>
                           <div className="mt-2.5 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-amber-500 rounded-full" style={{ width: `${pct}%` }} />
+                            <div className="h-full bg-blue-600 rounded-full" style={{ width: `${pct}%` }} />
                           </div>
                         </button>
 

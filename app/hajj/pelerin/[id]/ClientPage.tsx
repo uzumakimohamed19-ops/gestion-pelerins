@@ -1368,8 +1368,8 @@ export default function DetailsPelerin() {
           </div>
         </div>
 
-        {/* 3. ONGLETS SEGMENTÉS NATIFS (Dossier | Paiements | Voyage) */}
-        <div className="sticky top-[64px] z-20 bg-slate-50/95 backdrop-blur-md px-5 py-3">
+        {/* 3. ONGLETS SEGMENTÉS NATIFS (flux normal sans sticky glitch au scroll) */}
+        <div className="bg-slate-50 px-5 pt-4 pb-2">
           <div className="grid grid-cols-3 gap-1 p-1 bg-slate-200/75 rounded-2xl">
             <button
               type="button"

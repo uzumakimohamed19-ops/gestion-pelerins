@@ -7,6 +7,12 @@ import { useYear } from '@/lib/YearContext'
 import { useUI } from '@/lib/UIContext'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
+import { getPassportPublicUrl } from '@/lib/hajjPassport'
+import { useScrolledTopBar } from '@/lib/useScrolledTopBar'
+import { useLockBodyScroll } from '@/lib/nativeScrollLock'
+import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeBottomSheet'
+import { ArchitecturalEmptyState } from '@/components/ui/ArchitecturalEmptyState'
 import {
   HAJJ_CURRENCIES,
   HAJJ_CURRENCY_MAP,
@@ -29,6 +35,7 @@ interface Pelerin {
   nom_complet: string
   num_passeport?: string
   telephone_pelerin?: string
+  photo_url?: string | null
   reference?: string
   total_paye?: number
   prix_package?: number
@@ -82,9 +89,24 @@ export default function EtatGeneralHajj() {
   const router = useRouter()
   const { selectedYear } = useYear()
   const { setHideNavbar } = useUI()
+  const mobileTopScrolled = useScrolledTopBar(18)
+
+  useRegisterBackOverlay(mobileAgenceSheetOpen, () => setMobileAgenceSheetOpen(false))
+  useRegisterBackOverlay(Boolean(mobileDetailPelerinId), () => setMobileDetailPelerinId(null))
+  useLockBodyScroll(Boolean(mobileDetailPelerinId || mobileAgenceSheetOpen))
+
+  const agenceSheetSwipe = useNativeSheetSwipe({
+    open: mobileAgenceSheetOpen,
+    onClose: () => setMobileAgenceSheetOpen(false),
+  })
+  const detailSheetSwipe = useNativeSheetSwipe({
+    open: Boolean(mobileDetailPelerinId),
+    onClose: () => setMobileDetailPelerinId(null),
+  })
 
   useEffect(() => {
-    setHideNavbar(Boolean(mobileDetailPelerinId || mobileAgenceSheetOpen))
+    const isMob = typeof window !== 'undefined' && window.innerWidth < 768
+    setHideNavbar(isMob && Boolean(mobileDetailPelerinId || mobileAgenceSheetOpen))
     return () => setHideNavbar(false)
   }, [mobileDetailPelerinId, mobileAgenceSheetOpen, setHideNavbar])
   const { data: rawPelerins, isLoading: pelerinsLoading } = useQuery<any>(`
@@ -460,14 +482,26 @@ export default function EtatGeneralHajj() {
   return (
     <div className="min-h-screen bg-slate-50 w-full min-w-0 overflow-x-hidden text-slate-800">
       {/* =================================================================== */}
-      {/* 📱 VERSION MOBILE NATIVE — EN-TÊTE BLANC PUR (`md:hidden`)          */}
+      {/* 📱 VERSION MOBILE NATIVE — EN-TÊTE FLOTTANT STYLE iOS (`md:hidden`) */}
       {/* =================================================================== */}
       <div className="md:hidden pb-28">
-        {/* 1. EN-TÊTE BLANC ÉPURÉ & COLLANT */}
-        <div className="bg-white/95 backdrop-blur-md border-b border-slate-100 px-5 pt-5 pb-3.5 sticky top-0 z-30 shadow-[0_1px_8px_rgba(15,23,42,0.03)]">
+        {/* 1. EN-TÊTE FLOTTANT : complet en haut, icône Excel seule au défilement */}
+        <div
+          className={`px-5 sticky top-0 z-30 transition-all duration-200 ${
+            mobileTopScrolled
+              ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
+              : 'bg-white border-b border-slate-100 pt-4 pb-3.5'
+          }`}
+        >
           <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight leading-none">
+            <div
+              className={`min-w-0 transition-all duration-200 ${
+                mobileTopScrolled
+                  ? 'opacity-0 -translate-y-1.5 pointer-events-none'
+                  : 'opacity-100 translate-y-0'
+              }`}
+            >
+              <h1 className="text-2xl font-black text-blue-600 tracking-tight leading-none">
                 État Général
               </h1>
               <p className="text-xs font-semibold text-slate-400 mt-1 truncate">
@@ -480,15 +514,22 @@ export default function EtatGeneralHajj() {
               type="button"
               onClick={exporterExcel}
               aria-label="Exporter Excel"
-              className="h-10 px-3.5 rounded-full bg-slate-900 text-white text-xs font-black flex items-center gap-1.5 shadow-xs active:scale-95 transition shrink-0 cursor-pointer"
+              className={`h-10 rounded-full text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-200 shrink-0 cursor-pointer pointer-events-auto ${
+                mobileTopScrolled
+                  ? 'w-10 ap-float-icon-primary'
+                  : 'px-3.5 bg-slate-900 text-white shadow-xs'
+              }`}
             >
               <Download size={15} />
-              <span>Excel</span>
+              {!mobileTopScrolled && <span>Excel</span>}
             </button>
           </div>
+        </div>
 
-          {/* Sélecteur de devise natif (3 segments stricts FCFA | EUR | USD) */}
-          <div className="mt-3.5 grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-2xl">
+        {/* 2. CORPS DE PAGE AÉRÉ */}
+        <div className="px-5 pt-4 space-y-4">
+          {/* Sélecteur de devise sobre (3 segments stricts FCFA | EUR | USD) */}
+          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 border border-slate-200/70 rounded-2xl">
             {HAJJ_CURRENCIES.map(cur => {
               const active = selectedDevise === cur.code
               const count = deviseCounts[cur.code] ?? 0
@@ -503,13 +544,13 @@ export default function EtatGeneralHajj() {
                     setMobileDetailPelerinId(null)
                   }}
                   className={`h-9 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer ${
-                    active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
+                    active ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-500'
                   }`}
                 >
                   <span>{cur.shortLabel}</span>
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                      active ? 'bg-slate-100 text-slate-800' : 'bg-slate-200/70 text-slate-500'
+                      active ? 'bg-white/20 text-white' : 'bg-slate-200/70 text-slate-500'
                     }`}
                   >
                     {count}
@@ -518,11 +559,8 @@ export default function EtatGeneralHajj() {
               )
             })}
           </div>
-        </div>
 
-        {/* 2. CORPS DE PAGE AÉRÉ */}
-        <div className="px-5 pt-4 space-y-4">
-          {/* Carte Synthèse Trésorerie Hero (1 seul bloc clair) */}
+          {/* Carte Synthèse Trésorerie Hero sobre (palette réduite) */}
           <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-md space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -553,13 +591,13 @@ export default function EtatGeneralHajj() {
               </div>
               <div className="min-w-0 border-l border-white/10 pl-2.5">
                 <p className="text-[10px] text-slate-400 font-semibold">Dépensé</p>
-                <p className="text-xs font-black text-amber-300 tabular-nums mt-0.5 truncate">
+                <p className="text-xs font-black text-slate-200 tabular-nums mt-0.5 truncate">
                   {statsGlobales.totalDepensesReelles.toLocaleString('fr-FR')} {curShort}
                 </p>
               </div>
               <div className="min-w-0 border-l border-white/10 pl-2.5">
                 <p className="text-[10px] text-slate-400 font-semibold">À percevoir</p>
-                <p className="text-xs font-black text-sky-300 tabular-nums mt-0.5 truncate">
+                <p className="text-xs font-black text-slate-200 tabular-nums mt-0.5 truncate">
                   {statsGlobales.soldeACollecter.toLocaleString('fr-FR')} {curShort}
                 </p>
               </div>
@@ -661,37 +699,42 @@ export default function EtatGeneralHajj() {
             </div>
           )}
 
-          {/* Liste des pèlerins aérée */}
+          {/* Liste des pèlerins épurée */}
           {pelerinsFiltrés.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-dashed border-slate-200 py-14 px-6 text-center space-y-2">
-              <BarChart3 size={28} className="mx-auto text-slate-300" />
-              <p className="text-sm font-black text-slate-700">Aucun dossier trouvé</p>
-              <p className="text-xs text-slate-400 font-medium">
-                Aucun pèlerin ne correspond à ces critères en {HAJJ_CURRENCY_MAP[selectedDevise].label}.
-              </p>
+            <div className="bg-white rounded-3xl border border-slate-200/80">
+              <ArchitecturalEmptyState
+                kind="finance"
+                title="Aucun dossier trouvé"
+                description={`Aucun pèlerin ne correspond à ces critères en ${HAJJ_CURRENCY_MAP[selectedDevise].label}.`}
+              />
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden divide-y divide-slate-100">
               {pelerinsFiltrés.map((p) => {
                 const estSolde = p.soldeRestant <= 0
                 const margePositive = p.gainReel >= 0
                 const nomPelerin = getNomPelerin(p)
                 const agenceNom = getAgenceNom(p)
+                const photoUrl = p.photo_url ? getPassportPublicUrl(p.photo_url) : null
 
                 return (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => setMobileDetailPelerinId(p.id)}
-                    className="w-full text-left bg-white rounded-3xl border border-slate-100 shadow-xs p-4 space-y-3 active:scale-[0.99] transition cursor-pointer"
+                    className="w-full text-left px-4 py-3.5 space-y-2.5 active:bg-slate-50 transition cursor-pointer"
                   >
-                    {/* Identité + Bénéfice encaissé */}
+                    {/* Identité + Photo + Bénéfice encaissé */}
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-slate-900 text-white font-black text-xs flex items-center justify-center shrink-0">
-                        {nomPelerin.charAt(0).toUpperCase() || 'P'}
+                      <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 font-black text-xs flex items-center justify-center shrink-0 overflow-hidden">
+                        {photoUrl ? (
+                          <img src={photoUrl} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
+                        ) : (
+                          nomPelerin.charAt(0).toUpperCase() || 'P'
+                        )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-black text-slate-900 text-sm truncate leading-snug">
+                        <h3 className="font-bold text-slate-900 text-sm truncate leading-snug">
                           {nomPelerin}
                         </h3>
                         <p className="text-[11px] text-slate-400 font-medium truncate mt-0.5">
@@ -708,31 +751,31 @@ export default function EtatGeneralHajj() {
                           {p.gainReel > 0 ? '+' : ''}
                           {p.gainReel.toLocaleString('fr-FR')}
                         </p>
-                        <p className="text-[10px] font-bold text-slate-400">{curShort} net</p>
+                        <p className="text-[10px] font-semibold text-slate-400">{curShort} net</p>
                       </div>
                     </div>
 
-                    {/* 3 chiffres clés + barre de règlement */}
-                    <div className="space-y-2">
+                    {/* 3 chiffres clés sobres + barre bleue */}
+                    <div className="space-y-1.5">
                       <div className="grid grid-cols-3 gap-2 text-xs">
                         <div>
                           <span className="text-[10px] text-slate-400 font-semibold block">Versé</span>
-                          <span className="font-black text-emerald-700 tabular-nums">
+                          <span className="font-bold text-slate-900 tabular-nums">
                             {(p.total_paye || 0).toLocaleString('fr-FR')} {curShort}
                           </span>
                         </div>
                         <div>
                           <span className="text-[10px] text-slate-400 font-semibold block">Charges</span>
-                          <span className="font-black text-slate-800 tabular-nums">
+                          <span className="font-bold text-slate-600 tabular-nums">
                             {p.totalCout.toLocaleString('fr-FR')} {curShort}
                           </span>
                         </div>
                         <div className="text-right">
                           <span className="text-[10px] text-slate-400 font-semibold block">Reste</span>
                           {estSolde ? (
-                            <span className="font-black text-emerald-600">Soldé</span>
+                            <span className="font-bold text-emerald-700">Soldé</span>
                           ) : (
-                            <span className="font-black text-amber-600 tabular-nums">
+                            <span className="font-bold text-slate-700 tabular-nums">
                               {p.soldeRestant.toLocaleString('fr-FR')} {curShort}
                             </span>
                           )}
@@ -741,21 +784,20 @@ export default function EtatGeneralHajj() {
 
                       <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full ${estSolde ? 'bg-emerald-500' : 'bg-blue-600'}`}
+                          className="h-full rounded-full bg-blue-600"
                           style={{ width: `${p.reglementPct}%` }}
                         />
                       </div>
                     </div>
 
-                    {/* Pied discret ouvrant la ventilation */}
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-500 flex items-center gap-1.5">
-                        <Receipt size={13} className="text-blue-600" />
-                        {p.imputationsCount} charge{p.imputationsCount > 1 ? 's' : ''} imputée
-                        {p.imputationsCount > 1 ? 's' : ''}
+                    {/* Pied discret */}
+                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <span className="font-semibold flex items-center gap-1.5">
+                        <Receipt size={12} className="text-blue-600" />
+                        {p.imputationsCount} charge{p.imputationsCount > 1 ? 's' : ''}
                       </span>
-                      <span className="font-black text-slate-900 flex items-center gap-0.5">
-                        Détail <ChevronRight size={14} className="text-slate-400" />
+                      <span className="font-bold text-slate-700 flex items-center gap-0.5">
+                        Détail <ChevronRight size={13} className="text-slate-400" />
                       </span>
                     </div>
                   </button>
@@ -765,23 +807,29 @@ export default function EtatGeneralHajj() {
           )}
         </div>
 
-        {/* Bottom Sheet 1 : Filtre par Agence */}
+        {/* Bottom Sheet 1 : Filtre par Agence (60 FPS GPU Swipe) */}
         {mobileAgenceSheetOpen && (
-          <div
-            onClick={() => setMobileAgenceSheetOpen(false)}
-            className="fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-xs flex items-end md:hidden animate-in fade-in duration-150"
-          >
+          <div className="fixed inset-0 z-[9999] flex items-end md:hidden">
             <div
+              ref={agenceSheetSwipe.backdropRef}
+              onClick={agenceSheetSwipe.closeWithAnimation}
+              className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+            />
+            <div
+              ref={agenceSheetSwipe.sheetRef}
+              {...agenceSheetSwipe.swipeHandlers}
               onClick={(e) => e.stopPropagation()}
-              className="w-full bg-white rounded-t-[2rem] shadow-2xl max-h-[80dvh] flex flex-col animate-in slide-in-from-bottom duration-200"
+              style={{ willChange: 'transform' }}
+              className="relative z-10 w-full bg-white rounded-t-[2rem] shadow-2xl max-h-[82dvh] flex flex-col animate-in slide-in-from-bottom duration-200"
             >
-              <div className="px-5 pt-3 pb-3.5 border-b border-slate-100 shrink-0">
-                <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-3" />
+              <NativeSheetGrabber grabberRef={agenceSheetSwipe.grabberRef} />
+              <div data-sheet-handle="true" className="px-5 pt-1 pb-3.5 border-b border-slate-100 shrink-0">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-black text-slate-900">Filtrer par agence</h3>
                   <button
                     type="button"
-                    onClick={() => setMobileAgenceSheetOpen(false)}
+                    onClick={agenceSheetSwipe.closeWithAnimation}
+                    aria-label="Fermer"
                     className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
                   >
                     <X size={18} />
@@ -789,12 +837,12 @@ export default function EtatGeneralHajj() {
                 </div>
               </div>
 
-              <div className="p-4 overflow-y-auto space-y-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+              <div className="p-4 overflow-y-auto overscroll-contain space-y-2 flex-1">
                 <button
                   type="button"
                   onClick={() => {
                     setFiltreAgence('toutes')
-                    setMobileAgenceSheetOpen(false)
+                    agenceSheetSwipe.closeWithAnimation()
                   }}
                   className={`w-full h-12 px-4 rounded-2xl text-sm font-black flex items-center justify-between cursor-pointer ${
                     filtreAgence === 'toutes'
@@ -810,7 +858,7 @@ export default function EtatGeneralHajj() {
                     type="button"
                     onClick={() => {
                       setFiltreAgence(agence)
-                      setMobileAgenceSheetOpen(false)
+                      agenceSheetSwipe.closeWithAnimation()
                     }}
                     className={`w-full h-12 px-4 rounded-2xl text-sm font-bold flex items-center justify-between gap-2 text-left cursor-pointer ${
                       filtreAgence === agence
@@ -825,22 +873,41 @@ export default function EtatGeneralHajj() {
                   </button>
                 ))}
               </div>
+
+              <div
+                className="px-5 pt-3 border-t border-slate-100 bg-white shrink-0"
+                style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+              >
+                <button
+                  type="button"
+                  onClick={agenceSheetSwipe.closeWithAnimation}
+                  className="w-full h-11 rounded-2xl bg-slate-100 border border-slate-200/70 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
+                >
+                  <X size={15} />
+                  <span>Fermer</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Bottom Sheet 2 : Détail Rentabilité & Ventilation des Coûts d'un Pèlerin */}
+        {/* Bottom Sheet 2 : Détail Rentabilité & Ventilation des Coûts (60 FPS GPU Swipe) */}
         {mobileDetailPelerin && (
-          <div
-            onClick={() => setMobileDetailPelerinId(null)}
-            className="fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-xs flex items-end md:hidden animate-in fade-in duration-150"
-          >
+          <div className="fixed inset-0 z-[9999] flex items-end md:hidden">
             <div
+              ref={detailSheetSwipe.backdropRef}
+              onClick={detailSheetSwipe.closeWithAnimation}
+              className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+            />
+            <div
+              ref={detailSheetSwipe.sheetRef}
+              {...detailSheetSwipe.swipeHandlers}
               onClick={(e) => e.stopPropagation()}
-              className="w-full bg-white rounded-t-[2rem] shadow-2xl max-h-[88dvh] flex flex-col animate-in slide-in-from-bottom duration-200"
+              style={{ willChange: 'transform' }}
+              className="relative z-10 w-full bg-white rounded-t-[2rem] shadow-2xl max-h-[88dvh] flex flex-col animate-in slide-in-from-bottom duration-200"
             >
-              <div className="px-5 pt-3 pb-3.5 border-b border-slate-100 shrink-0">
-                <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-3" />
+              <NativeSheetGrabber grabberRef={detailSheetSwipe.grabberRef} />
+              <div data-sheet-handle="true" className="px-5 pt-1 pb-3.5 border-b border-slate-100 shrink-0">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="text-base font-black text-slate-900 truncate">
@@ -852,7 +919,8 @@ export default function EtatGeneralHajj() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setMobileDetailPelerinId(null)}
+                    onClick={detailSheetSwipe.closeWithAnimation}
+                    aria-label="Fermer"
                     className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer"
                   >
                     <X size={18} />
@@ -860,15 +928,9 @@ export default function EtatGeneralHajj() {
                 </div>
               </div>
 
-              <div className="p-5 overflow-y-auto space-y-4">
-                {/* Synthèse rentabilité */}
-                <div
-                  className={`rounded-2xl p-4 text-center border ${
-                    mobileDetailPelerin.gainReel >= 0
-                      ? 'bg-emerald-50 border-emerald-100'
-                      : 'bg-rose-50 border-rose-100'
-                  }`}
-                >
+              <div className="p-5 overflow-y-auto overscroll-contain space-y-4 flex-1">
+                {/* Synthèse rentabilité sobre */}
+                <div className="rounded-2xl p-4 text-center border border-slate-200/80 bg-slate-50">
                   <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                     Bénéfice encaissé
                   </p>
@@ -934,13 +996,17 @@ export default function EtatGeneralHajj() {
                 </div>
               </div>
 
-              <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-white shrink-0">
+              <div
+                className="px-5 pt-3 border-t border-slate-100 bg-white shrink-0"
+                style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+              >
                 <button
                   type="button"
-                  onClick={() => setMobileDetailPelerinId(null)}
-                  className="w-full h-12 rounded-2xl bg-slate-900 text-white font-black text-sm cursor-pointer"
+                  onClick={detailSheetSwipe.closeWithAnimation}
+                  className="w-full h-11 rounded-2xl bg-slate-100 border border-slate-200/70 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
                 >
-                  Fermer
+                  <X size={15} />
+                  <span>Fermer</span>
                 </button>
               </div>
             </div>
@@ -1012,9 +1078,9 @@ export default function EtatGeneralHajj() {
         <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[11px] font-bold text-slate-500 uppercase">Total Décaissements</span>
-            <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600"><Receipt size={15} /></div>
+            <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600"><Receipt size={15} /></div>
           </div>
-          <p className="text-xl font-black text-amber-900 tabular-nums">
+          <p className="text-xl font-black text-slate-900 tabular-nums">
             {statsGlobales.totalDepensesReelles.toLocaleString('fr-FR')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
@@ -1042,7 +1108,7 @@ export default function EtatGeneralHajj() {
             <span className="text-[11px] font-bold text-slate-500 uppercase">Reliquat à Percevoir</span>
             <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600"><CreditCard size={15} /></div>
           </div>
-          <p className="text-xl font-black text-amber-700 tabular-nums">
+          <p className="text-xl font-black text-slate-900 tabular-nums">
             {statsGlobales.soldeACollecter.toLocaleString('fr-FR')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
@@ -1122,8 +1188,12 @@ export default function EtatGeneralHajj() {
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0">
-                        {nomPelerin.charAt(0).toUpperCase()}
+                      <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 font-black text-xs flex items-center justify-center shrink-0 overflow-hidden">
+                        {p.photo_url ? (
+                          <img src={getPassportPublicUrl(p.photo_url) || ''} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
+                        ) : (
+                          nomPelerin.charAt(0).toUpperCase()
+                        )}
                       </div>
                       <div className="min-w-0">
                         <h3 className="font-bold text-slate-900 text-sm truncate leading-tight">
@@ -1179,7 +1249,7 @@ export default function EtatGeneralHajj() {
                     {estSolde ? (
                       <span className="font-bold text-emerald-600 text-[11px]">Soldé</span>
                     ) : (
-                      <span className="font-bold text-amber-700 tabular-nums">
+                      <span className="font-bold text-slate-700 tabular-nums">
                         {p.soldeRestant.toLocaleString('fr-FR')} {curShort}
                       </span>
                     )}
