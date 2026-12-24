@@ -11,6 +11,7 @@ import { nativeConfirm } from '@/lib/nativeFeedback'
 import { hapticSuccess, hapticError } from '@/lib/nativeHaptics'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeBottomSheet'
+import { useScrolledTopBar } from '@/lib/useScrolledTopBar'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
@@ -1064,6 +1065,7 @@ export default function ComptabiliteHajj() {
   }
 
   const syncingRef = useRef<Set<string>>(new Set())
+  const mobileTopScrolled = useScrolledTopBar(18)
 
   // 🎯 Masquer automatiquement la navbar mobile UNIQUEMENT sur mobile (évite tout saut de sidebar sur PC)
   const anySheetOpen = Boolean(showSheet || showPicker || showFilters || detailId || addId || showAddPicker || deleteConfirmId)
@@ -2004,10 +2006,22 @@ export default function ComptabiliteHajj() {
         label="Actualisation comptabilité..."
       />
       <div className="md:hidden pb-28 min-h-screen bg-slate-50">
-        {/* 1. EN-TÊTE BLANC FIXE ULTRA-PROPRE (1 seul bouton d'ajout, zéro encombrement) */}
-        <div className="bg-white border-b border-slate-100 px-5 pt-4 pb-3 sticky top-0 z-40 shadow-[0_1px_8px_rgba(15,23,42,0.03)]">
+        {/* 1. EN-TÊTE FLOTTANT STYLE iOS : complet en haut, puis uniquement les icônes flottantes au défilement */}
+        <div
+          className={`px-5 sticky top-0 z-40 transition-all duration-200 ${
+            mobileTopScrolled
+              ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
+              : 'bg-white border-b border-slate-100 pt-4 pb-3'
+          }`}
+        >
           <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
+            <div
+              className={`min-w-0 transition-all duration-200 ${
+                mobileTopScrolled
+                  ? 'opacity-0 -translate-y-1.5 pointer-events-none'
+                  : 'opacity-100 translate-y-0'
+              }`}
+            >
               <h1 className="text-2xl font-black text-blue-600 tracking-tight leading-none">
                 Comptabilité
               </h1>
@@ -2016,14 +2030,16 @@ export default function ComptabiliteHajj() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
               {depenses.length > 0 && (
                 <button
                   type="button"
                   onClick={exportCsv}
                   disabled={filteredRows.length === 0}
                   aria-label="Exporter en CSV"
-                  className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center active:scale-90 transition disabled:opacity-40 cursor-pointer"
+                  className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-90 transition-all duration-200 disabled:opacity-40 cursor-pointer ${
+                    mobileTopScrolled ? 'ap-float-icon' : 'bg-slate-100 text-slate-700'
+                  }`}
                 >
                   <Download size={16} />
                 </button>
@@ -2034,10 +2050,15 @@ export default function ComptabiliteHajj() {
                   setTab('depenses')
                   openNew()
                 }}
-                className="h-9 px-3.5 rounded-full bg-slate-900 text-white text-xs font-black flex items-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer"
+                aria-label="Ajouter une dépense"
+                className={`h-10 rounded-full text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-200 cursor-pointer ${
+                  mobileTopScrolled
+                    ? 'w-10 ap-float-icon-primary'
+                    : 'px-3.5 bg-slate-900 text-white shadow-xs'
+                }`}
               >
-                <Plus size={15} strokeWidth={2.6} />
-                <span>Dépense</span>
+                <Plus size={16} strokeWidth={2.6} />
+                {!mobileTopScrolled && <span>Dépense</span>}
               </button>
             </div>
           </div>

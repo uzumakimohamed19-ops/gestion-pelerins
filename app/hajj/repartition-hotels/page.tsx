@@ -2609,7 +2609,7 @@ export default function RepartitionHotelsPage() {
           <div
             ref={actionSheetSwipe.backdropRef}
             onClick={actionSheetSwipe.closeWithAnimation}
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+            className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
           />
           <div
             ref={actionSheetSwipe.sheetRef}
@@ -2729,7 +2729,7 @@ export default function RepartitionHotelsPage() {
           <div
             ref={filterSheetSwipe.backdropRef}
             onClick={filterSheetSwipe.closeWithAnimation}
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+            className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
           />
           <div
             ref={filterSheetSwipe.sheetRef}
@@ -2908,7 +2908,7 @@ export default function RepartitionHotelsPage() {
             onClick={() => {
               if (!isProcessing) assignSheetSwipe.closeWithAnimation()
             }}
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+            className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
           />
           <div
             ref={assignSheetSwipe.sheetRef}
@@ -3135,7 +3135,7 @@ export default function RepartitionHotelsPage() {
           <div
             ref={addHotelSwipe.backdropRef}
             onClick={addHotelSwipe.closeWithAnimation}
-            className="fixed inset-0 bg-slate-900/50 lg:bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
+            className="absolute inset-0 bg-slate-900/50 lg:bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
           />
           <div
             ref={addHotelSwipe.sheetRef}
@@ -3226,7 +3226,7 @@ export default function RepartitionHotelsPage() {
           <div
             ref={addChambreSwipe.backdropRef}
             onClick={addChambreSwipe.closeWithAnimation}
-            className="fixed inset-0 bg-slate-900/50 lg:bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
+            className="absolute inset-0 bg-slate-900/50 lg:bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
           />
           <div
             ref={addChambreSwipe.sheetRef}

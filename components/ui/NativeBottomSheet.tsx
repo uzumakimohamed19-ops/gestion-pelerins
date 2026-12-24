@@ -6,21 +6,6 @@ import { hapticImpact, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 
-let openSheetCount = 0
-
-function syncSheetScaleBack(delta: 1 | -1) {
-  if (typeof document === 'undefined') return
-  openSheetCount = Math.max(0, openSheetCount + delta)
-  const root = document.documentElement
-  if (openSheetCount > 0) {
-    root.setAttribute('data-sheet-open', '1')
-    root.style.setProperty('--sheet-drag-progress', '0')
-  } else {
-    root.removeAttribute('data-sheet-open')
-    root.style.removeProperty('--sheet-drag-progress')
-  }
-}
-
 export interface UseNativeSheetSwipeOptions {
   open: boolean
   onClose: () => void
@@ -30,14 +15,12 @@ export interface UseNativeSheetSwipeOptions {
   closeThreshold?: number
   /** Vitesse minimale vers le bas (px/ms) pour un flick rapide */
   velocityThreshold?: number
-  /** Activer l'effet de profondeur iOS Scale-Back sur la page arrière */
-  scaleBack?: boolean
 }
 
 /**
  * Moteur de swipe-to-dismiss 60/120 FPS 100 % GPU (zéro re-render React pendant le drag).
  * - Gère le relais transparent avec le scroll interne (scrollTop <= 1).
- * - Anime le tiroir en translate3d, le backdrop en opacity et la page arrière en scale-back.
+ * - Anime le tiroir en translate3d et le backdrop en opacity.
  * - Met en surbrillance la poignée grabber dès que le doigt l'attrape.
  */
 export function useNativeSheetSwipe({
@@ -46,7 +29,6 @@ export function useNativeSheetSwipe({
   desktopEnabled = false,
   closeThreshold = 92,
   velocityThreshold = 0.42,
-  scaleBack = true,
 }: UseNativeSheetSwipeOptions) {
   const sheetRef = useRef<HTMLDivElement | null>(null)
   const backdropRef = useRef<HTMLDivElement | null>(null)
@@ -65,15 +47,6 @@ export function useNativeSheetSwipe({
   const thresholdHapticFiredRef = useRef<boolean>(false)
   const rafRef = useRef<number | null>(null)
   const closingRef = useRef<boolean>(false)
-
-  // Effet de profondeur iOS Scale-Back sur le contenu arrière
-  useEffect(() => {
-    if (!open || !scaleBack) return
-    syncSheetScaleBack(1)
-    return () => {
-      syncSheetScaleBack(-1)
-    }
-  }, [open, scaleBack])
 
   // Réinitialise la transformation quand le tiroir s'ouvre ou se ferme
   useEffect(() => {
@@ -106,9 +79,6 @@ export function useNativeSheetSwipe({
     if (backdropRef.current) {
       backdropRef.current.style.opacity = String(Math.max(0.08, 1 - progress * 0.92))
     }
-    if (typeof document !== 'undefined') {
-      document.documentElement.style.setProperty('--sheet-drag-progress', progress.toFixed(3))
-    }
   }, [])
 
   const finishAndClose = useCallback(() => {
@@ -128,9 +98,6 @@ export function useNativeSheetSwipe({
     }
     if (grabberRef.current) {
       grabberRef.current.removeAttribute('data-dragging')
-    }
-    if (typeof document !== 'undefined') {
-      document.documentElement.style.setProperty('--sheet-drag-progress', '1')
     }
 
     hapticTap()
@@ -165,9 +132,6 @@ export function useNativeSheetSwipe({
     }
     if (grabberRef.current) {
       grabberRef.current.removeAttribute('data-dragging')
-    }
-    if (typeof document !== 'undefined') {
-      document.documentElement.style.setProperty('--sheet-drag-progress', '0')
     }
   }, [])
 
@@ -403,7 +367,7 @@ export function NativeBottomSheet({
       <div
         ref={backdropRef}
         onClick={closeWithAnimation}
-        className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs transition-opacity duration-200 animate-in fade-in"
+        className="absolute inset-0 bg-slate-950/55 backdrop-blur-xs transition-opacity duration-200 animate-in fade-in"
       />
       <div
         ref={sheetRef}

@@ -37,7 +37,6 @@ import { updateAppIconBadge } from '@/lib/nativeAppBadge'
 import { hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
-import { useUI } from '@/lib/UIContext'
 import {
   NativeSheetGrabber,
   useNativeSheetSwipe,
@@ -211,7 +210,6 @@ export default function Dashboard() {
   const router = useRouter()
   const { selectedYear, setSelectedYear, availableYears } = useYear()
   const { canViewAmounts } = useWorkProfile()
-  const { privacyMode } = useUI()
 
   const [stats, setStats] = useState({
     total: 0, avecDoc: 0, sansDoc: 0,
@@ -234,7 +232,7 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState('all')
   const [nusukPaymentFilter, setNusukPaymentFilter] = useState('all')
   const [showAmount, setShowAmount] = useState(true)
-  const financialVisible = canViewAmounts && showAmount && !privacyMode
+  const financialVisible = canViewAmounts && showAmount
   const [pdfConfirmOpen, setPdfConfirmOpen] = useState(false)
   const [pdfExportTarget, setPdfExportTarget] = useState<{ items: Pelerin[]; title: string } | null>(null)
   const [quickSearchOpen, setQuickSearchOpen] = useState(false)
@@ -1423,7 +1421,7 @@ export default function Dashboard() {
           <div
             ref={kpiBackdropRef}
             onClick={closeKpiSheet}
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150"
+            className="absolute inset-0 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150"
           />
           <div
             ref={kpiSheetRef}

@@ -3,36 +3,9 @@
 import '../globals.css'
 import Navbar from '../../components/Navbar'
 import DesktopCommandPalette from '@/components/hajj/DesktopCommandPalette'
-import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
 import { YearProvider } from '@/lib/YearContext'
 
-function getRouteDepth(path: string | null): number {
-  if (!path) return 1
-  if (path.startsWith('/hajj/pelerin') || path.startsWith('/hajj/modifier-pelerin')) return 2
-  if (path.startsWith('/hajj/admin/')) return 2
-  return 1
-}
-
 export default function HajjLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname()
-  const prevDepthRef = useRef<number>(getRouteDepth(pathname))
-  const [routeAnimClass, setRouteAnimClass] = useState<string>('')
-
-  useEffect(() => {
-    const nextDepth = getRouteDepth(pathname)
-    const prevDepth = prevDepthRef.current
-    prevDepthRef.current = nextDepth
-
-    if (nextDepth > prevDepth) {
-      setRouteAnimClass('ap-route-push')
-    } else if (nextDepth < prevDepth) {
-      setRouteAnimClass('ap-route-pop')
-    } else {
-      setRouteAnimClass('')
-    }
-  }, [pathname])
-
   return (
     <YearProvider scope="hajj">
       <div className="min-h-screen antialiased flex flex-col w-full bg-slate-50">
@@ -78,11 +51,10 @@ export default function HajjLayout({ children }: { children: React.ReactNode }) 
         <Navbar />
         <DesktopCommandPalette />
         
-        {/* Sur mobile : padding-top s'adapte aux encoches + transitions directionnelles natives. 
+        {/* Sur mobile : padding-top s'adapte aux encoches. 
             Sur PC : Le CSS injecté ci-dessus force tout à 0px. */}
         <main
-          key={pathname}
-          className={`flex-1 w-full flex flex-col relative hajj-main-content tauri-safe-area ${routeAnimClass}`}
+          className="flex-1 w-full flex flex-col relative hajj-main-content tauri-safe-area"
           style={{ paddingTop: 'env(safe-area-inset-top)' }}
         >
           {children}

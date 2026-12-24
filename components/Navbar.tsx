@@ -6,7 +6,7 @@ import { performFullLogout } from '@/lib/sessionCleanup'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { Plus, Moon, Sun, Eye, EyeOff, X } from 'lucide-react'
+import { Plus, Moon, Sun, X } from 'lucide-react'
 import { useNativeSheetSwipe, NativeSheetGrabber } from '@/components/ui/NativeBottomSheet'
 import {
   HajjBrandMarkIcon,
@@ -35,7 +35,7 @@ import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 const CONCAVE_R = 20
 
 export default function Navbar() {
-  const { hideNavbar, theme, toggleTheme, privacyMode, togglePrivacyMode } = useUI()
+  const { hideNavbar, theme, toggleTheme } = useUI()
 
   // 🔑 Récupération des permissions du profil connecté
   const { isDirection, isIntermediaire, canViewAmounts, clearProfile } = useWorkProfile()
@@ -668,38 +668,6 @@ export default function Navbar() {
                 <span className="w-4.5 h-4.5 rounded-full bg-white" />
               </span>
             </button>
-
-            {/* Mode Comptoir / Confidentialité rapide des montants */}
-            {canViewAmounts && (
-              <button
-                type="button"
-                onClick={() => {
-                  hapticImpact('light')
-                  togglePrivacyMode()
-                }}
-                className={`w-full flex items-center justify-between py-2.5 px-1 active:opacity-70 transition-opacity cursor-pointer ${
-                  isDark ? 'text-[#E2E8F0]' : 'text-slate-800'
-                }`}
-              >
-                <span className="flex items-center gap-3">
-                  {privacyMode ? (
-                    <EyeOff size={20} strokeWidth={1.65} className={isDark ? 'text-[#60A5FA]' : 'text-[#2563EB]'} />
-                  ) : (
-                    <Eye size={20} strokeWidth={1.65} className={isDark ? 'text-[#9AA3B2]' : 'text-slate-700'} />
-                  )}
-                  <span className="text-xs font-bold tracking-tight">
-                    {privacyMode ? 'Montants masqués (Comptoir)' : 'Masquer les montants'}
-                  </span>
-                </span>
-                <span
-                  className={`w-10 h-5.5 rounded-full p-0.5 flex items-center transition-colors ${
-                    privacyMode ? 'bg-[#2563EB] justify-end' : isDark ? 'bg-[#252A36] justify-start' : 'bg-slate-200 justify-start'
-                  }`}
-                >
-                  <span className="w-4.5 h-4.5 rounded-full bg-white" />
-                </span>
-              </button>
-            )}
 
             {/* Centre Push Admin (discret) */}
             {role === 'admin' && (

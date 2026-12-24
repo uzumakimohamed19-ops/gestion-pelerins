@@ -8,6 +8,7 @@ import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeBottomSheet'
+import { useScrolledTopBar } from '@/lib/useScrolledTopBar'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
 import { formatAuthorInline, formatProfileRoleLabel, getProfileRoleBadgeClass } from '@/lib/profileAuthor'
@@ -269,6 +270,7 @@ export default function VirementsBancairesPage() {
   const { setHideNavbar } = useUI()
   const { profile: workProfile } = useWorkProfile()
   const isMobile = useIsMobile()
+  const mobileTopScrolled = useScrolledTopBar(18)
 
   const [userId, setUserId] = useState<string | null>(null)
   const [agenceId, setAgenceId] = useState<string | null>(null)
@@ -947,10 +949,22 @@ export default function VirementsBancairesPage() {
       {/* 📱 VERSION MOBILE NATIVE (`md:hidden`)                              */}
       {/* =================================================================== */}
       <div className="md:hidden pb-28 min-h-screen bg-slate-50">
-        {/* 1. EN-TÊTE BLANC FIXE */}
-        <div className="bg-white border-b border-slate-100 px-5 pt-4 pb-3 sticky top-0 z-40 shadow-[0_1px_8px_rgba(15,23,42,0.03)]">
+        {/* 1. EN-TÊTE FLOTTANT STYLE iOS : complet en haut, puis uniquement les icônes flottantes au défilement */}
+        <div
+          className={`px-5 sticky top-0 z-40 transition-all duration-200 ${
+            mobileTopScrolled
+              ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
+              : 'bg-white border-b border-slate-100 pt-4 pb-3'
+          }`}
+        >
           <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
+            <div
+              className={`min-w-0 transition-all duration-200 ${
+                mobileTopScrolled
+                  ? 'opacity-0 -translate-y-1.5 pointer-events-none'
+                  : 'opacity-100 translate-y-0'
+              }`}
+            >
               <h1 className="text-2xl font-black text-blue-600 tracking-tight leading-none">
                 Virements
               </h1>
@@ -959,13 +973,15 @@ export default function VirementsBancairesPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
               {currencyVirements.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setShowPdfSheet(true)}
                   aria-label="Relevé PDF"
-                  className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center active:scale-90 transition cursor-pointer"
+                  className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-90 transition-all duration-200 cursor-pointer ${
+                    mobileTopScrolled ? 'ap-float-icon' : 'bg-slate-100 text-slate-700'
+                  }`}
                 >
                   <FileText size={16} />
                 </button>
@@ -973,10 +989,15 @@ export default function VirementsBancairesPage() {
               <button
                 type="button"
                 onClick={() => openNew('emis')}
-                className="h-9 px-3.5 rounded-full bg-slate-900 text-white text-xs font-black flex items-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer"
+                aria-label="Nouveau virement"
+                className={`h-10 rounded-full text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-200 cursor-pointer ${
+                  mobileTopScrolled
+                    ? 'w-10 ap-float-icon-primary'
+                    : 'px-3.5 bg-slate-900 text-white shadow-xs'
+                }`}
               >
-                <Plus size={15} strokeWidth={2.6} />
-                <span>Virement</span>
+                <Plus size={16} strokeWidth={2.6} />
+                {!mobileTopScrolled && <span>Virement</span>}
               </button>
             </div>
           </div>

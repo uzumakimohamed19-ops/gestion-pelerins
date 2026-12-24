@@ -1090,21 +1090,7 @@ body {
 
 /* ── EXPÉRIENCE NATIVE PREMIUM (60 FPS GPU) ───────────────────────────────── */
 
-/* 1. Effet de profondeur iOS Scale-Back sur la page arrière quand un tiroir mobile s'ouvre */
-@media (max-width: 1023px) {
-  .hajj-main-content {
-    transform-origin: center top;
-    transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1), border-radius 260ms cubic-bezier(0.32, 0.72, 0, 1);
-    will-change: transform;
-  }
-
-  html[data-sheet-open="1"] .hajj-main-content {
-    transform: scale(calc(0.968 + (var(--sheet-drag-progress, 0) * 0.032)));
-    border-radius: calc((1 - var(--sheet-drag-progress, 0)) * 18px);
-  }
-}
-
-/* 2. Poignée de tiroir réactive au toucher (Interactive Grabber Pill) */
+/* 1. Poignée de tiroir réactive au toucher (Interactive Grabber Pill) */
 .ap-sheet-grabber[data-dragging="1"] {
   width: 3.5rem !important;
   background-color: #2563EB !important;
@@ -1114,56 +1100,40 @@ html.dark .ap-sheet-grabber[data-dragging="1"] {
   background-color: #60A5FA !important;
 }
 
-/* 3. Transitions directionnelles natives Liste <-> Fiche Pèlerin sur mobile */
-@keyframes apRoutePushIn {
-  from {
-    opacity: 0.92;
-    transform: translate3d(20px, 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes apRoutePopIn {
-  from {
-    opacity: 0.94;
-    transform: translate3d(-14px, 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@media (max-width: 1023px) {
-  .ap-route-push {
-    animation: apRoutePushIn 210ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .ap-route-pop {
-    animation: apRoutePopIn 190ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-
-/* 4. En-tête translucide adaptatif au scroll + filet Retina fin */
-.ap-sticky-frosted {
-  transition: background-color 180ms ease, border-color 180ms ease, backdrop-filter 180ms ease;
-}
-
-.ap-sticky-frosted[data-scrolled="1"] {
+/* 2. Boutons circulaires flottants façon iOS au défilement */
+.ap-float-icon {
   background-color: rgba(255, 255, 255, 0.86) !important;
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border-bottom-color: rgba(15, 23, 42, 0.08) !important;
+  color: #0F172A !important;
+  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10) !important;
 }
 
-html.dark .ap-sticky-frosted[data-scrolled="1"] {
-  background-color: rgba(22, 25, 32, 0.88) !important;
-  border-bottom-color: rgba(255, 255, 255, 0.07) !important;
+.ap-float-icon-primary {
+  background-color: rgba(37, 99, 235, 0.92) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25) !important;
 }
 
-/* 5. Squelette architectural mat monochrome */
+html.dark .ap-float-icon {
+  background-color: rgba(30, 34, 43, 0.84) !important;
+  color: #F1F5F9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42) !important;
+}
+
+html.dark .ap-float-icon-primary {
+  background-color: rgba(37, 99, 235, 0.92) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* 3. Squelette architectural mat monochrome */
 @keyframes apSkeletonBreath {
   0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
@@ -1176,11 +1146,4 @@ html.dark .ap-sticky-frosted[data-scrolled="1"] {
 
 html.dark .ap-skeleton {
   background-color: #1E222B;
-}
-
-/* 6. Mode Comptoir / Confidentialité globale des montants */
-html[data-privacy-amounts="1"] .ap-amount {
-  filter: blur(6px);
-  user-select: none;
-  transition: filter 160ms ease;
 }

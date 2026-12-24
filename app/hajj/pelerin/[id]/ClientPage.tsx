@@ -1198,20 +1198,31 @@ export default function DetailsPelerin() {
       {/* 📱 VERSION MOBILE NATIVE — EN-TÊTE BLANC PUR (`md:hidden`)          */}
       {/* =================================================================== */}
       <div className="md:hidden">
-        {/* 1. BARRE SUPÉRIEURE ADAPTATIVE COLLANTE */}
+        {/* 1. BARRE SUPÉRIEURE FLOTTANTE STYLE iOS (complète en haut, puis uniquement les icônes aux coins au scroll) */}
         <div
-          data-scrolled={mobileTopScrolled ? '1' : '0'}
-          className="ap-sticky-frosted bg-white border-b border-transparent px-4 py-3 sticky top-0 z-30 flex items-center justify-between gap-2"
+          className={`px-4 sticky top-0 z-30 flex items-center justify-between gap-2 transition-all duration-200 ${
+            mobileTopScrolled
+              ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
+              : 'bg-white border-b border-slate-100 py-3'
+          }`}
         >
           <Link
             href="/hajj/liste-pelerins"
             aria-label="Retour à la liste"
-            className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center active:scale-90 transition shrink-0"
+            className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-90 transition-all duration-200 shrink-0 pointer-events-auto ${
+              mobileTopScrolled ? 'ap-float-icon' : 'bg-slate-100 text-slate-700'
+            }`}
           >
             <ArrowLeft size={18} />
           </Link>
 
-          <div className="min-w-0 flex-1 text-center px-1">
+          <div
+            className={`min-w-0 flex-1 text-center px-1 transition-all duration-200 ${
+              mobileTopScrolled
+                ? 'opacity-0 -translate-y-1.5 pointer-events-none'
+                : 'opacity-100 translate-y-0'
+            }`}
+          >
             <p className="text-sm font-black text-slate-900 truncate leading-tight">
               {p.prenom} {p.nom_complet}
             </p>
@@ -1224,18 +1235,25 @@ export default function DetailsPelerin() {
             type="button"
             onClick={saveAdvancedData}
             disabled={updating}
-            className={`h-10 px-3.5 rounded-full text-white text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all duration-200 disabled:opacity-50 shrink-0 cursor-pointer ${
-              savedMorph ? 'bg-[#2563EB]' : 'bg-slate-900'
+            aria-label="Enregistrer"
+            className={`h-10 rounded-full text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-200 disabled:opacity-50 shrink-0 cursor-pointer pointer-events-auto ${
+              mobileTopScrolled
+                ? savedMorph
+                  ? 'w-10 ap-float-icon-primary'
+                  : 'w-10 ap-float-icon-primary'
+                : savedMorph
+                  ? 'px-3.5 bg-[#2563EB] text-white'
+                  : 'px-3.5 bg-slate-900 text-white'
             }`}
           >
             {updating ? (
-              <Loader2 size={14} className="animate-spin" />
+              <Loader2 size={15} className="animate-spin" />
             ) : savedMorph ? (
-              <Check size={14} strokeWidth={3} />
+              <Check size={15} strokeWidth={3} />
             ) : (
-              <Save size={14} />
+              <Save size={15} />
             )}
-            <span>{savedMorph ? 'OK' : 'Enreg.'}</span>
+            {!mobileTopScrolled && <span>{savedMorph ? 'OK' : 'Enreg.'}</span>}
           </button>
         </div>
 

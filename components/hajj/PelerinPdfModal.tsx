@@ -238,7 +238,7 @@ export function PelerinPdfModal({
       <div
         ref={backdropRef}
         onClick={closeWithAnimation}
-        className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150"
+        className="absolute inset-0 bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150"
       />
       <div
         ref={sheetRef}

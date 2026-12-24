@@ -1220,7 +1220,7 @@ export default function ListePelerins() {
               <div
                 ref={qvSwipe.backdropRef}
                 onClick={qvSwipe.closeWithAnimation}
-                className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs animate-in fade-in duration-150"
+                className="absolute inset-0 bg-slate-950/50 backdrop-blur-xs animate-in fade-in duration-150"
               />
               <div
                 ref={qvSwipe.sheetRef}
@@ -1743,13 +1743,22 @@ export default function ListePelerins() {
         {/* 📱 VERSION MOBILE NATIVE — APPROCHE ÉTAT GÉNÉRAL (`md:hidden`)      */}
         {/* =================================================================== */}
         <div className="md:hidden pb-32 bg-slate-50 min-h-screen">
-          {/* 1. EN-TÊTE ADAPTATIF COLLANT (verre mat + filet fin dès le scroll) */}
+          {/* 1. EN-TÊTE FLOTTANT STYLE iOS : complet en haut, puis uniquement les bulles icônes au défilement */}
           <div
-            data-scrolled={mobileTopScrolled ? '1' : '0'}
-            className="ap-sticky-frosted bg-white border-b border-transparent px-5 pt-4 pb-3.5 sticky top-0 z-40"
+            className={`px-5 sticky top-0 z-40 transition-all duration-200 ${
+              mobileTopScrolled
+                ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
+                : 'bg-white border-b border-slate-100 pt-4 pb-3.5'
+            }`}
           >
             <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
+              <div
+                className={`min-w-0 transition-all duration-200 ${
+                  mobileTopScrolled
+                    ? 'opacity-0 -translate-y-1.5 pointer-events-none'
+                    : 'opacity-100 translate-y-0'
+                }`}
+              >
                 <h1 className="text-2xl font-black text-blue-600 tracking-tight leading-none">
                   Dossiers
                 </h1>
@@ -1760,15 +1769,19 @@ export default function ListePelerins() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
                 <button
                   type="button"
                   onClick={handleToggleSelectMode}
                   aria-label="Sélection multiple"
-                  className={`w-9 h-9 rounded-full flex items-center justify-center transition active:scale-90 cursor-pointer ${
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 active:scale-90 cursor-pointer ${
                     selectMode
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-700'
+                      ? mobileTopScrolled
+                        ? 'ap-float-icon-primary'
+                        : 'bg-slate-900 text-white shadow-xs'
+                      : mobileTopScrolled
+                        ? 'ap-float-icon'
+                        : 'bg-slate-100 text-slate-700'
                   }`}
                 >
                   <CheckSquare size={17} />
@@ -1778,7 +1791,9 @@ export default function ListePelerins() {
                   type="button"
                   onClick={() => setMobileExportSheetOpen(true)}
                   aria-label="Exporter"
-                  className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center transition active:scale-90 cursor-pointer"
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 active:scale-90 cursor-pointer ${
+                    mobileTopScrolled ? 'ap-float-icon' : 'bg-slate-100 text-slate-700'
+                  }`}
                 >
                   <Download size={17} />
                 </button>
@@ -1786,7 +1801,11 @@ export default function ListePelerins() {
                 <Link
                   href="/hajj/ajouter-pelerin"
                   aria-label="Nouveau pèlerin"
-                  className="w-9 h-9 rounded-full bg-slate-900 text-white shadow-sm flex items-center justify-center transition active:scale-90"
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 active:scale-90 ${
+                    mobileTopScrolled
+                      ? 'ap-float-icon-primary'
+                      : 'bg-slate-900 text-white shadow-sm'
+                  }`}
                 >
                   <Plus size={19} strokeWidth={2.5} />
                 </Link>
@@ -3559,7 +3578,7 @@ export default function ListePelerins() {
             <div
               ref={exportSwipe.backdropRef}
               onClick={exportSwipe.closeWithAnimation}
-              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+              className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
             />
             <div
               ref={exportSwipe.sheetRef}
@@ -3665,7 +3684,7 @@ export default function ListePelerins() {
             <div
               ref={filterSwipe.backdropRef}
               onClick={filterSwipe.closeWithAnimation}
-              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+              className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
             />
             <div
               ref={filterSwipe.sheetRef}
