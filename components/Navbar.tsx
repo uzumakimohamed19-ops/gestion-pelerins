@@ -6,29 +6,23 @@ import { performFullLogout } from '@/lib/sessionCleanup'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { 
-  LayoutDashboard, 
-  Users, 
-  UserPlus, 
-  FileText, 
-  LogOut,
-  Building2,
-  ShieldCheck,
-  SquareArrowRight,
-  Menu,
-  X,
-  PieChart,
-  BarChart3,
-  MoreHorizontal,
-  Plus,
-  Globe,
-  LockKeyhole,
-  BedDouble,
-  Bell,
-  Landmark,
-  Moon,
-  Sun
-} from 'lucide-react'
+import { Plus, Moon, Sun } from 'lucide-react'
+import {
+  HajjBrandMarkIcon,
+  KaabaDashboardIcon,
+  PilgrimsGroupIcon,
+  PassportAddIcon,
+  MedinaHotelIcon,
+  VisaPassportOpenIcon,
+  QiblaCompassStatsIcon,
+  TreasuryLedgerIcon,
+  FlightTransferIcon,
+  ArchwayExitIcon,
+  MihrabLockIcon,
+  AdminSealIcon,
+  PushMinaretIcon,
+  SignOutPortalIcon,
+} from '@/components/icons/HajjNavIcons'
 import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
 import { useQuery } from '@powersync/react'
@@ -139,22 +133,22 @@ export default function Navbar() {
   const canAccessCompta = isDirection || isIntermediaire || canViewAmounts
 
   const navItems = [
-    { name: 'Tableau de bord', href: '/hajj/dashboard', icon: LayoutDashboard },
-    { name: 'Pèlerins', href: '/hajj/liste-pelerins', icon: Users },
-    { name: 'Ajouter', href: '/hajj/ajouter-pelerin', icon: UserPlus },
-    { name: 'Hôtels & Chambres', href: '/hajj/repartition-hotels', icon: BedDouble },
-    { name: 'Documents', href: '/hajj/documents', icon: FileText },
-    ...(isDirection ? [{ name: 'État général', href: '/hajj/etat-general', icon: BarChart3 }] : []),
-    ...(canAccessCompta ? [{ name: 'Comptabilité', href: '/hajj/comptabilite', icon: PieChart }] : []),
-    ...(canAccessCompta ? [{ name: 'Virements', href: '/hajj/virements', icon: Landmark }] : []),
-    { name: 'Quitter', href: '/', icon: SquareArrowRight },
+    { name: 'Tableau de bord', href: '/hajj/dashboard', icon: KaabaDashboardIcon },
+    { name: 'Pèlerins', href: '/hajj/liste-pelerins', icon: PilgrimsGroupIcon },
+    { name: 'Ajouter', href: '/hajj/ajouter-pelerin', icon: PassportAddIcon },
+    { name: 'Hôtels & Chambres', href: '/hajj/repartition-hotels', icon: MedinaHotelIcon },
+    { name: 'Documents', href: '/hajj/documents', icon: VisaPassportOpenIcon },
+    ...(isDirection ? [{ name: 'État général', href: '/hajj/etat-general', icon: QiblaCompassStatsIcon }] : []),
+    ...(canAccessCompta ? [{ name: 'Comptabilité', href: '/hajj/comptabilite', icon: TreasuryLedgerIcon }] : []),
+    ...(canAccessCompta ? [{ name: 'Virements', href: '/hajj/virements', icon: FlightTransferIcon }] : []),
+    { name: 'Quitter', href: '/', icon: ArchwayExitIcon },
   ]
 
   // Éléments fixes à gauche sur mobile
   const leftItems = useMemo(() => {
     return [
-      { name: 'Tableau de bord', href: '/hajj/dashboard', icon: LayoutDashboard },
-      { name: 'Pèlerins', href: '/hajj/liste-pelerins', icon: Users }
+      { name: 'Tableau de bord', href: '/hajj/dashboard', icon: KaabaDashboardIcon },
+      { name: 'Pèlerins', href: '/hajj/liste-pelerins', icon: PilgrimsGroupIcon }
     ]
   }, [])
 
@@ -210,7 +204,7 @@ export default function Navbar() {
                   : 'bg-white shadow-md'
               }`}
             >
-              <Building2 className={isDark ? 'text-[#60A5FA] w-5 h-5' : 'text-blue-600 w-5 h-5'} />
+              <HajjBrandMarkIcon size={22} className={isDark ? 'text-[#60A5FA]' : 'text-blue-600'} />
             </div>
             <div className="flex flex-col global-logo-text min-w-0">
               {/* Drapeau du Mali */}
@@ -244,7 +238,7 @@ export default function Navbar() {
                 }`}
               >
                 <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isDark ? 'bg-[#2563EB]/20' : 'bg-white/40'}`}>
-                  <ShieldCheck size={16} />
+                  <AdminSealIcon size={17} />
                 </div>
                 <span>Admin</span>
               </Link>
@@ -306,7 +300,8 @@ export default function Navbar() {
                     }`}
                   >
                     <item.icon
-                      size={16}
+                      size={17}
+                      active={isActive}
                       className={
                         isActive
                           ? isDark
@@ -354,7 +349,7 @@ export default function Navbar() {
               title="Contrôle Notifications Push (Admin)"
             >
               <span className="flex items-center gap-2">
-                <Bell size={17} className={isDark ? 'text-[#60A5FA]' : ''} />
+                <PushMinaretIcon size={17} className={isDark ? 'text-[#60A5FA]' : ''} />
                 <span>Centre Push</span>
               </span>
               <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${isDark ? 'bg-[#2563EB] text-white' : 'bg-amber-400 text-amber-950'}`}>
@@ -400,7 +395,7 @@ export default function Navbar() {
             }`}
             title="Verrouiller"
           >
-            <LockKeyhole size={17} className={isDark ? 'text-[#9AA3B2]' : ''} />
+            <MihrabLockIcon size={17} className={isDark ? 'text-[#9AA3B2]' : ''} />
             <span>Verrouiller</span>
           </button>
 
@@ -432,7 +427,7 @@ export default function Navbar() {
               }`}
               title="Déconnexion"
             >
-              <LogOut size={18} />
+              <SignOutPortalIcon size={18} />
             </button>
           </div>
         </div>
@@ -470,7 +465,7 @@ export default function Navbar() {
                       : isDark ? 'text-[#737D8F]' : 'text-slate-400'
                   }`}
                 >
-                  <item.icon size={22} className={isActive ? (isDark ? 'text-[#60A5FA]' : 'text-blue-600') : (isDark ? 'text-[#737D8F]' : 'text-slate-400')} />
+                  <item.icon size={23} active={isActive} className={isActive ? (isDark ? 'text-[#60A5FA]' : 'text-blue-600') : (isDark ? 'text-[#737D8F]' : 'text-slate-400')} />
                   <span className={`text-[10px] font-medium truncate max-w-[65px] ${isActive ? (isDark ? 'text-[#60A5FA] font-bold' : 'text-blue-600 font-bold') : (isDark ? 'text-[#737D8F]' : 'text-slate-400')}`}>{item.name.split(' ')[0]}</span>
                 </Link>
               )
@@ -508,7 +503,7 @@ export default function Navbar() {
                 onClick={() => hapticNav()}
                 className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${isDark ? 'text-[#737D8F]' : 'text-slate-400'}`}
               >
-                <item.icon size={22} className={isDark ? 'text-[#737D8F]' : 'text-slate-400'} />
+                <item.icon size={23} className={isDark ? 'text-[#737D8F]' : 'text-slate-400'} />
                 <span className={`text-[10px] font-medium truncate max-w-[65px] ${isDark ? 'text-[#737D8F]' : 'text-slate-400'}`}>{item.name.split(' ')[0]}</span>
               </Link>
             ))}
@@ -538,7 +533,7 @@ export default function Navbar() {
 
           <div className={`flex items-center gap-4 mb-5 pb-4 border-b ${isDark ? 'border-[#222733]' : 'border-slate-100'}`}>
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0 border ${isDark ? 'bg-[#1E222B] border-[#2A303E] text-[#60A5FA]' : 'bg-blue-50 border-blue-100 text-blue-600'}`}>
-              <Building2 size={20} />
+              <HajjBrandMarkIcon size={21} />
             </div>
             <div className="min-w-0 flex-1">
               <p className={`text-sm font-black truncate ${isDark ? 'text-[#F1F5F9]' : 'text-slate-800'}`}>{nomAgence}</p>
@@ -556,7 +551,7 @@ export default function Navbar() {
                 }}
                 className="flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-amber-50 border border-amber-100 text-amber-700 active:scale-[0.98] transition-transform"
               >
-                <ShieldCheck size={20} />
+                <AdminSealIcon size={20} />
                 <span className="text-[11px] font-black uppercase tracking-wide">Administration</span>
               </Link>
             )}
@@ -579,7 +574,7 @@ export default function Navbar() {
                         : 'bg-slate-50/50 border-slate-100 text-slate-600'
                     }`}
                 >
-                  <item.icon size={19} className={isActive ? 'text-white' : (isDark ? 'text-[#8C96A8]' : 'text-slate-400')} />
+                  <item.icon size={20} active={isActive} className={isActive ? 'text-white' : (isDark ? 'text-[#8C96A8]' : 'text-slate-400')} />
                   <span className="text-[11px] font-bold tracking-tight text-center truncate w-full">
                     {item.name}
                   </span>
@@ -630,7 +625,7 @@ export default function Navbar() {
                 className="flex items-center justify-between gap-2 px-4 py-3.5 rounded-2xl bg-slate-900 text-white border border-slate-800 col-span-2 active:scale-[0.98] transition-transform"
               >
                 <span className="flex items-center gap-2.5">
-                  <Bell size={18} className="text-blue-400" />
+                  <PushMinaretIcon size={18} className="text-blue-400" />
                   <span className="text-xs font-black tracking-wide">Centre Push (Admin)</span>
                 </span>
                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-amber-950">
@@ -647,7 +642,7 @@ export default function Navbar() {
               }}
               className="flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-blue-50 text-blue-700 border border-blue-100 col-span-2 active:scale-[0.98] transition-transform cursor-pointer"
             >
-              <LockKeyhole size={19} />
+              <MihrabLockIcon size={19} />
               <span className="text-[11px] font-black uppercase tracking-wider">Verrouiller</span>
             </button>
             
@@ -660,7 +655,7 @@ export default function Navbar() {
               }}
               className="flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 col-span-2 mt-1 active:scale-[0.98] transition-transform cursor-pointer"
             >
-              <LogOut size={19} />
+              <SignOutPortalIcon size={19} />
               <span className="text-[11px] font-black uppercase tracking-wider">Déconnexion</span>
             </button>
           </div>

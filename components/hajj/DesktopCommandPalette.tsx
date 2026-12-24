@@ -6,20 +6,21 @@ import { useQuery } from '@powersync/react'
 import {
   Search,
   X,
-  LayoutDashboard,
-  Users,
-  UserPlus,
-  BedDouble,
-  FileText,
-  Globe,
-  BarChart3,
-  PieChart,
-  Landmark,
-  LockKeyhole,
   ArrowRight,
   CornerDownLeft,
   Phone,
 } from 'lucide-react'
+import {
+  KaabaDashboardIcon,
+  PilgrimsGroupIcon,
+  PassportAddIcon,
+  MedinaHotelIcon,
+  VisaPassportOpenIcon,
+  QiblaCompassStatsIcon,
+  TreasuryLedgerIcon,
+  FlightTransferIcon,
+  MihrabLockIcon,
+} from '@/components/icons/HajjNavIcons'
 import { useWorkProfile } from '@/lib/ProfileContext'
 import { useYear } from '@/lib/YearContext'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
@@ -85,18 +86,18 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
 
   const navActions = useMemo<CommandItem[]>(() => {
     const pages: CommandItem[] = [
-      { kind: 'nav', id: 'nav-dashboard', label: 'Tableau de bord', sub: 'Vue synthétique & indicateurs', href: '/hajj/dashboard', icon: LayoutDashboard },
-      { kind: 'nav', id: 'nav-pelerins', label: 'Liste des pèlerins', sub: 'Dossiers, paiements et exports', href: '/hajj/liste-pelerins', icon: Users },
-      { kind: 'nav', id: 'nav-ajouter', label: 'Nouveau pèlerin', sub: 'Scanner un passeport ou créer un dossier', href: '/hajj/ajouter-pelerin', icon: UserPlus },
-      { kind: 'nav', id: 'nav-hotels', label: 'Hôtels & Chambres', sub: 'Répartition La Mecque & Médine', href: '/hajj/repartition-hotels', icon: BedDouble },
-      { kind: 'nav', id: 'nav-documents', label: 'Documents', sub: 'Passeports et photos d’identité', href: '/hajj/documents', icon: FileText },
+      { kind: 'nav', id: 'nav-dashboard', label: 'Tableau de bord', sub: 'Vue synthétique & indicateurs', href: '/hajj/dashboard', icon: KaabaDashboardIcon },
+      { kind: 'nav', id: 'nav-pelerins', label: 'Liste des pèlerins', sub: 'Dossiers, paiements et exports', href: '/hajj/liste-pelerins', icon: PilgrimsGroupIcon },
+      { kind: 'nav', id: 'nav-ajouter', label: 'Nouveau pèlerin', sub: 'Scanner un passeport ou créer un dossier', href: '/hajj/ajouter-pelerin', icon: PassportAddIcon },
+      { kind: 'nav', id: 'nav-hotels', label: 'Hôtels & Chambres', sub: 'Répartition La Mecque & Médine', href: '/hajj/repartition-hotels', icon: MedinaHotelIcon },
+      { kind: 'nav', id: 'nav-documents', label: 'Documents', sub: 'Passeports et photos d’identité', href: '/hajj/documents', icon: VisaPassportOpenIcon },
       ...(isDirection
-        ? [{ kind: 'nav' as const, id: 'nav-etat', label: 'État général', sub: 'Pilotage global direction', href: '/hajj/etat-general', icon: BarChart3 }]
+        ? [{ kind: 'nav' as const, id: 'nav-etat', label: 'État général', sub: 'Pilotage global direction', href: '/hajj/etat-general', icon: QiblaCompassStatsIcon }]
         : []),
       ...(canAccessCompta
         ? [
-            { kind: 'nav' as const, id: 'nav-compta', label: 'Comptabilité', sub: 'Encaissements, dépenses et bilans', href: '/hajj/comptabilite', icon: PieChart },
-            { kind: 'nav' as const, id: 'nav-virements', label: 'Virements', sub: 'Transferts et justificatifs bancaires', href: '/hajj/virements', icon: Landmark },
+            { kind: 'nav' as const, id: 'nav-compta', label: 'Comptabilité', sub: 'Encaissements, dépenses et bilans', href: '/hajj/comptabilite', icon: TreasuryLedgerIcon },
+            { kind: 'nav' as const, id: 'nav-virements', label: 'Virements', sub: 'Transferts et justificatifs bancaires', href: '/hajj/virements', icon: FlightTransferIcon },
           ]
         : []),
       {
@@ -104,7 +105,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         id: 'act-lock',
         label: 'Changer / Verrouiller le profil',
         sub: 'Revenir à la sélection de profil',
-        icon: LockKeyhole,
+        icon: MihrabLockIcon,
         action: () => {
           clearProfile()
           router.replace('/profile-selection')
