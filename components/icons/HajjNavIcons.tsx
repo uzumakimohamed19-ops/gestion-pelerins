@@ -6,15 +6,16 @@ export interface HajjIconProps {
   size?: number
   className?: string
   active?: boolean
+  strokeWidth?: number
 }
 
-const baseSvgProps = (size: number, className?: string) => ({
+const baseSvgProps = (size: number, className?: string, strokeWidth = 1.72) => ({
   width: size,
   height: size,
   viewBox: '0 0 24 24',
   fill: 'none',
   stroke: 'currentColor',
-  strokeWidth: 1.72,
+  strokeWidth,
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
   className,
@@ -25,9 +26,9 @@ const baseSvgProps = (size: number, className?: string) => ({
  * Emblème Agence Pro Hajj (En-tête Sidebar PC & Tiroir Mobile)
  * Kaaba architecturale + arc de vol discret.
  */
-export function HajjBrandMarkIcon({ size = 20, className }: HajjIconProps) {
+export function HajjBrandMarkIcon({ size = 20, className, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       {/* Cube isométrique de la Kaaba */}
       <path d="M12 4.5 L18.5 7.8 L12 11.1 L5.5 7.8 Z" fill="currentColor" fillOpacity="0.14" />
       <path d="M5.5 7.8 V15.4 L12 18.7 L18.5 15.4 V7.8" />
@@ -44,9 +45,9 @@ export function HajjBrandMarkIcon({ size = 20, className }: HajjIconProps) {
 /**
  * Tableau de bord — Kaaba minimaliste en perspective architecturale
  */
-export function KaabaDashboardIcon({ size = 18, className, active }: HajjIconProps) {
+export function KaabaDashboardIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       <path
         d="M12 3.5 L20 7.5 L12 11.5 L4 7.5 Z"
         fill="currentColor"
@@ -70,9 +71,9 @@ export function KaabaDashboardIcon({ size = 18, className, active }: HajjIconPro
 /**
  * Pèlerins — Deux pèlerins en Ihram stylisés géométriquement
  */
-export function PilgrimsGroupIcon({ size = 18, className, active }: HajjIconProps) {
+export function PilgrimsGroupIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       {/* Pèlerin principal */}
       <circle cx="9.2" cy="7.4" r="2.7" fill="currentColor" fillOpacity={active ? 0.16 : 0} />
       <path
@@ -92,9 +93,9 @@ export function PilgrimsGroupIcon({ size = 18, className, active }: HajjIconProp
 /**
  * Ajouter — Passeport biométrique avec symbole + d'ajout / scan
  */
-export function PassportAddIcon({ size = 18, className, active }: HajjIconProps) {
+export function PassportAddIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       {/* Livret passeport */}
       <path
         d="M13.2 3.8 H6.4 C5.1 3.8 4 4.9 4 6.2 V17.8 C4 19.1 5.1 20.2 6.4 20.2 H15.4 C16.7 20.2 17.8 19.1 17.8 17.8 V11.4"
@@ -116,9 +117,9 @@ export function PassportAddIcon({ size = 18, className, active }: HajjIconProps)
 /**
  * Hôtels & Chambres — Résidence couronnée d'un dôme architectural (La Mecque / Médine)
  */
-export function MedinaHotelIcon({ size = 18, className, active }: HajjIconProps) {
+export function MedinaHotelIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       {/* Dôme supérieur */}
       <path
         d="M8.2 10.6 C8.2 7.5 9.9 5.6 12 4.5 C14.1 5.6 15.8 7.5 15.8 10.6"
@@ -145,9 +146,9 @@ export function MedinaHotelIcon({ size = 18, className, active }: HajjIconProps)
 /**
  * Documents — Passeport ouvert avec cadre photo & tampon de visa officiel
  */
-export function VisaPassportOpenIcon({ size = 18, className, active }: HajjIconProps) {
+export function VisaPassportOpenIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       {/* Double page passeport */}
       <path
         d="M3.4 6 C3.4 5 4.2 4.2 5.2 4.2 H9.8 C11 4.2 12 5.2 12 6.4 V19.4 C12 18.6 11.2 18 10.2 18 H5.2 C4.2 18 3.4 17.2 3.4 16.2 V6 Z"
@@ -172,9 +173,9 @@ export function VisaPassportOpenIcon({ size = 18, className, active }: HajjIconP
 /**
  * État général — Boussole Qibla / Pilotage de campagne
  */
-export function QiblaCompassStatsIcon({ size = 18, className, active }: HajjIconProps) {
+export function QiblaCompassStatsIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       <circle cx="12" cy="12" r="8.6" fill="currentColor" fillOpacity={active ? 0.1 : 0} />
       {/* Repères cardinaux fins */}
       <path d="M12 3.6 V5.2 M12 18.8 V20.4 M3.6 12 H5.2 M18.8 12 H20.4" strokeWidth="1.45" />
@@ -191,9 +192,9 @@ export function QiblaCompassStatsIcon({ size = 18, className, active }: HajjIcon
 /**
  * Comptabilité — Grand livre de caisse / coffre architectural
  */
-export function TreasuryLedgerIcon({ size = 18, className, active }: HajjIconProps) {
+export function TreasuryLedgerIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       <rect
         x="3.5"
         y="5"
@@ -216,9 +217,9 @@ export function TreasuryLedgerIcon({ size = 18, className, active }: HajjIconPro
 /**
  * Virements — Flux international & avion de transfert
  */
-export function FlightTransferIcon({ size = 18, className, active }: HajjIconProps) {
+export function FlightTransferIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       {/* Voie haute : avion stylisé en transfert */}
       <path d="M3.8 8.6 H19.2" />
       <path
@@ -236,9 +237,9 @@ export function FlightTransferIcon({ size = 18, className, active }: HajjIconPro
 /**
  * Quitter — Portail en arche (Bab) avec flèche de sortie
  */
-export function ArchwayExitIcon({ size = 18, className, active }: HajjIconProps) {
+export function ArchwayExitIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       {/* Arche Bab */}
       <path
         d="M13.6 19.8 H5.2 V10.8 C5.2 6.8 7.6 4.4 9.6 3.7 C11.4 4.3 13 5.7 13.7 7.6"
@@ -255,9 +256,9 @@ export function ArchwayExitIcon({ size = 18, className, active }: HajjIconProps)
 /**
  * Verrouiller — Cadenas en arche Mihrab
  */
-export function MihrabLockIcon({ size = 18, className }: HajjIconProps) {
+export function MihrabLockIcon({ size = 18, className, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       {/* Anse en arche pointue */}
       <path d="M8.2 10.6 V8.3 C8.2 5.9 9.9 4.2 12 3.4 C14.1 4.2 15.8 5.9 15.8 8.3 V10.6" />
       {/* Corps du cadenas */}
@@ -271,9 +272,9 @@ export function MihrabLockIcon({ size = 18, className }: HajjIconProps) {
 /**
  * Admin — Étoile géométrique architecturale (sceau d'administration)
  */
-export function AdminSealIcon({ size = 18, className }: HajjIconProps) {
+export function AdminSealIcon({ size = 18, className, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       <path d="M12 3.4 L19.2 6.6 V12.2 C19.2 16.4 16.1 19.4 12 20.8 C7.9 19.4 4.8 16.4 4.8 12.2 V6.6 Z" />
       <path d="M9.3 12.1 L11.2 14 L15 10.1" />
     </svg>
@@ -283,9 +284,9 @@ export function AdminSealIcon({ size = 18, className }: HajjIconProps) {
 /**
  * Centre Push — Cloche architecturale avec onde d'appel
  */
-export function PushMinaretIcon({ size = 18, className }: HajjIconProps) {
+export function PushMinaretIcon({ size = 18, className, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       <path d="M6.4 15.8 V10.6 C6.4 7.4 8.8 5 12 5 C15.2 5 17.6 7.4 17.6 10.6 V15.8 L19.4 17.6 H4.6 L6.4 15.8 Z" />
       <path d="M10.2 20 C10.7 20.6 11.3 20.9 12 20.9 C12.7 20.9 13.3 20.6 13.8 20" />
       <path d="M12 3.2 V5" />
@@ -296,9 +297,9 @@ export function PushMinaretIcon({ size = 18, className }: HajjIconProps) {
 /**
  * Déconnexion — Sortie épurée assortie au trait architectural
  */
-export function SignOutPortalIcon({ size = 18, className }: HajjIconProps) {
+export function SignOutPortalIcon({ size = 18, className, strokeWidth }: HajjIconProps) {
   return (
-    <svg {...baseSvgProps(size, className)}>
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
       <path d="M10.5 4.5 H6.5 C5.4 4.5 4.5 5.4 4.5 6.5 V17.5 C4.5 18.6 5.4 19.5 6.5 19.5 H10.5" />
       <path d="M10 12 H19.5" />
       <path d="M16.5 9 L19.5 12 L16.5 15" />
