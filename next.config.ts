@@ -18,6 +18,13 @@ const nextConfig: NextConfig = {
                 { key: "Cache-Control", value: "no-store, max-age=0" },
               ],
             },
+            {
+              source: "/mobile-release.json",
+              headers: [
+                { key: "Access-Control-Allow-Origin", value: "*" },
+                { key: "Cache-Control", value: "no-store, max-age=0" },
+              ],
+            },
           ];
         },
       }

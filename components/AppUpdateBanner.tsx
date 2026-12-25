@@ -2,7 +2,16 @@
 
 import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { ArrowRight, Check, ExternalLink, Loader2, ShieldCheck } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  Download,
+  ExternalLink,
+  Loader2,
+  PackageCheck,
+  ShieldCheck,
+} from 'lucide-react'
 import {
   APP_DEV_NAME,
   APP_DEV_ROLE,
@@ -10,25 +19,58 @@ import {
   APP_RELEASE_HIGHLIGHTS,
   APP_RELEASE_VERSION,
 } from '@/lib/appChangelog'
-import { hapticImpact, hapticSuccess } from '@/lib/nativeHaptics'
+import { hapticError, hapticImpact, hapticSuccess } from '@/lib/nativeHaptics'
+import {
+  downloadAndInstallAndroidApk,
+  getNativeAppVersion,
+  installCachedAndroidApk,
+  type ApkDownloadProgressEvent,
+} from '@/lib/nativeBridge'
 
 type VersionData = {
   buildTime: number
   commit: string
 }
 
+type MobileReleaseManifest = {
+  versionName: string
+  versionCode: number
+  mandatory?: boolean
+  androidApkUrl?: string
+  iosStoreUrl?: string
+  releaseNotes?: string[]
+}
+
 const SEEN_RELEASE_KEY = 'agencepro_seen_release_version'
-const DISMISSED_NATIVE_BUILD_KEY = 'agencepro_dismissed_native_build'
+const DISMISSED_NATIVE_RELEASE_KEY = 'agencepro_dismissed_native_release'
 const REMOTE_PRODUCTION_ORIGIN = 'https://gestion-pelerins.vercel.app'
+
+function formatBytesMb(bytes: number): string {
+  if (!bytes || bytes <= 0) return '0 Mo'
+  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`
+}
+
+function compareSemver(a: string, b: string): number {
+  const pa = a.split('.').map((n) => parseInt(n, 10) || 0)
+  const pb = b.split('.').map((n) => parseInt(n, 10) || 0)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0)
+    if (diff !== 0) return diff
+  }
+  return 0
+}
 
 export default function AppUpdateBanner() {
   const [updateAvailable, setUpdateAvailable] = useState(false)
-  const [isNativeStoreUpdate, setIsNativeStoreUpdate] = useState(false)
+  const [nativeRelease, setNativeRelease] = useState<MobileReleaseManifest | null>(null)
   const [whatsNewOpen, setWhatsNewOpen] = useState(false)
   const [updating, setUpdating] = useState(false)
   const [updateStep, setUpdateStep] = useState<string>('')
   const [incomingCommit, setIncomingCommit] = useState<string | null>(null)
   const [activeCommit, setActiveCommit] = useState<string | null>(null)
+
+  // Suivi en direct du téléchargement APK in-app (Android)
+  const [apkProgress, setApkProgress] = useState<ApkDownloadProgressEvent | null>(null)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -43,6 +85,25 @@ export default function AppUpdateBanner() {
     } catch {}
   }, [])
 
+  // Écoute des événements de progression du téléchargeur natif Android
+  useEffect(() => {
+    if (typeof window === 'undefined' || !Capacitor.isNativePlatform()) return
+
+    const onApkProgress = (e: Event) => {
+      const detail = (e as CustomEvent<ApkDownloadProgressEvent>).detail
+      if (!detail) return
+      setApkProgress(detail)
+      if (detail.status === 'installing') {
+        hapticSuccess()
+      } else if (detail.status === 'error') {
+        hapticError()
+      }
+    }
+
+    window.addEventListener('agencepro:apk-download-progress', onApkProgress)
+    return () => window.removeEventListener('agencepro:apk-download-progress', onApkProgress)
+  }, [])
+
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -50,34 +111,44 @@ export default function AppUpdateBanner() {
       try {
         const isNative = Capacitor.isNativePlatform()
         if (isNative) {
-          // Mode APK / iOS natif : comparer le bundle embarqué (/version.json)
-          // avec la dernière version déployée sur Vercel.
-          const [localRes, remoteRes] = await Promise.all([
-            fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
-            fetch(`${REMOTE_PRODUCTION_ORIGIN}/version.json?t=${Date.now()}`, {
-              cache: 'no-store',
-              mode: 'cors',
-            }).catch(() => null),
-          ])
+          const platform = Capacitor.getPlatform()
+          const res = await fetch(
+            `${REMOTE_PRODUCTION_ORIGIN}/mobile-release.json?t=${Date.now()}`,
+            { cache: 'no-store', mode: 'cors' }
+          ).catch(() => null)
 
-          if (!localRes?.ok || !remoteRes?.ok) return
-          const localData: VersionData = await localRes.json()
-          const remoteData: VersionData = await remoteRes.json()
+          if (!res?.ok) return
+          const remote: MobileReleaseManifest = await res.json()
+          if (!remote?.versionName) return
 
-          setActiveCommit(localData.commit)
+          if (platform === 'android') {
+            if (!remote.androidApkUrl || !remote.androidApkUrl.startsWith('https://')) return
+            const localInfo = getNativeAppVersion()
+            const isNewer = localInfo
+              ? Number(remote.versionCode || 0) > localInfo.versionCode ||
+                compareSemver(remote.versionName, localInfo.versionName) > 0
+              : compareSemver(remote.versionName, APP_RELEASE_VERSION) > 0
 
-          // Une mise à jour APK/app est disponible si le build serveur est plus récent d'au moins 2 minutes
-          const isNewerRemote =
-            Boolean(remoteData.commit && localData.commit && remoteData.commit !== localData.commit) &&
-            Number(remoteData.buildTime || 0) > Number(localData.buildTime || 0) + 120000
-
-          if (isNewerRemote) {
-            const dismissed = localStorage.getItem(DISMISSED_NATIVE_BUILD_KEY)
-            if (dismissed !== remoteData.commit) {
-              setIncomingCommit(remoteData.commit)
-              setIsNativeStoreUpdate(true)
-              setUpdateAvailable(true)
-              setWhatsNewOpen(false)
+            if (isNewer) {
+              const releaseKey = `${remote.versionName}-${remote.versionCode}`
+              const dismissed = localStorage.getItem(DISMISSED_NATIVE_RELEASE_KEY)
+              if (remote.mandatory || dismissed !== releaseKey) {
+                setNativeRelease(remote)
+                setUpdateAvailable(true)
+                setWhatsNewOpen(false)
+              }
+            }
+          } else if (platform === 'ios') {
+            if (!remote.iosStoreUrl || !remote.iosStoreUrl.startsWith('https://')) return
+            const isNewer = compareSemver(remote.versionName, APP_RELEASE_VERSION) > 0
+            if (isNewer) {
+              const releaseKey = `${remote.versionName}-${remote.versionCode}`
+              const dismissed = localStorage.getItem(DISMISSED_NATIVE_RELEASE_KEY)
+              if (remote.mandatory || dismissed !== releaseKey) {
+                setNativeRelease(remote)
+                setUpdateAvailable(true)
+                setWhatsNewOpen(false)
+              }
             }
           }
           return
@@ -99,7 +170,7 @@ export default function AppUpdateBanner() {
             setActiveCommit(storedCommit)
             if (storedCommit !== data.commit) {
               setIncomingCommit(data.commit)
-              setIsNativeStoreUpdate(false)
+              setNativeRelease(null)
               setUpdateAvailable(true)
               setWhatsNewOpen(false)
             }
@@ -148,29 +219,62 @@ export default function AppUpdateBanner() {
   const handleDismissNativeUpdate = () => {
     hapticImpact('light')
     try {
-      if (incomingCommit) {
-        localStorage.setItem(DISMISSED_NATIVE_BUILD_KEY, incomingCommit)
+      if (nativeRelease) {
+        localStorage.setItem(
+          DISMISSED_NATIVE_RELEASE_KEY,
+          `${nativeRelease.versionName}-${nativeRelease.versionCode}`
+        )
       }
     } catch {}
+    setApkProgress(null)
     setUpdateAvailable(false)
   }
 
-  const handleOpenNativeUpdateLink = () => {
-    hapticImpact('medium')
-    try {
-      if (incomingCommit) {
-        localStorage.setItem(DISMISSED_NATIVE_BUILD_KEY, incomingCommit)
+  const handleStartNativeDownload = () => {
+    if (!nativeRelease) return
+    const platform = Capacitor.getPlatform()
+
+    if (platform === 'android' && nativeRelease.androidApkUrl) {
+      hapticImpact('medium')
+      setApkProgress({
+        status: 'downloading',
+        percent: 0,
+        loadedBytes: 0,
+        totalBytes: 0,
+        message: 'Connexion au serveur…',
+      })
+      const started = downloadAndInstallAndroidApk(nativeRelease.androidApkUrl)
+      if (!started) {
+        // Repli navigateur si le pont natif n'est pas présent (ancien APK)
+        window.open(nativeRelease.androidApkUrl, '_blank', 'noopener,noreferrer')
       }
-    } catch {}
-    window.open(REMOTE_PRODUCTION_ORIGIN, '_blank', 'noopener,noreferrer')
-    setUpdateAvailable(false)
+      return
+    }
+
+    if (platform === 'ios' && nativeRelease.iosStoreUrl) {
+      hapticImpact('medium')
+      window.open(nativeRelease.iosStoreUrl, '_blank', 'noopener,noreferrer')
+      if (!nativeRelease.mandatory) {
+        setUpdateAvailable(false)
+      }
+    }
+  }
+
+  const handleInstallCachedApk = () => {
+    hapticImpact('medium')
+    installCachedAndroidApk()
   }
 
   const handleApplyUpdate = async () => {
-    if (isNativeStoreUpdate) {
-      handleOpenNativeUpdateLink()
+    if (nativeRelease) {
+      if (apkProgress?.status === 'needs_permission') {
+        handleInstallCachedApk()
+      } else {
+        handleStartNativeDownload()
+      }
       return
     }
+
     if (updating) return
     hapticImpact('medium')
     setUpdating(true)
@@ -222,6 +326,12 @@ export default function AppUpdateBanner() {
   if (!updateAvailable && !whatsNewOpen) return null
 
   const isMandatoryUpdate = updateAvailable
+  const isNativeUpdate = Boolean(nativeRelease)
+  const isAndroidNative = isNativeUpdate && Capacitor.getPlatform() === 'android'
+  const isDownloading = apkProgress?.status === 'downloading'
+  const needsInstallPermission = apkProgress?.status === 'needs_permission'
+  const hasDownloadError = apkProgress?.status === 'error'
+  const displayVersion = isNativeUpdate && nativeRelease ? nativeRelease.versionName : APP_RELEASE_VERSION
   const commitShort = incomingCommit ? incomingCommit.slice(0, 7) : null
   const activeShort = activeCommit ? activeCommit.slice(0, 7) : null
 
@@ -253,54 +363,108 @@ export default function AppUpdateBanner() {
               </span>
               <span className="text-slate-300">•</span>
               <span className="text-[11px] font-bold text-slate-400">
-                {APP_RELEASE_CODENAME}
+                {isNativeUpdate ? 'Mise à jour application' : APP_RELEASE_CODENAME}
               </span>
             </div>
 
             <span className="px-2.5 py-0.5 rounded-full bg-slate-900 text-white font-mono text-[10.5px] font-bold tracking-tight">
-              v{APP_RELEASE_VERSION}
+              v{displayVersion}
             </span>
           </div>
 
           <h2 className="text-[22px] font-black text-slate-950 tracking-tight leading-[1.15]">
             {isMandatoryUpdate
-              ? isNativeStoreUpdate
+              ? isNativeUpdate
                 ? 'Nouvelle version disponible'
                 : 'Mise à jour prête'
               : 'Quoi de neuf ?'}
           </h2>
           <p className="text-xs text-slate-500 font-medium mt-1.5 leading-relaxed">
             {isMandatoryUpdate
-              ? isNativeStoreUpdate
-                ? 'Une version plus récente d’Agence Pro est en ligne. Mettez à jour votre application mobile pour profiter des dernières améliorations.'
-                : 'Installez cette version pour profiter des dernières optimisations. Vos dossiers locaux restent intacts.'
+              ? isAndroidNative
+                ? 'Téléchargez et installez la nouvelle version directement depuis l’application. Vos données locales restent 100 % intactes.'
+                : isNativeUpdate
+                  ? 'Une nouvelle version d’Agence Pro est disponible. Mettez à jour votre application pour profiter des dernières améliorations.'
+                  : 'Installez cette version pour profiter des dernières optimisations. Vos dossiers locaux restent intacts.'
               : 'Voici les améliorations apportées à votre espace de gestion sur cette version.'}
           </p>
         </div>
 
-        {/* Liste numérotée épurée (style release notes natives, zéro icône néon) */}
+        {/* Liste des nouveautés */}
         <div className="flex-1 overflow-y-auto px-6 py-2 divide-y divide-slate-100">
-          {APP_RELEASE_HIGHLIGHTS.map((item, idx) => (
-            <div key={item.id} className="py-3.5 flex items-start gap-3.5">
-              <span className="font-mono text-[11px] font-black text-blue-600/80 pt-0.5 w-5 shrink-0 tabular-nums">
-                {String(idx + 1).padStart(2, '0')}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-[13px] font-extrabold text-slate-900 leading-snug">
-                    {item.title}
-                  </h3>
-                  <span className="text-[9.5px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
-                    {item.tag}
+          {isNativeUpdate && nativeRelease?.releaseNotes && nativeRelease.releaseNotes.length > 0
+            ? nativeRelease.releaseNotes.map((note, idx) => (
+                <div key={idx} className="py-3.5 flex items-start gap-3.5">
+                  <span className="font-mono text-[11px] font-black text-blue-600/80 pt-0.5 w-5 shrink-0 tabular-nums">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <p className="text-[12.5px] font-semibold text-slate-700 leading-relaxed flex-1">
+                    {note}
+                  </p>
+                </div>
+              ))
+            : APP_RELEASE_HIGHLIGHTS.map((item, idx) => (
+                <div key={item.id} className="py-3.5 flex items-start gap-3.5">
+                  <span className="font-mono text-[11px] font-black text-blue-600/80 pt-0.5 w-5 shrink-0 tabular-nums">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-[13px] font-extrabold text-slate-900 leading-snug">
+                        {item.title}
+                      </h3>
+                      <span className="text-[9.5px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                        {item.tag}
+                      </span>
+                    </div>
+                    <p className="text-[11.5px] text-slate-500 leading-relaxed mt-1">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+        </div>
+
+        {/* Barre de progression in-app (Android APK) */}
+        {isAndroidNative && apkProgress && (
+          <div className="px-6 py-3 border-t border-slate-100 bg-slate-50/80 space-y-2 shrink-0">
+            {hasDownloadError ? (
+              <div className="flex items-start gap-2 text-xs font-bold text-rose-600">
+                <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                <span>{apkProgress.message || 'Échec du téléchargement.'}</span>
+              </div>
+            ) : needsInstallPermission ? (
+              <div className="flex items-start gap-2 text-xs font-bold text-blue-700">
+                <PackageCheck size={15} className="shrink-0 mt-0.5" />
+                <span>
+                  APK téléchargé ({formatBytesMb(apkProgress.totalBytes)}). Activez l’autorisation
+                  d’installation puis touchez <strong>Lancer l’installation</strong>.
+                </span>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between text-[11px] font-bold">
+                  <span className="text-slate-700 truncate">
+                    {apkProgress.message || 'Téléchargement…'}
+                  </span>
+                  <span className="font-mono font-black text-blue-600 tabular-nums shrink-0 ml-2">
+                    {apkProgress.totalBytes > 0
+                      ? `${formatBytesMb(apkProgress.loadedBytes)} / ${formatBytesMb(apkProgress.totalBytes)} • ${apkProgress.percent}%`
+                      : apkProgress.loadedBytes > 0
+                        ? formatBytesMb(apkProgress.loadedBytes)
+                        : `${apkProgress.percent}%`}
                   </span>
                 </div>
-                <p className="text-[11.5px] text-slate-500 leading-relaxed mt-1">
-                  {item.description}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+                <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-blue-600 transition-[width] duration-150"
+                    style={{ width: `${Math.max(4, Math.min(100, apkProgress.percent))}%` }}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
         {/* Pied de page : Signature Développeur + Action principale */}
         <div
@@ -328,7 +492,7 @@ export default function AppUpdateBanner() {
                 <ShieldCheck size={11} />
                 Données préservées
               </span>
-              {isMandatoryUpdate && activeShort && commitShort && (
+              {isMandatoryUpdate && !isNativeUpdate && activeShort && commitShort && (
                 <p className="text-[9.5px] font-mono text-slate-400 mt-0.5">
                   {activeShort} → {commitShort}
                 </p>
@@ -342,7 +506,7 @@ export default function AppUpdateBanner() {
               <button
                 type="button"
                 onClick={handleApplyUpdate}
-                disabled={updating}
+                disabled={updating || isDownloading}
                 className="w-full h-12 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-black text-xs uppercase tracking-wider rounded-2xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
               >
                 {updating ? (
@@ -350,9 +514,29 @@ export default function AppUpdateBanner() {
                     <Loader2 size={15} className="animate-spin" />
                     <span className="truncate">{updateStep || 'Installation…'}</span>
                   </>
-                ) : isNativeStoreUpdate ? (
+                ) : isDownloading ? (
                   <>
-                    <span>Ouvrir la nouvelle version</span>
+                    <Loader2 size={15} className="animate-spin" />
+                    <span>Téléchargement ({apkProgress?.percent ?? 0}%)…</span>
+                  </>
+                ) : needsInstallPermission ? (
+                  <>
+                    <PackageCheck size={15} />
+                    <span>Lancer l’installation</span>
+                  </>
+                ) : hasDownloadError ? (
+                  <>
+                    <Download size={15} />
+                    <span>Réessayer le téléchargement</span>
+                  </>
+                ) : isAndroidNative ? (
+                  <>
+                    <Download size={15} />
+                    <span>Télécharger et installer</span>
+                  </>
+                ) : isNativeUpdate ? (
+                  <>
+                    <span>Mettre à jour</span>
                     <ExternalLink size={15} />
                   </>
                 ) : (
@@ -362,7 +546,8 @@ export default function AppUpdateBanner() {
                   </>
                 )}
               </button>
-              {isNativeStoreUpdate && (
+
+              {isNativeUpdate && !nativeRelease?.mandatory && !isDownloading && (
                 <button
                   type="button"
                   onClick={handleDismissNativeUpdate}

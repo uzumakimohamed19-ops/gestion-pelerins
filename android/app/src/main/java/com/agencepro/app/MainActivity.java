@@ -2,6 +2,7 @@ package com.agencepro.app;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -15,13 +16,22 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import androidx.core.content.FileProvider;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends BridgeActivity {
 
     private static final String SHORTCUT_EXTRA_KEY = "ap_shortcut_route";
+    private static final String UPDATE_APK_FILENAME = "AgencePro-update.apk";
     private volatile String pendingShortcutRoute = null;
+    private volatile boolean isDownloadingApk = false;
     private boolean jsBridgeAttached = false;
 
     /**
@@ -104,6 +114,102 @@ public class MainActivity extends BridgeActivity {
         ));
     }
 
+    private void emitApkProgress(final String status, final int percent, final long loaded, final long total, final String message) {
+        if (getBridge() == null) return;
+        final WebView webView = getBridge().getWebView();
+        if (webView == null) return;
+
+        final String safeMsg = message == null
+            ? ""
+            : message.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ");
+        final String js = "window.dispatchEvent(new CustomEvent('agencepro:apk-download-progress',{detail:{" +
+            "status:'" + status + "'," +
+            "percent:" + percent + "," +
+            "loadedBytes:" + loaded + "," +
+            "totalBytes:" + total + "," +
+            "message:'" + safeMsg + "'" +
+            "}}));";
+        webView.post(() -> webView.evaluateJavascript(js, null));
+    }
+
+    private File getCachedApkFile() {
+        File updatesDir = new File(getCacheDir(), "updates");
+        if (!updatesDir.exists()) {
+            updatesDir.mkdirs();
+        }
+        return new File(updatesDir, UPDATE_APK_FILENAME);
+    }
+
+    private void launchApkInstaller(final File apkFile) {
+        runOnUiThread(() -> {
+            try {
+                if (apkFile == null || !apkFile.exists()) {
+                    emitApkProgress("error", 0, 0, 0, "Fichier APK introuvable.");
+                    return;
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+                    emitApkProgress(
+                        "needs_permission",
+                        100,
+                        apkFile.length(),
+                        apkFile.length(),
+                        "Autorisez Agence Pro à installer des mises à jour, puis revenez ici."
+                    );
+                    Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                    permIntent.setData(Uri.parse("package:" + getPackageName()));
+                    permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(permIntent);
+                    return;
+                }
+
+                Uri apkUri = FileProvider.getUriForFile(
+                    MainActivity.this,
+                    getPackageName() + ".fileprovider",
+                    apkFile
+                );
+                Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+                emitApkProgress("installing", 100, apkFile.length(), apkFile.length(), "Ouverture de l'installateur…");
+                startActivity(installIntent);
+            } catch (Exception e) {
+                emitApkProgress("error", 0, 0, 0, "Impossible de lancer l'installation : " + e.getMessage());
+            }
+        });
+    }
+
+    private HttpURLConnection openConnectionWithRedirects(String urlString) throws Exception {
+        String currentUrl = urlString;
+        for (int hop = 0; hop < 6; hop++) {
+            if (currentUrl == null || !currentUrl.startsWith("https://")) {
+                throw new IllegalArgumentException("Lien de mise à jour non sécurisé (HTTPS requis).");
+            }
+            HttpURLConnection conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            conn.setRequestProperty("User-Agent", "AgencePro-Android");
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_PERM ||
+                code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                code == HttpURLConnection.HTTP_SEE_OTHER ||
+                code == 307 || code == 308) {
+                String location = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (location == null || location.isEmpty()) {
+                    throw new IllegalStateException("Redirection invalide.");
+                }
+                currentUrl = new URL(new URL(currentUrl), location).toString();
+                continue;
+            }
+            return conn;
+        }
+        throw new IllegalStateException("Trop de redirections.");
+    }
+
     private void applyNativeWebViewSettings() {
         if (getBridge() == null) return;
         WebView webView = getBridge().getWebView();
@@ -134,7 +240,8 @@ public class MainActivity extends BridgeActivity {
      * - Synchronisation de la barre de navigation système Android (clair/sombre)
      * - Protection FLAG_SECURE sur les écrans financiers / passeports
      * - Ouverture directe des réglages de l'application (permissions caméra/notifications)
-     * - Consommation des raccourcis d'icône (App Shortcuts)
+     * - Téléchargement et installation in-app de la nouvelle version APK avec progression 0-100 %
+     * - Lecture versionName / versionCode natifs et consommation des App Shortcuts
      */
     private class AgenceProNativeBridge {
 
@@ -192,6 +299,94 @@ public class MainActivity extends BridgeActivity {
             String route = pendingShortcutRoute;
             pendingShortcutRoute = null;
             return route != null ? route : "";
+        }
+
+        @JavascriptInterface
+        public String getAppVersionInfo() {
+            try {
+                PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+                String versionName = pInfo.versionName != null ? pInfo.versionName : "1.0.0";
+                long versionCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? pInfo.getLongVersionCode()
+                    : pInfo.versionCode;
+                return "{\"versionName\":\"" + versionName + "\",\"versionCode\":" + versionCode + "}";
+            } catch (Exception e) {
+                return "{\"versionName\":\"1.0.0\",\"versionCode\":1}";
+            }
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstallApk(final String apkUrl) {
+            if (isDownloadingApk) return;
+            if (apkUrl == null || !apkUrl.trim().startsWith("https://")) {
+                emitApkProgress("error", 0, 0, 0, "Lien de téléchargement APK invalide.");
+                return;
+            }
+
+            isDownloadingApk = true;
+            new Thread(() -> {
+                HttpURLConnection conn = null;
+                File targetApk = getCachedApkFile();
+                File partFile = new File(targetApk.getParentFile(), UPDATE_APK_FILENAME + ".part");
+                try {
+                    emitApkProgress("downloading", 0, 0, 0, "Connexion au serveur…");
+                    conn = openConnectionWithRedirects(apkUrl.trim());
+                    int responseCode = conn.getResponseCode();
+                    if (responseCode < 200 || responseCode >= 300) {
+                        throw new IllegalStateException("Erreur serveur HTTP " + responseCode);
+                    }
+
+                    long totalBytes = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+                        ? conn.getContentLengthLong()
+                        : conn.getContentLength();
+
+                    if (partFile.exists()) partFile.delete();
+
+                    try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                         FileOutputStream out = new FileOutputStream(partFile)) {
+                        byte[] buffer = new byte[16384];
+                        long downloaded = 0;
+                        int read;
+                        long lastEmitTime = 0;
+                        int lastPercent = -1;
+
+                        while ((read = in.read(buffer)) != -1) {
+                            out.write(buffer, 0, read);
+                            downloaded += read;
+
+                            int percent = totalBytes > 0
+                                ? (int) Math.min(99, (downloaded * 100L) / totalBytes)
+                                : 0;
+                            long now = System.currentTimeMillis();
+                            if (percent != lastPercent && (now - lastEmitTime >= 110 || percent >= 99)) {
+                                lastPercent = percent;
+                                lastEmitTime = now;
+                                emitApkProgress("downloading", percent, downloaded, Math.max(0, totalBytes), "Téléchargement en cours…");
+                            }
+                        }
+                        out.flush();
+                    }
+
+                    if (targetApk.exists()) targetApk.delete();
+                    if (!partFile.renameTo(targetApk)) {
+                        throw new IllegalStateException("Impossible de finaliser le fichier APK.");
+                    }
+
+                    emitApkProgress("downloading", 100, targetApk.length(), targetApk.length(), "Téléchargement terminé");
+                    launchApkInstaller(targetApk);
+                } catch (Exception e) {
+                    if (partFile.exists()) partFile.delete();
+                    emitApkProgress("error", 0, 0, 0, e.getMessage() != null ? e.getMessage() : "Échec du téléchargement.");
+                } finally {
+                    if (conn != null) conn.disconnect();
+                    isDownloadingApk = false;
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void installCachedApk() {
+            launchApkInstaller(getCachedApkFile());
         }
     }
 }

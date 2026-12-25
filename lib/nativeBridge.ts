@@ -2,11 +2,27 @@
 
 import { Capacitor } from '@capacitor/core'
 
+export interface NativeAppVersionInfo {
+  versionName: string
+  versionCode: number
+}
+
+export interface ApkDownloadProgressEvent {
+  status: 'downloading' | 'installing' | 'needs_permission' | 'error'
+  percent: number
+  loadedBytes: number
+  totalBytes: number
+  message: string
+}
+
 interface AgenceProNativeBridge {
   setNavBarTheme?: (hexColor: string, useDarkIcons: boolean) => void
   setSecureScreen?: (enabled: boolean) => void
   openAppSettings?: () => void
   consumePendingShortcut?: () => string
+  getAppVersionInfo?: () => string
+  downloadAndInstallApk?: (apkUrl: string) => void
+  installCachedApk?: () => void
 }
 
 declare global {
@@ -90,4 +106,54 @@ export function consumePendingNativeShortcut(): string | null {
     }
   }
   return null
+}
+
+/**
+ * Retourne versionName / versionCode natifs installés sur Android.
+ */
+export function getNativeAppVersion(): NativeAppVersionInfo | null {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return null
+  const bridge = getBridge()
+  if (!bridge?.getAppVersionInfo) return null
+  try {
+    const parsed = JSON.parse(bridge.getAppVersionInfo()) as Partial<NativeAppVersionInfo>
+    if (typeof parsed.versionName === 'string' && typeof parsed.versionCode === 'number') {
+      return { versionName: parsed.versionName, versionCode: parsed.versionCode }
+    }
+  } catch {
+    // ignore
+  }
+  return null
+}
+
+/**
+ * Télécharge l'APK directement dans l'application Android (avec progression temps réel)
+ * puis déclenche l'installateur système natif.
+ */
+export function downloadAndInstallAndroidApk(apkUrl: string): boolean {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return false
+  const bridge = getBridge()
+  if (!bridge?.downloadAndInstallApk) return false
+  try {
+    bridge.downloadAndInstallApk(apkUrl)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Relance l'installation de l'APK déjà téléchargé en cache (après accord
+ * de la permission Android « Sources inconnues »).
+ */
+export function installCachedAndroidApk(): boolean {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return false
+  const bridge = getBridge()
+  if (!bridge?.installCachedApk) return false
+  try {
+    bridge.installCachedApk()
+    return true
+  } catch {
+    return false
+  }
 }
