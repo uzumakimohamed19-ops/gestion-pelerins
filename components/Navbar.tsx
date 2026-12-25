@@ -6,7 +6,9 @@ import { performFullLogout } from '@/lib/sessionCleanup'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { Plus, Moon, Sun, X } from 'lucide-react'
+import { Plus, Moon, Sun, X, RefreshCw } from 'lucide-react'
+import { Capacitor } from '@capacitor/core'
+import { APP_RELEASE_VERSION } from '@/lib/appChangelog'
 import { useNativeSheetSwipe, NativeSheetGrabber } from '@/components/ui/NativeBottomSheet'
 import {
   HajjBrandMarkIcon,
@@ -668,6 +670,29 @@ export default function Navbar() {
                 <span className="w-4.5 h-4.5 rounded-full bg-white" />
               </span>
             </button>
+
+            {/* Ligne Mise à jour (vérification & téléchargement in-app sur Capacitor) */}
+            {Capacitor.isNativePlatform() && (
+              <button
+                type="button"
+                onClick={() => {
+                  hapticImpact('light')
+                  setIsMenuOpen(false)
+                  window.dispatchEvent(new Event('agencepro:check-update'))
+                }}
+                className={`w-full flex items-center justify-between py-2.5 px-1 active:opacity-70 transition-opacity cursor-pointer ${
+                  isDark ? 'text-[#E2E8F0]' : 'text-slate-800'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <RefreshCw size={19} strokeWidth={1.65} className={isDark ? 'text-[#60A5FA]' : 'text-slate-700'} />
+                  <span className="text-xs font-bold tracking-tight">Vérifier les mises à jour</span>
+                </span>
+                <span className={`text-[10.5px] font-mono font-bold ${isDark ? 'text-[#737D8F]' : 'text-slate-400'}`}>
+                  v{APP_RELEASE_VERSION}
+                </span>
+              </button>
+            )}
 
             {/* Centre Push Admin (discret) */}
             {role === 'admin' && (

@@ -20,6 +20,7 @@ import {
   APP_RELEASE_VERSION,
 } from '@/lib/appChangelog'
 import { hapticError, hapticImpact, hapticSuccess } from '@/lib/nativeHaptics'
+import { nativeToast } from '@/lib/nativeFeedback'
 import {
   downloadAndInstallAndroidApk,
   getNativeAppVersion,
@@ -107,7 +108,7 @@ export default function AppUpdateBanner() {
   useEffect(() => {
     if (typeof window === 'undefined') return
 
-    const checkVersion = async () => {
+    const checkVersion = async (manualTrigger = false) => {
       try {
         const isNative = Capacitor.isNativePlatform()
         if (isNative) {
@@ -117,12 +118,21 @@ export default function AppUpdateBanner() {
             { cache: 'no-store', mode: 'cors' }
           ).catch(() => null)
 
-          if (!res?.ok) return
+          if (!res?.ok) {
+            if (manualTrigger) nativeToast('Impossible de vérifier la mise à jour (hors-ligne)', 'error')
+            return
+          }
           const remote: MobileReleaseManifest = await res.json()
-          if (!remote?.versionName) return
+          if (!remote?.versionName) {
+            if (manualTrigger) nativeToast(`Application à jour (v${APP_RELEASE_VERSION})`, 'success')
+            return
+          }
 
           if (platform === 'android') {
-            if (!remote.androidApkUrl || !remote.androidApkUrl.startsWith('https://')) return
+            if (!remote.androidApkUrl || !remote.androidApkUrl.startsWith('https://')) {
+              if (manualTrigger) nativeToast(`Application à jour (v${APP_RELEASE_VERSION})`, 'success')
+              return
+            }
             const localInfo = getNativeAppVersion()
             const isNewer = localInfo
               ? Number(remote.versionCode || 0) > localInfo.versionCode ||
@@ -132,23 +142,31 @@ export default function AppUpdateBanner() {
             if (isNewer) {
               const releaseKey = `${remote.versionName}-${remote.versionCode}`
               const dismissed = localStorage.getItem(DISMISSED_NATIVE_RELEASE_KEY)
-              if (remote.mandatory || dismissed !== releaseKey) {
+              if (manualTrigger || remote.mandatory || dismissed !== releaseKey) {
+                setApkProgress(null)
                 setNativeRelease(remote)
                 setUpdateAvailable(true)
                 setWhatsNewOpen(false)
               }
+            } else if (manualTrigger) {
+              nativeToast(`Votre application est à jour (v${localInfo?.versionName || APP_RELEASE_VERSION})`, 'success')
             }
           } else if (platform === 'ios') {
-            if (!remote.iosStoreUrl || !remote.iosStoreUrl.startsWith('https://')) return
+            if (!remote.iosStoreUrl || !remote.iosStoreUrl.startsWith('https://')) {
+              if (manualTrigger) nativeToast(`Application à jour (v${APP_RELEASE_VERSION})`, 'success')
+              return
+            }
             const isNewer = compareSemver(remote.versionName, APP_RELEASE_VERSION) > 0
             if (isNewer) {
               const releaseKey = `${remote.versionName}-${remote.versionCode}`
               const dismissed = localStorage.getItem(DISMISSED_NATIVE_RELEASE_KEY)
-              if (remote.mandatory || dismissed !== releaseKey) {
+              if (manualTrigger || remote.mandatory || dismissed !== releaseKey) {
                 setNativeRelease(remote)
                 setUpdateAvailable(true)
                 setWhatsNewOpen(false)
               }
+            } else if (manualTrigger) {
+              nativeToast(`Votre application est à jour (v${APP_RELEASE_VERSION})`, 'success')
             }
           }
           return
@@ -173,28 +191,35 @@ export default function AppUpdateBanner() {
               setNativeRelease(null)
               setUpdateAvailable(true)
               setWhatsNewOpen(false)
+            } else if (manualTrigger) {
+              nativeToast(`Votre application est à jour (v${APP_RELEASE_VERSION})`, 'success')
             }
           }
         }
       } catch {
-        // Mode offline
+        if (manualTrigger) nativeToast('Vérification impossible hors connexion', 'error')
       }
     }
 
-    void checkVersion()
+    void checkVersion(false)
 
-    // Intervalle allégé (2 min) + contrôle instantané au retour sur l'appli
-    const interval = setInterval(checkVersion, 120000)
+    // Intervalle allégé (2 min) + contrôle instantané au retour sur l'appli + demande manuelle
+    const interval = setInterval(() => void checkVersion(false), 120000)
 
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') void checkVersion()
+      if (document.visibilityState === 'visible') void checkVersion(false)
+    }
+    const onManualCheck = () => {
+      void checkVersion(true)
     }
 
     document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('agencepro:check-update', onManualCheck)
 
     return () => {
       clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('agencepro:check-update', onManualCheck)
     }
   }, [])
 

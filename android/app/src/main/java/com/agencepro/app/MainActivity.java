@@ -301,6 +301,22 @@ public class MainActivity extends BridgeActivity {
             return route != null ? route : "";
         }
 
+        /**
+         * Vérifie si google-services.json (Firebase FCM) a été compilé dans l'APK.
+         * Évite tout crash natif IllegalStateException lors de PushNotifications.register().
+         */
+        @JavascriptInterface
+        public boolean isFirebaseConfigured() {
+            try {
+                int resId = getResources().getIdentifier("google_app_id", "string", getPackageName());
+                if (resId == 0) return false;
+                String appId = getResources().getString(resId);
+                return appId != null && !appId.trim().isEmpty();
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public String getAppVersionInfo() {
             try {

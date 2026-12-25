@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { getSelectedHajjCampagne } from '@/lib/pushClient'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { hapticTap } from '@/lib/nativeHaptics'
+import { isNativeFirebasePushConfigured } from '@/lib/nativeBridge'
 
 const NATIVE_TOKEN_STORAGE_KEY = 'agencepro_native_push_token'
 const REMOTE_API_ORIGIN = 'https://gestion-pelerins.vercel.app'
@@ -61,6 +62,13 @@ export async function initNativePushNotifications(
 ): Promise<void> {
   if (!Capacitor.isNativePlatform()) return
 
+  // 🛡️ Anti-crash Android : si google-services.json n'est pas embarqué dans l'APK,
+  // ne JAMAIS appeler PushNotifications.register() (sinon FirebaseMessaging lève une
+  // IllegalStateException fatale sur le thread natif dès que la permission est accordée).
+  if (Capacitor.getPlatform() === 'android' && !isNativeFirebasePushConfigured()) {
+    return
+  }
+
   try {
     let perm = await PushNotifications.checkPermissions()
     if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
@@ -105,6 +113,7 @@ export async function initNativePushNotifications(
 
 export async function clearNativeDeliveredNotifications(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return
+  if (Capacitor.getPlatform() === 'android' && !isNativeFirebasePushConfigured()) return
   try {
     await PushNotifications.removeAllDeliveredNotifications()
   } catch {

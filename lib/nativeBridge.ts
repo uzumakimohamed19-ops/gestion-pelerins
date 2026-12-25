@@ -20,6 +20,7 @@ interface AgenceProNativeBridge {
   setSecureScreen?: (enabled: boolean) => void
   openAppSettings?: () => void
   consumePendingShortcut?: () => string
+  isFirebaseConfigured?: () => boolean
   getAppVersionInfo?: () => string
   downloadAndInstallApk?: (apkUrl: string) => void
   installCachedApk?: () => void
@@ -106,6 +107,22 @@ export function consumePendingNativeShortcut(): string | null {
     }
   }
   return null
+}
+
+/**
+ * Indique si Firebase (google-services.json) est configuré dans l'APK Android.
+ * Retourne false par défaut si absent afin d'éviter un crash natif FirebaseApp.
+ */
+export function isNativeFirebasePushConfigured(): boolean {
+  if (!Capacitor.isNativePlatform()) return false
+  if (Capacitor.getPlatform() !== 'android') return true
+  const bridge = getBridge()
+  if (!bridge?.isFirebaseConfigured) return false
+  try {
+    return bridge.isFirebaseConfigured() === true
+  } catch {
+    return false
+  }
 }
 
 /**

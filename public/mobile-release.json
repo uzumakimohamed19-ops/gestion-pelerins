@@ -1,12 +1,13 @@
 {
-  "versionName": "2.12.0",
-  "versionCode": 21200,
+  "versionName": "2.13.0",
+  "versionCode": 21300,
   "mandatory": false,
-  "androidApkUrl": "",
+  "androidApkUrl": "https://github.com/uzumakimohamed19-ops/gestion-pelerins/releases/download/v2.13.0/AgencePro-2.13.0.apk",
   "iosStoreUrl": "",
   "releaseNotes": [
-    "Échelle d'affichage 1:1 verrouillée, clavier natif & caméra HD passeport",
-    "Biométrie prioritaire, protection FLAG_SECURE et barre système synchronisée",
-    "Mode sombre 100 % monochrome + bleu et raccourcis d'icône"
+    "Correction définitive du crash Android lors de l'activation des notifications",
+    "Nouveau clavier numérique intégré propre à Agence Pro pour tous les montants",
+    "Vérification et téléchargement in-app de la nouvelle version avec barre 0 → 100 %",
+    "Échelle 1:1 verrouillée, biométrie prioritaire et mode sombre 100 % monochrome + bleu"
   ]
 }
