@@ -20,6 +20,7 @@ import androidx.core.content.FileProvider;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -358,9 +359,9 @@ public class MainActivity extends BridgeActivity {
 
                     if (partFile.exists()) partFile.delete();
 
-                    try (InputStream in = new BufferedInputStream(conn.getInputStream());
-                         FileOutputStream out = new FileOutputStream(partFile)) {
-                        byte[] buffer = new byte[16384];
+                    try (InputStream in = new BufferedInputStream(conn.getInputStream(), 262144);
+                         BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(partFile), 262144)) {
+                        byte[] buffer = new byte[65536];
                         long downloaded = 0;
                         int read;
                         long lastEmitTime = 0;

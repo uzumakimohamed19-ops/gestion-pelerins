@@ -297,10 +297,16 @@ async function getLocalMrzWorker(): Promise<TesseractWorker | null> {
     mrzWorkerPromise = (async () => {
       try {
         const Tesseract = await import('tesseract.js')
+        const isNativeOrigin =
+          typeof window !== 'undefined' &&
+          (window.location.protocol === 'capacitor:' ||
+            (window.location.hostname === 'localhost' &&
+              Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.())))
+        const assetBase = isNativeOrigin ? 'https://gestion-pelerins.vercel.app' : ''
         const worker = await Tesseract.createWorker('mrz', 1, {
-          workerPath: '/tesseract/worker.min.js',
-          corePath: '/tesseract',
-          langPath: '/model',
+          workerPath: `${assetBase}/tesseract/worker.min.js`,
+          corePath: `${assetBase}/tesseract`,
+          langPath: `${assetBase}/model`,
           gzip: false,
         })
         await worker.setParameters({

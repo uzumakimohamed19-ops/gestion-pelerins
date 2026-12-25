@@ -5,10 +5,13 @@ import path from 'node:path'
 const ROOT = process.cwd()
 const STASH_DIR = path.join(ROOT, '.static-export-stash')
 
-// Routes purement serveur (Vercel Serverless) incompatibles avec `output: "export"` (Capacitor/Tauri)
+// Routes purement serveur (Vercel Serverless) et gros modèles OCR servis en ligne
+// (exclus du bundle statique Capacitor/Tauri pour garder un APK léger < 40 Mo)
 const SERVER_ONLY_ENTRIES = [
   { rel: path.join('app', 'api'), name: 'api' },
   { rel: path.join('app', 'manifest.webmanifest'), name: 'manifest.webmanifest' },
+  { rel: path.join('public', 'model'), name: 'public-model' },
+  { rel: path.join('public', 'tesseract'), name: 'public-tesseract' },
 ]
 
 const moved = []

@@ -2,12 +2,12 @@
   "versionName": "2.13.0",
   "versionCode": 21300,
   "mandatory": false,
-  "androidApkUrl": "https://github.com/uzumakimohamed19-ops/gestion-pelerins/releases/download/v2.13.0/AgencePro-2.13.0.apk",
+  "androidApkUrl": "https://ylwpqoclhglomfvzgvif.supabase.co/storage/v1/object/public/app-releases/AgencePro-2.13.0.apk",
   "iosStoreUrl": "",
   "releaseNotes": [
     "Correction définitive du crash Android lors de l'activation des notifications",
     "Nouveau clavier numérique intégré propre à Agence Pro pour tous les montants",
-    "Vérification et téléchargement in-app de la nouvelle version avec barre 0 → 100 %",
+    "APK allégé (-27 Mo → 35 Mo) + téléchargement ultra-rapide via CDN Supabase (256 Ko)",
     "Échelle 1:1 verrouillée, biométrie prioritaire et mode sombre 100 % monochrome + bleu"
   ]
 }
