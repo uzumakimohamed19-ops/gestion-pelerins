@@ -2,12 +2,16 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { Camera as CapacitorCamera, CameraResultType, CameraSource } from '@capacitor/camera'
 import {
   Camera,
   CheckCircle2,
   Flashlight,
   Image as ImageIcon,
   RefreshCw,
+  Settings,
+  Smartphone,
   Sparkles,
   TriangleAlert,
   UserRound,
@@ -15,6 +19,8 @@ import {
 } from 'lucide-react'
 import { analyzeCanvasQuality } from '@/lib/passportFaceNusuk'
 import { notifyStatusBarChange } from '@/components/TopBarContainer'
+import { openNativeAppSettings } from '@/lib/nativeBridge'
+import { hapticTap, hapticSuccess } from '@/lib/nativeHaptics'
 
 interface PassportCameraModalProps {
   open: boolean
@@ -38,6 +44,8 @@ export function PassportCameraModal({
   const [torchOn, setTorchOn] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [qualityStatus, setQualityStatus] = useState<'sharp' | 'glare' | 'blurry'>('blurry')
+  const [nativeCapturing, setNativeCapturing] = useState(false)
+  const isNative = Capacitor.isNativePlatform()
 
   useEffect(() => {
     notifyStatusBarChange()
@@ -147,6 +155,50 @@ export function PassportCameraModal({
 
     return () => clearInterval(timer)
   }, [open, videoReady])
+
+  const handleNativeCameraCapture = useCallback(async () => {
+    if (!isNative || nativeCapturing) return
+    hapticTap()
+    setNativeCapturing(true)
+    try {
+      const perms = await CapacitorCamera.checkPermissions()
+      if (perms.camera === 'denied') {
+        const req = await CapacitorCamera.requestPermissions({ permissions: ['camera'] })
+        if (req.camera === 'denied') {
+          setCameraError(
+            "L'accès caméra est bloqué dans les réglages du téléphone. Ouvrez les réglages pour l'autoriser."
+          )
+          return
+        }
+      }
+
+      stopCamera()
+      const photo = await CapacitorCamera.getPhoto({
+        source: CameraSource.Camera,
+        resultType: CameraResultType.DataUrl,
+        quality: 92,
+        width: 1920,
+        correctOrientation: true,
+        allowEditing: false,
+      })
+
+      if (photo.dataUrl) {
+        hapticSuccess()
+        onCaptureDataUrl(photo.dataUrl)
+      }
+    } catch (err) {
+      const msg = String(err || '').toLowerCase()
+      if (!msg.includes('cancel') && !msg.includes('user')) {
+        setCameraError(
+          "Impossible d'ouvrir la caméra native. Vérifiez l'autorisation caméra ou utilisez la galerie."
+        )
+      } else {
+        void startCamera(facingMode)
+      }
+    } finally {
+      setNativeCapturing(false)
+    }
+  }, [facingMode, isNative, nativeCapturing, onCaptureDataUrl, startCamera, stopCamera])
 
   const toggleTorch = async () => {
     const track = streamRef.current?.getVideoTracks()[0]
@@ -365,11 +417,22 @@ export function PassportCameraModal({
             </div>
           </>
         ) : (
-          <div className="max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 text-center space-y-4">
+          <div className="max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-blue-500/15 text-blue-400 flex items-center justify-center mx-auto">
               <Camera size={24} />
             </div>
             <p className="text-sm font-bold text-white leading-relaxed">{cameraError}</p>
+            {isNative && (
+              <button
+                type="button"
+                disabled={nativeCapturing}
+                onClick={handleNativeCameraCapture}
+                className="w-full h-12 rounded-2xl bg-emerald-600 active:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Smartphone size={16} />
+                <span>{nativeCapturing ? 'Ouverture caméra…' : 'Caméra native HD'}</span>
+              </button>
+            )}
             <label className="w-full h-12 rounded-2xl bg-blue-600 active:bg-blue-700 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
               <ImageIcon size={16} />
               <span>Choisir une photo dans la galerie</span>
@@ -387,6 +450,19 @@ export function PassportCameraModal({
                 }}
               />
             </label>
+            {isNative && (
+              <button
+                type="button"
+                onClick={() => {
+                  hapticTap()
+                  openNativeAppSettings()
+                }}
+                className="w-full h-10 rounded-xl bg-white/10 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+              >
+                <Settings size={14} />
+                <span>Ouvrir les réglages caméra</span>
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -427,10 +503,24 @@ export function PassportCameraModal({
           />
         </button>
 
-        <div className="min-w-[68px] text-center">
-          <span className="text-[10px] font-bold text-slate-400 block">Auto-Nusuk</span>
-          <span className="text-[10px] font-black text-emerald-400">480×640</span>
-        </div>
+        {isNative ? (
+          <button
+            type="button"
+            disabled={nativeCapturing}
+            onClick={handleNativeCameraCapture}
+            className="flex flex-col items-center gap-1 text-slate-200 active:scale-95 transition cursor-pointer min-w-[68px] disabled:opacity-40"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-blue-600/25 border border-blue-400/35 text-blue-300 flex items-center justify-center">
+              <Smartphone size={20} />
+            </div>
+            <span className="text-[10px] font-bold">Natif HD</span>
+          </button>
+        ) : (
+          <div className="min-w-[68px] text-center">
+            <span className="text-[10px] font-bold text-slate-400 block">Auto-Nusuk</span>
+            <span className="text-[10px] font-black text-emerald-400">480×640</span>
+          </div>
+        )}
       </div>
     </div>
   )

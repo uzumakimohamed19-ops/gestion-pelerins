@@ -4,4 +4,10 @@
     <string name="title_activity_main">Agence Pro</string>
     <string name="package_name">com.agencepro.app</string>
     <string name="custom_url_scheme">com.agencepro.app</string>
+    <string name="shortcut_scan_short">Scanner</string>
+    <string name="shortcut_scan_long">Scanner un passeport</string>
+    <string name="shortcut_pilgrims_short">Pèlerins</string>
+    <string name="shortcut_pilgrims_long">Liste des pèlerins</string>
+    <string name="shortcut_compta_short">Comptabilité</string>
+    <string name="shortcut_compta_long">Comptabilité &amp; Paiements</string>
 </resources>

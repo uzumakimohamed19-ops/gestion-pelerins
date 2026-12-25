@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, Loader2, ShieldCheck } from 'lucide-react'
+import { Capacitor } from '@capacitor/core'
+import { ArrowRight, Check, ExternalLink, Loader2, ShieldCheck } from 'lucide-react'
 import {
   APP_DEV_NAME,
   APP_DEV_ROLE,
@@ -17,9 +18,12 @@ type VersionData = {
 }
 
 const SEEN_RELEASE_KEY = 'agencepro_seen_release_version'
+const DISMISSED_NATIVE_BUILD_KEY = 'agencepro_dismissed_native_build'
+const REMOTE_PRODUCTION_ORIGIN = 'https://gestion-pelerins.vercel.app'
 
 export default function AppUpdateBanner() {
   const [updateAvailable, setUpdateAvailable] = useState(false)
+  const [isNativeStoreUpdate, setIsNativeStoreUpdate] = useState(false)
   const [whatsNewOpen, setWhatsNewOpen] = useState(false)
   const [updating, setUpdating] = useState(false)
   const [updateStep, setUpdateStep] = useState<string>('')
@@ -44,6 +48,41 @@ export default function AppUpdateBanner() {
 
     const checkVersion = async () => {
       try {
+        const isNative = Capacitor.isNativePlatform()
+        if (isNative) {
+          // Mode APK / iOS natif : comparer le bundle embarqué (/version.json)
+          // avec la dernière version déployée sur Vercel.
+          const [localRes, remoteRes] = await Promise.all([
+            fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
+            fetch(`${REMOTE_PRODUCTION_ORIGIN}/version.json?t=${Date.now()}`, {
+              cache: 'no-store',
+              mode: 'cors',
+            }).catch(() => null),
+          ])
+
+          if (!localRes?.ok || !remoteRes?.ok) return
+          const localData: VersionData = await localRes.json()
+          const remoteData: VersionData = await remoteRes.json()
+
+          setActiveCommit(localData.commit)
+
+          // Une mise à jour APK/app est disponible si le build serveur est plus récent d'au moins 2 minutes
+          const isNewerRemote =
+            Boolean(remoteData.commit && localData.commit && remoteData.commit !== localData.commit) &&
+            Number(remoteData.buildTime || 0) > Number(localData.buildTime || 0) + 120000
+
+          if (isNewerRemote) {
+            const dismissed = localStorage.getItem(DISMISSED_NATIVE_BUILD_KEY)
+            if (dismissed !== remoteData.commit) {
+              setIncomingCommit(remoteData.commit)
+              setIsNativeStoreUpdate(true)
+              setUpdateAvailable(true)
+              setWhatsNewOpen(false)
+            }
+          }
+          return
+        }
+
         const res = await fetch(`/version.json?t=${Date.now()}`, {
           cache: 'no-store',
           headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' },
@@ -60,6 +99,7 @@ export default function AppUpdateBanner() {
             setActiveCommit(storedCommit)
             if (storedCommit !== data.commit) {
               setIncomingCommit(data.commit)
+              setIsNativeStoreUpdate(false)
               setUpdateAvailable(true)
               setWhatsNewOpen(false)
             }
@@ -105,7 +145,32 @@ export default function AppUpdateBanner() {
     }
   }, [updateAvailable, whatsNewOpen])
 
+  const handleDismissNativeUpdate = () => {
+    hapticImpact('light')
+    try {
+      if (incomingCommit) {
+        localStorage.setItem(DISMISSED_NATIVE_BUILD_KEY, incomingCommit)
+      }
+    } catch {}
+    setUpdateAvailable(false)
+  }
+
+  const handleOpenNativeUpdateLink = () => {
+    hapticImpact('medium')
+    try {
+      if (incomingCommit) {
+        localStorage.setItem(DISMISSED_NATIVE_BUILD_KEY, incomingCommit)
+      }
+    } catch {}
+    window.open(REMOTE_PRODUCTION_ORIGIN, '_blank', 'noopener,noreferrer')
+    setUpdateAvailable(false)
+  }
+
   const handleApplyUpdate = async () => {
+    if (isNativeStoreUpdate) {
+      handleOpenNativeUpdateLink()
+      return
+    }
     if (updating) return
     hapticImpact('medium')
     setUpdating(true)
@@ -198,11 +263,17 @@ export default function AppUpdateBanner() {
           </div>
 
           <h2 className="text-[22px] font-black text-slate-950 tracking-tight leading-[1.15]">
-            {isMandatoryUpdate ? 'Mise à jour prête' : 'Quoi de neuf ?'}
+            {isMandatoryUpdate
+              ? isNativeStoreUpdate
+                ? 'Nouvelle version disponible'
+                : 'Mise à jour prête'
+              : 'Quoi de neuf ?'}
           </h2>
           <p className="text-xs text-slate-500 font-medium mt-1.5 leading-relaxed">
             {isMandatoryUpdate
-              ? 'Installez cette version pour profiter des dernières optimisations. Vos dossiers locaux restent intacts.'
+              ? isNativeStoreUpdate
+                ? 'Une version plus récente d’Agence Pro est en ligne. Mettez à jour votre application mobile pour profiter des dernières améliorations.'
+                : 'Installez cette version pour profiter des dernières optimisations. Vos dossiers locaux restent intacts.'
               : 'Voici les améliorations apportées à votre espace de gestion sur cette version.'}
           </p>
         </div>
@@ -267,24 +338,40 @@ export default function AppUpdateBanner() {
 
           {/* Bouton principal net */}
           {isMandatoryUpdate ? (
-            <button
-              type="button"
-              onClick={handleApplyUpdate}
-              disabled={updating}
-              className="w-full h-12 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-black text-xs uppercase tracking-wider rounded-2xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
-            >
-              {updating ? (
-                <>
-                  <Loader2 size={15} className="animate-spin" />
-                  <span className="truncate">{updateStep || 'Installation…'}</span>
-                </>
-              ) : (
-                <>
-                  <span>Installer la mise à jour</span>
-                  <ArrowRight size={15} />
-                </>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={handleApplyUpdate}
+                disabled={updating}
+                className="w-full h-12 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-black text-xs uppercase tracking-wider rounded-2xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
+              >
+                {updating ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin" />
+                    <span className="truncate">{updateStep || 'Installation…'}</span>
+                  </>
+                ) : isNativeStoreUpdate ? (
+                  <>
+                    <span>Ouvrir la nouvelle version</span>
+                    <ExternalLink size={15} />
+                  </>
+                ) : (
+                  <>
+                    <span>Installer la mise à jour</span>
+                    <ArrowRight size={15} />
+                  </>
+                )}
+              </button>
+              {isNativeStoreUpdate && (
+                <button
+                  type="button"
+                  onClick={handleDismissNativeUpdate}
+                  className="w-full h-10 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold active:scale-[0.99] transition cursor-pointer"
+                >
+                  Plus tard
+                </button>
               )}
-            </button>
+            </div>
           ) : (
             <button
               type="button"

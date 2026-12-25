@@ -2,14 +2,20 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-<key>NSFaceIDUsageDescription</key>
-<string>Authentification sécurisée pour accéder à votre profil d'agence.</string>
-  <key>CAPACITOR_DEBUG</key>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Authentification sécurisée pour accéder à votre profil d'agence.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Scanner les passeports et prendre les photos d'identité des pèlerins.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Importer les passeports, photos d'identité et justificatifs depuis votre galerie.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Enregistrer les fiches PDF, reçus et photos de pèlerins sur votre appareil.</string>
+	<key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>fr</string>
 	<key>CFBundleDisplayName</key>
-        <string>Agence Pro</string>
+	<string>Agence Pro</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -26,24 +32,72 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.agencepro.shortcut.scan</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Scanner un passeport</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Ajouter un nouveau pèlerin</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>doc.viewfinder</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>route</key>
+				<string>/hajj/ajouter-pelerin</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.agencepro.shortcut.pilgrims</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Liste des pèlerins</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Consulter les dossiers</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>person.3.fill</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>route</key>
+				<string>/hajj/liste-pelerins</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.agencepro.shortcut.compta</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Comptabilité</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Paiements et trésorerie</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>creditcard.fill</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>route</key>
+				<string>/hajj/comptabilite</string>
+			</dict>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
-    <false/>
-    <key>UISceneConfigurations</key>
-    <dict>
-      <key>UIWindowSceneSessionRoleApplication</key>
-      <array>
-        <dict>
-            <key>UISceneConfigurationName</key>
-            <string>Default Configuration</string>
-            <key>UISceneDelegateClassName</key>
-            <string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
-            <key>UISceneStoryboardFile</key>
-            <string>Main</string>
-        </dict>
-      </array>
-    </dict>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
+				</dict>
+			</array>
+		</dict>
 	</dict>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
@@ -56,8 +110,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

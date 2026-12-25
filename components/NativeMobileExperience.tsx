@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
+import { Keyboard } from '@capacitor/keyboard'
 import { ChevronLeft } from 'lucide-react'
 import { hapticTap } from '@/lib/nativeHaptics'
 import { popTopBackOverlay } from '@/lib/nativeOverlayStack'
@@ -45,12 +47,27 @@ export default function NativeMobileExperience() {
       return (el as HTMLElement).isContentEditable === true
     }
 
-    const setKeyboardOpen = (open: boolean) => {
+    const setKeyboardOpen = (open: boolean, heightPx = 0) => {
       if (open) {
         document.documentElement.setAttribute('data-keyboard-open', '1')
+        if (heightPx > 0) {
+          document.documentElement.style.setProperty('--keyboard-height', `${Math.round(heightPx)}px`)
+        }
       } else {
         document.documentElement.removeAttribute('data-keyboard-open')
+        document.documentElement.style.setProperty('--keyboard-height', '0px')
       }
+    }
+
+    // Priorité 1 : événements natifs instantanés @capacitor/keyboard sur Android/iOS APK
+    const nativeHandles: Promise<PluginListenerHandle>[] = []
+    if (Capacitor.isNativePlatform()) {
+      nativeHandles.push(
+        Keyboard.addListener('keyboardWillShow', (info) => setKeyboardOpen(true, info.keyboardHeight)),
+        Keyboard.addListener('keyboardDidShow', (info) => setKeyboardOpen(true, info.keyboardHeight)),
+        Keyboard.addListener('keyboardWillHide', () => setKeyboardOpen(false, 0)),
+        Keyboard.addListener('keyboardDidHide', () => setKeyboardOpen(false, 0)),
+      )
     }
 
     const evaluateViewport = () => {
@@ -103,11 +120,14 @@ export default function NativeMobileExperience() {
 
     return () => {
       if (focusBlurTimer !== null) window.clearTimeout(focusBlurTimer)
+      nativeHandles.forEach((p) => {
+        void p.then((h) => h.remove()).catch(() => {})
+      })
       vv?.removeEventListener('resize', evaluateViewport)
       window.removeEventListener('orientationchange', onOrientationChange)
       document.removeEventListener('focusin', onFocusIn, true)
       document.removeEventListener('focusout', onFocusOut, true)
-      setKeyboardOpen(false)
+      setKeyboardOpen(false, 0)
     }
   }, [])
 

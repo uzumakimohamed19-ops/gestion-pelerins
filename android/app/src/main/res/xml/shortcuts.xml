@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan_passport"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_scan_short"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.agencepro.app"
+            android:targetClass="com.agencepro.app.MainActivity">
+            <extra android:name="ap_shortcut_route" android:value="/hajj/ajouter-pelerin" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="pilgrims_list"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_pilgrims_short"
+        android:shortcutLongLabel="@string/shortcut_pilgrims_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.agencepro.app"
+            android:targetClass="com.agencepro.app.MainActivity">
+            <extra android:name="ap_shortcut_route" android:value="/hajj/liste-pelerins" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="hajj_compta"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_compta_short"
+        android:shortcutLongLabel="@string/shortcut_compta_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.agencepro.app"
+            android:targetClass="com.agencepro.app.MainActivity">
+            <extra android:name="ap_shortcut_route" android:value="/hajj/comptabilite" />
+        </intent>
+    </shortcut>
+</shortcuts>

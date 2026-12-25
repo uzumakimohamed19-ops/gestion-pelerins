@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { Capacitor } from '@capacitor/core'
 import { Bell, X, Share, PlusSquare, Loader2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import {
@@ -10,6 +11,10 @@ import {
   pingPushActivityIfNeeded,
   subscribeToPush,
 } from '@/lib/pushClient'
+import {
+  clearNativeDeliveredNotifications,
+  initNativePushNotifications,
+} from '@/lib/nativePush'
 
 const DISMISS_PROMPT_KEY = 'agencepro_push_prompt_dismissed_at'
 const DISMISS_IOS_KEY = 'agencepro_push_ios_guide_dismissed_at'
@@ -27,6 +32,7 @@ const RESYNC_INTERVAL_MS = 24 * 60 * 60 * 1000 // Resynchronise l'endpoint push 
  */
 export default function PushActivityTracker() {
   const pathname = usePathname()
+  const router = useRouter()
   const [showPermissionBanner, setShowPermissionBanner] = useState(false)
   const [showIosGuide, setShowIosGuide] = useState(false)
   const [activating, setActivating] = useState(false)
@@ -46,6 +52,13 @@ export default function PushActivityTracker() {
           void (navigator as any).clearAppBadge().catch(() => {})
         }
         void pingPushActivityIfNeeded()
+
+        // Mode APK / iOS Natif Capacitor -> FCM / APNs natif via @capacitor/push-notifications
+        if (Capacitor.isNativePlatform()) {
+          void clearNativeDeliveredNotifications()
+          void initNativePushNotifications((url) => router.push(url))
+          return
+        }
 
         const env = detectPushEnvironment()
         if (!env.vapidConfigured) return

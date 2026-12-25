@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
+import { syncAndroidNavBarTheme } from '@/lib/nativeBridge'
 
 interface ResolvedStatusBar {
   statusColor: string
@@ -272,6 +273,7 @@ export default function TopBarContainer() {
             }
             if (platform === 'android') {
               await StatusBar.setBackgroundColor({ color: resolved.statusColor })
+              syncAndroidNavBarTheme(resolved.appDark)
             }
             await StatusBar.setStyle({
               style: resolved.isDarkBar ? Style.Dark : Style.Light,

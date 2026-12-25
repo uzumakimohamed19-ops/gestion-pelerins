@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from '@capacitor/cli';
+import { KeyboardResize } from '@capacitor/keyboard';
 
 const config: CapacitorConfig = {
   appId: 'com.agencepro.app',
@@ -22,6 +23,13 @@ const config: CapacitorConfig = {
     StatusBar: {
       // Épouse le haut de l'écran sans créer d'espace blanc artificiel
       overlaysWebView: true,
+    },
+    Keyboard: {
+      resize: KeyboardResize.Body,
+      resizeOnFullScreen: true,
+    },
+    PushNotifications: {
+      presentationOptions: ['badge', 'sound', 'alert'],
     },
     NavigationBar: {
       // Empêche le bas de l'application de passer sous les boutons virtuels Android

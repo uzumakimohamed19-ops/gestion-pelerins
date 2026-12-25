@@ -7,6 +7,22 @@ const isStaticExport = process.env.STATIC_EXPORT === "true";
 const nextConfig: NextConfig = {
   ...(isStaticExport ? { output: "export" } : {}),
 
+  ...(!isStaticExport
+    ? {
+        async headers() {
+          return [
+            {
+              source: "/version.json",
+              headers: [
+                { key: "Access-Control-Allow-Origin", value: "*" },
+                { key: "Cache-Control", value: "no-store, max-age=0" },
+              ],
+            },
+          ];
+        },
+      }
+    : {}),
+
   distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
 
   serverExternalPackages: ["web-push"],

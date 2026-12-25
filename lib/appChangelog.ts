@@ -5,8 +5,8 @@ export interface ChangelogItem {
   description: string
 }
 
-export const APP_RELEASE_VERSION = '2.11.0'
-export const APP_RELEASE_CODENAME = 'Tiroirs 60 FPS, Icônes Hajj & Expérience Native'
+export const APP_RELEASE_VERSION = '2.12.0'
+export const APP_RELEASE_CODENAME = 'Pack Natif Capacitor Pro & Mode Sombre Parfait'
 export const APP_DEV_NAME = 'Mohamed Koné'
 export const APP_DEV_ROLE = 'Développeur Full Stack'
 
@@ -15,31 +15,31 @@ export const APP_DEV_ROLE = 'Développeur Full Stack'
  */
 export const APP_RELEASE_HIGHLIGHTS: ChangelogItem[] = [
   {
-    id: 'native-sheets-60fps',
-    tag: 'Fluidité',
-    title: 'Tiroirs 60 FPS GPU, fermeture au swipe & bouton Fermer',
-    description:
-      'Suppression du pull-to-refresh conflictuel, moteur de glissement 60 FPS avec effet de profondeur iOS (Scale-Back), poignée réactive au toucher et bouton Fermer en bas de chaque tiroir.',
-  },
-  {
-    id: 'bespoke-hajj-icons',
-    tag: 'Identité',
-    title: 'Icônes SVG Pèlerinage & tiroir mobile minimaliste',
-    description:
-      'Nouvelle famille d’icônes architecturales sur mesure (Kaaba, Ihram, Passeport, Dôme de Médine, Boussole Qibla, Avion de transfert) et tiroir + mobile épuré sans cartes avec icônes 32 px.',
-  },
-  {
-    id: 'native-polish-controls',
+    id: 'capacitor-native-pro',
     tag: 'Natif',
-    title: 'Curseur glissant iOS, dossiers récents & mode Comptoir',
+    title: 'Échelle 1:1 verrouillée, Clavier, Caméra HD & Raccourcis d’icône',
     description:
-      'Sélecteurs à curseur glissant GPU, dossiers consultés récemment dans la recherche mobile et Ctrl + K, en-têtes adaptatifs au scroll, transitions directionnelles et masquage rapide des montants.',
+      'Affichage strictement identique à la PWA même si le téléphone grossit les polices, gestion instantanée du clavier natif, caméra HD native pour passeports, mode portrait verrouillé et raccourcis par appui long sur l’icône.',
   },
   {
-    id: 'monochrome-dark-kaaba',
-    tag: 'Thème',
-    title: 'Mode sombre 100 % monochrome + bleu & synchro Kaaba',
+    id: 'biometric-security-shield',
+    tag: 'Sécurité',
+    title: 'Biométrie prioritaire, FLAG_SECURE & barre système synchronisée',
     description:
-      'Thème sombre mat sans reflet sur toutes les pages (y compris Accueil, Profil et Connexion) et barre de synchronisation initiale 1 → 100 % avec icône Kaaba.',
+      'Déverrouillage immédiat par empreinte ou Face ID (avec repli automatique PIN), protection matérielle des écrans financiers dans le multitâche Android et barre système basse synchronisée au thème.',
+  },
+  {
+    id: 'dark-mode-complete',
+    tag: 'Thème',
+    title: 'Mode sombre 100 % monochrome + bleu sans zones blanches',
+    description:
+      'Correction intégrale des contrastes et barres d’onglets sur PC et mobile, plus optimisation native de la page État général (recherche 60 FPS, export Excel natif et sélecteur de campagne).',
+  },
+  {
+    id: 'native-push-updates',
+    tag: 'Alertes',
+    title: 'Notifications natives FCM/APNs & détection de mise à jour APK',
+    description:
+      'Prise en charge des notifications natives sur Android/iOS et alerte automatique dès qu’une nouvelle version Agence Pro est disponible en ligne.',
   },
 ]

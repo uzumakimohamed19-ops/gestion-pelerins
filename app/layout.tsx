@@ -6,6 +6,7 @@ import ThemeColorSync from '@/components/ThemeColorSync'
 import NativeBackButton from '@/components/NativeBackButton'
 import NativeFeedbackProvider from '@/components/NativeFeedbackProvider'
 import NativeMobileExperience from '@/components/NativeMobileExperience'
+import NativeShortcutHandler from '@/components/NativeShortcutHandler'
 import PrivacyBlurShield from '@/components/PrivacyBlurShield'
 import ClientPowerSyncWrapper from '@/components/ClientPowerSyncWrapper'
 import AppCacheGuard from '@/components/AppCacheGuard'
@@ -164,6 +165,7 @@ export default function RootLayout({
                     <NativeBackButton />
                     <NativeFeedbackProvider />
                     <NativeMobileExperience />
+                    <NativeShortcutHandler />
                     <PrivacyBlurShield />
                     <ThemeColorSync />
 

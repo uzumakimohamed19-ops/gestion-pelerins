@@ -1,6 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthenticatedUserFromRequest } from '@/lib/pushServer'
 
+const ALLOWED_ORIGINS = new Set([
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+  'https://gestion-pelerins.vercel.app',
+])
+
+function buildCorsHeaders(origin: string | null): Record<string, string> {
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) return {}
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    Vary: 'Origin',
+  }
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return new NextResponse(null, {
+    status: 204,
+    headers: buildCorsHeaders(request.headers.get('origin')),
+  })
+}
+
 export async function GET(request: NextRequest) {
   try {
     const auth = await getAuthenticatedUserFromRequest(request.headers.get('authorization'))
@@ -57,7 +81,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const allowedPlatforms = new Set(['ios-pwa', 'android-pwa', 'android-web', 'desktop', 'web'])
+    const allowedPlatforms = new Set([
+      'ios-pwa',
+      'android-pwa',
+      'android-web',
+      'android-native',
+      'ios-native',
+      'desktop',
+      'web',
+    ])
     const platform = allowedPlatforms.has(body?.platform) ? body.platform : 'web'
     const morningEnabled = body?.morning_enabled !== false
     const eveningEnabled = body?.evening_enabled !== false
@@ -126,7 +158,10 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    return NextResponse.json({ success: true, ...data })
+    return NextResponse.json(
+      { success: true, ...data },
+      { headers: buildCorsHeaders(request.headers.get('origin')) }
+    )
   } catch (err: any) {
     console.error('[push/subscribe POST]', err)
     return NextResponse.json({ error: err?.message || 'Erreur serveur.' }, { status: 500 })
