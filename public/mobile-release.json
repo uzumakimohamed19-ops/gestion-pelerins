@@ -1,13 +1,13 @@
 {
-  "versionName": "2.13.0",
-  "versionCode": 21300,
+  "versionName": "2.13.1",
+  "versionCode": 21301,
   "mandatory": false,
-  "androidApkUrl": "https://ylwpqoclhglomfvzgvif.supabase.co/storage/v1/object/public/app-releases/AgencePro-2.13.0.apk",
+  "androidApkUrl": "https://ylwpqoclhglomfvzgvif.supabase.co/storage/v1/object/public/app-releases/AgencePro-2.13.1.apk",
   "iosStoreUrl": "",
   "releaseNotes": [
-    "Correction définitive du crash Android lors de l'activation des notifications",
-    "Nouveau clavier numérique intégré propre à Agence Pro pour tous les montants",
-    "APK allégé (-27 Mo → 35 Mo) + téléchargement ultra-rapide via CDN Supabase (256 Ko)",
-    "Échelle 1:1 verrouillée, biométrie prioritaire et mode sombre 100 % monochrome + bleu"
+    "Alertes instantanées Direction (PC & téléphone) à chaque encaissement ou nouvel ajout, avec le nom de l'auteur",
+    "Clavier montants refait à neuf : plus compact, frappe instantanée 0 ms et appui long pour effacer",
+    "Correction complète de l'en-tête État général (Mobile sticky flottant & bandeau PC)",
+    "APK allégé (~35 Mo) téléchargeable à haute vitesse via CDN Supabase"
   ]
 }
