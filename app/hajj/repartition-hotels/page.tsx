@@ -1351,20 +1351,20 @@ export default function RepartitionHotelsPage() {
 
         {/* 2. BARRE D'ONGLETS STICKY (sans backdrop-blur coûteux pour un scroll 60fps) */}
         <div className="sticky top-0 z-30 bg-slate-50 px-4 py-3 border-b border-slate-200/70">
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/75 rounded-2xl">
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/75 dark:!bg-[#161920] dark:border dark:border-[#242935] rounded-2xl">
             <button
               type="button"
               onClick={() => setMobileTab('chambres')}
               className={`h-11 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer ${
                 mobileTab === 'chambres'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600'
+                  ? 'bg-white text-slate-900 dark:!bg-[#2563EB] dark:!text-white shadow-xs'
+                  : 'text-slate-600 dark:!text-[#9AA3B2]'
               }`}
             >
-              <BedDouble size={16} className={mobileTab === 'chambres' ? 'text-blue-600' : 'text-slate-500'} />
+              <BedDouble size={16} className={mobileTab === 'chambres' ? 'text-blue-600 dark:!text-white' : 'text-slate-500'} />
               <span>Chambres</span>
               <span className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
-                mobileTab === 'chambres' ? 'bg-blue-50 text-blue-700' : 'bg-slate-300/60 text-slate-600'
+                mobileTab === 'chambres' ? 'bg-blue-50 text-blue-700 dark:!bg-white/20 dark:!text-white' : 'bg-slate-300/60 text-slate-600'
               }`}>
                 {chambresFiltrees.length}
               </span>
@@ -1375,17 +1375,17 @@ export default function RepartitionHotelsPage() {
               onClick={() => setMobileTab('pelerins')}
               className={`h-11 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer ${
                 mobileTab === 'pelerins'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600'
+                  ? 'bg-white text-slate-900 dark:!bg-[#2563EB] dark:!text-white shadow-xs'
+                  : 'text-slate-600 dark:!text-[#9AA3B2]'
               }`}
             >
-              <Users size={16} className={mobileTab === 'pelerins' ? 'text-blue-600' : 'text-slate-500'} />
+              <Users size={16} className={mobileTab === 'pelerins' ? 'text-blue-600 dark:!text-white' : 'text-slate-500'} />
               <span>À loger</span>
               <span className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
                 countSelected > 0
                   ? 'bg-blue-600 text-white'
                   : mobileTab === 'pelerins'
-                    ? 'bg-blue-50 text-blue-700'
+                    ? 'bg-blue-50 text-blue-700 dark:!bg-white/20 dark:!text-white'
                     : 'bg-slate-300/60 text-slate-600'
               }`}>
                 {countSelected > 0 ? `${countSelected} sél.` : pelerinsEnAttenteFiltres.length}

@@ -691,9 +691,13 @@ export default function ProfileProvider({ children }: { children: React.ReactNod
       if (Capacitor.isNativePlatform()) {
         await NativeBiometric.verifyIdentity({
           reason: `Déverrouiller le profil ${candidate.name}`,
-          title: 'Authentification Biométrique',
-          subtitle: 'Confirmez votre identité',
-          description: 'Empreinte digitale ou reconnaissance faciale',
+          title: 'Déverrouillage biométrique',
+          subtitle: candidate.name,
+          description: 'Utilisez votre empreinte ou votre visage',
+          negativeButtonText: 'Utiliser le code PIN',
+          fallbackTitle: 'Utiliser le code PIN',
+          useFallback: false,
+          maxAttempts: 2,
         })
       } else {
         const webAuthnReady = await isWebAuthnPlatformAvailable()

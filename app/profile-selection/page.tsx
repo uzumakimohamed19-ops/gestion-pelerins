@@ -26,6 +26,8 @@ import { usePowerSync, useQuery } from '@powersync/react'
 import { requireSupabaseRows, supabase, getSession, getPersistedSupabaseUserId } from '@/lib/supabase'
 import AppSplashScreen from '@/components/AppSplashScreen'
 import { nativeConfirm, nativeToast } from '@/lib/nativeFeedback'
+import { hapticTap, hapticSuccess, hapticError } from '@/lib/nativeHaptics'
+import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 
 export type ExtendedProfileType = WorkProfileType | 'intermediaire'
 
@@ -50,7 +52,19 @@ export default function ProfileSelectionPage() {
   const [isInitializing, setIsInitializing] = useState(true)
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null)
   const [pinScreenOpen, setPinScreenOpen] = useState(false)
+  const [biometricChecking, setBiometricChecking] = useState(false)
+  const [biometricHint, setBiometricHint] = useState<string | null>(null)
+  const biometricRunIdRef = useRef(0)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+
+  useRegisterBackOverlay(pinScreenOpen, () => {
+    biometricRunIdRef.current += 1
+    setBiometricChecking(false)
+    setBiometricHint(null)
+    setPinScreenOpen(false)
+    setPin('')
+    setError(null)
+  })
   const [nomAgence, setNomAgence] = useState<string>('')
 
   // États du carrousel tactile mobile
@@ -323,18 +337,20 @@ export default function ProfileSelectionPage() {
   const agentCount = profiles.filter((p) => p.profile_type === 'agent').length
   const hasDirection = directionCount > 0
 
-  // Biométrie
-  const canUseBiometricsNow = useMemo(() => {
-    if (!isBiometricAvailable || !selectedCandidate) return false
+  // Biométrie prioritaire dès que le profil a déjà été validé sur cet appareil
+  const canUseBiometricsFor = (candidate?: WorkProfile | null) => {
+    if (!isBiometricAvailable || !candidate) return false
     try {
-      const isEnrolled = localStorage.getItem(`bio_enrolled_${selectedCandidate.id}`) === 'true'
-      const lastPinDate = localStorage.getItem(`last_pin_date_${selectedCandidate.id}`)
-      const today = new Date().toISOString().split('T')[0]
-      return isEnrolled && lastPinDate === today
+      return localStorage.getItem(`bio_enrolled_${candidate.id}`) === 'true'
     } catch {
       return false
     }
-  }, [isBiometricAvailable, selectedCandidate])
+  }
+
+  const canUseBiometricsNow = useMemo(
+    () => canUseBiometricsFor(selectedCandidate),
+    [isBiometricAvailable, selectedCandidate]
+  )
 
   // Style visuel inspiré du modèle selon le rôle
   const getProfileVisuals = (profileType: string) => {
@@ -378,19 +394,85 @@ export default function ProfileSelectionPage() {
     return 'Agent'
   }
 
-  // Sélection d'un profil -> ouverture de l'écran PIN immersif
+  // Déclenchement biométrique prioritaire (avec repli automatique vers le code PIN si échec/annulation)
+  const triggerBiometricUnlock = async (targetProfile?: WorkProfile | null) => {
+    const candidate = targetProfile || selectedCandidate
+    if (!candidate) return
+    const runId = ++biometricRunIdRef.current
+    setError(null)
+    setBiometricHint(null)
+    setBiometricChecking(true)
+
+    try {
+      await unlockWithBiometrics(candidate)
+      if (biometricRunIdRef.current !== runId) return
+
+      hapticSuccess()
+      if (currentUserId) {
+        localStorage.setItem(`last_selected_profile_id_${currentUserId}`, candidate.id)
+      }
+
+      if (candidate.profile_type === 'direction') {
+        localStorage.setItem('compta_access_level', 'full')
+        localStorage.setItem(
+          'is_selected_main_direction',
+          candidate.id === mainDirectionId ? 'true' : 'false'
+        )
+      } else if (candidate.profile_type === 'intermediaire') {
+        localStorage.setItem('compta_access_level', 'restricted')
+        localStorage.removeItem('is_selected_main_direction')
+      } else {
+        localStorage.setItem('compta_access_level', 'none')
+        localStorage.removeItem('is_selected_main_direction')
+      }
+
+      router.push('/')
+    } catch (err: unknown) {
+      if (biometricRunIdRef.current !== runId) return
+      setBiometricChecking(false)
+      const rawMsg = err instanceof Error ? err.message : String(err || '')
+      const lower = rawMsg.toLowerCase()
+      const wasCancelled =
+        lower.includes('cancel') ||
+        lower.includes('annul') ||
+        lower.includes('fallback') ||
+        lower.includes('pin') ||
+        lower.includes('abort') ||
+        lower.includes('16') ||
+        lower.includes('17')
+
+      if (wasCancelled) {
+        setBiometricHint('Saisissez votre code PIN pour déverrouiller.')
+      } else {
+        hapticError()
+        setBiometricHint('Biométrie non reconnue — saisissez votre code PIN.')
+      }
+    }
+  }
+
+  // Sélection d'un profil -> priorité biométrique immédiate si disponible, sinon pavé PIN
   const handleSelectProfileCard = (profile: WorkProfile) => {
     if (hasSwipedRef.current) return
+    hapticTap()
     setSelectedProfileId(profile.id)
     setPin('')
     setError(null)
     setSuccess(null)
+    setBiometricHint(null)
     if (currentUserId) {
       try {
         localStorage.setItem(`last_selected_profile_id_${currentUserId}`, profile.id)
       } catch {}
     }
     setPinScreenOpen(true)
+
+    if (canUseBiometricsFor(profile)) {
+      window.setTimeout(() => {
+        void triggerBiometricUnlock(profile)
+      }, 90)
+    } else {
+      setBiometricChecking(false)
+    }
   }
 
   // Connexion au profil sélectionné
@@ -438,10 +520,12 @@ export default function ProfileSelectionPage() {
 
   const handleDigitPress = (digit: string) => {
     if (isPending) return
+    hapticTap()
     if (pin.length < 6) {
       const nextPin = pin + digit
       setPin(nextPin)
       setError(null)
+      setBiometricHint(null)
       if ((nextPin.length === 4 || nextPin.length === 6) && selectedCandidate) {
         handleOpenProfile(nextPin)
       }
@@ -540,30 +624,7 @@ export default function ProfileSelectionPage() {
   }, [isInitializing, modalCreateOpen, modalPinOpen, modalAdminPinOpen, pinScreenOpen, pin, selectedCandidate, isPending, profiles.length])
 
   const handleBiometricUnlock = async () => {
-    if (!selectedCandidate) return
-    setError(null)
-
-    startTransition(async () => {
-      try {
-        await unlockWithBiometrics(selectedCandidate)
-
-        if (currentUserId) {
-          localStorage.setItem(`last_selected_profile_id_${currentUserId}`, selectedCandidate.id)
-        }
-
-        if (selectedCandidate.profile_type === 'direction') {
-          localStorage.setItem('compta_access_level', 'full')
-        } else if (selectedCandidate.profile_type === 'intermediaire') {
-          localStorage.setItem('compta_access_level', 'restricted')
-        } else {
-          localStorage.setItem('compta_access_level', 'none')
-        }
-
-        router.push('/')
-      } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Authentification annulée.')
-      }
-    })
+    await triggerBiometricUnlock(selectedCandidate)
   }
 
   // Contrôles PIN Directeur
@@ -778,17 +839,19 @@ export default function ProfileSelectionPage() {
       id="role-selection-page"
       className="fixed inset-0 z-50 w-full min-h-dvh bg-[#F8FAFC] flex flex-col justify-between overflow-y-auto overflow-x-hidden select-none font-sans antialiased"
     >
-      {/* Bouton discret Mode Sombre / Clair */}
-      <button
-        type="button"
-        onClick={toggleTheme}
-        title={isDark ? 'Passer en mode clair' : 'Passer en mode sombre'}
-        className="fixed right-4 z-[55] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-xs font-bold text-slate-600 hover:text-slate-900 active:scale-95 transition cursor-pointer"
-        style={{ top: 'max(1rem, calc(env(safe-area-inset-top) + 0.5rem))' }}
-      >
-        {isDark ? <Sun size={14} className="text-[#60A5FA]" /> : <Moon size={14} className="text-blue-600" />}
-        <span className="hidden sm:inline">{isDark ? 'Clair' : 'Sombre'}</span>
-      </button>
+      {/* Bouton discret Mode Sombre / Clair (masqué sur l'écran de déverrouillage pour éviter tout chevauchement) */}
+      {!pinScreenOpen && !modalAdminPinOpen && !modalCreateOpen && !modalPinOpen && (
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={isDark ? 'Passer en mode clair' : 'Passer en mode sombre'}
+          className="fixed right-4 z-[55] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-xs font-bold text-slate-600 hover:text-slate-900 active:scale-95 transition cursor-pointer"
+          style={{ top: 'max(1rem, calc(env(safe-area-inset-top) + 0.5rem))' }}
+        >
+          {isDark ? <Sun size={14} className="text-[#60A5FA]" /> : <Moon size={14} className="text-blue-600" />}
+          <span className="hidden sm:inline">{isDark ? 'Clair' : 'Sombre'}</span>
+        </button>
+      )}
 
       {/* 1. EN-TÊTE : NOM DE L'AGENCE + MESSAGE DE BIENVENUE */}
       <header
@@ -980,7 +1043,10 @@ export default function ProfileSelectionPage() {
       </main>
 
       {/* 3. PIED DE PAGE : AJOUT DE PROFILS DISCRET + COPYRIGHT */}
-      <footer className="w-full px-6 pb-6 pt-2 flex flex-col items-center gap-3 shrink-0">
+      <footer
+        className="w-full px-6 pt-2 flex flex-col items-center gap-3 shrink-0"
+        style={{ paddingBottom: 'max(1.5rem, calc(env(safe-area-inset-bottom) + 0.75rem))' }}
+      >
         <div className="flex flex-wrap items-center justify-center gap-2">
           {directionCount < 2 && (
             <button
@@ -1017,11 +1083,17 @@ export default function ProfileSelectionPage() {
         </p>
       </footer>
 
-      {/* 4. ÉCRAN PIN PLEIN ÉCRAN IMMERSIF */}
+      {/* 4. ÉCRAN DÉVERROUILLAGE PLEIN ÉCRAN (BIOMÉTRIE PRIORITAIRE + REPLI PIN + SAFE AREA CAPACITOR) */}
       {pinScreenOpen && selectedCandidate && (
-        <div className="fixed inset-0 z-50 w-screen h-dvh bg-white flex flex-col justify-between px-6 py-6 sm:py-10 overflow-hidden animate-in fade-in duration-150">
+        <div
+          className="fixed inset-0 z-[60] w-screen h-dvh bg-white flex flex-col justify-between px-6 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
+          style={{
+            paddingTop: 'max(1.5rem, calc(env(safe-area-inset-top) + 1rem))',
+            paddingBottom: 'max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem))',
+          }}
+        >
           {/* Barre supérieure : Profil actif & bouton fermer */}
-          <div className="w-full max-w-md mx-auto flex items-center justify-between">
+          <div className="w-full max-w-md mx-auto flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className={`w-11 h-11 rounded-full shrink-0 ${getProfileVisuals(selectedCandidate.profile_type).iconBg} flex items-center justify-center`}
@@ -1042,6 +1114,9 @@ export default function ProfileSelectionPage() {
               type="button"
               onClick={() => {
                 if (isPending) return
+                biometricRunIdRef.current += 1
+                setBiometricChecking(false)
+                setBiometricHint(null)
                 setPinScreenOpen(false)
                 setPin('')
                 setError(null)
@@ -1054,16 +1129,42 @@ export default function ProfileSelectionPage() {
             </button>
           </div>
 
-          {/* Centre : Indicateurs visuels PIN + Pavé numérique circulaire */}
+          {/* Centre : Vérification biométrique prioritaire OU Pavé numérique circulaire */}
+          {biometricChecking ? (
+            <div className="w-full max-w-xs mx-auto flex-1 flex flex-col items-center justify-center gap-6 py-8 text-center">
+              <div className="w-24 h-24 rounded-full bg-blue-50 border border-blue-200/80 text-blue-600 flex items-center justify-center">
+                <Fingerprint className="w-11 h-11 animate-pulse" strokeWidth={1.75} />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-base font-black text-slate-900 tracking-tight">
+                  Déverrouillage biométrique
+                </p>
+                <p className="text-xs font-semibold text-slate-500 leading-relaxed">
+                  Confirmez votre empreinte digitale ou reconnaissance faciale…
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  biometricRunIdRef.current += 1
+                  setBiometricChecking(false)
+                  setBiometricHint('Saisissez votre code PIN pour déverrouiller.')
+                }}
+                className="mt-2 px-5 h-11 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black tracking-wide active:scale-95 transition cursor-pointer"
+              >
+                Utiliser le code PIN
+              </button>
+            </div>
+          ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault()
               handleOpenProfile()
             }}
-            className="w-full max-w-xs mx-auto flex-1 flex flex-col items-center justify-center gap-7 sm:gap-9"
+            className="w-full max-w-xs mx-auto flex-1 flex flex-col items-center justify-center gap-6 sm:gap-8 py-4"
           >
             {/* Pastilles PIN */}
-            <div className="flex flex-col items-center gap-3">
+            <div className="flex flex-col items-center gap-2.5">
               <input
                 type="password"
                 readOnly
@@ -1091,13 +1192,18 @@ export default function ProfileSelectionPage() {
                 })}
               </div>
 
-              <div className="h-5 flex items-center justify-center">
+              <div className="min-h-[20px] flex items-center justify-center text-center px-2">
                 {error && (
                   <span className="text-xs font-bold text-rose-600 animate-in fade-in duration-150">
                     {error}
                   </span>
                 )}
-                {!error && success && (
+                {!error && biometricHint && (
+                  <span className="text-xs font-bold text-slate-500 animate-in fade-in duration-150">
+                    {biometricHint}
+                  </span>
+                )}
+                {!error && !biometricHint && success && (
                   <span className="text-xs font-bold text-emerald-600 animate-in fade-in duration-150">
                     {success}
                   </span>
@@ -1113,14 +1219,14 @@ export default function ProfileSelectionPage() {
                   type="button"
                   onClick={() => handleDigitPress(num)}
                   disabled={isPending}
-                  className="w-[72px] h-[72px] sm:w-[78px] sm:h-[78px] rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-slate-900 text-2xl font-black flex items-center justify-center active:bg-slate-900 active:text-white active:scale-90 transition-all duration-150 disabled:opacity-40 cursor-pointer"
+                  className="w-[70px] h-[70px] sm:w-[76px] sm:h-[76px] rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-slate-900 text-2xl font-black flex items-center justify-center active:bg-slate-900 active:text-white active:scale-90 transition-all duration-150 disabled:opacity-40 cursor-pointer"
                 >
                   {num}
                 </button>
               ))}
 
               {/* Bouton tout effacer OU biométrie */}
-              <div className="w-[72px] h-[72px] sm:w-[78px] sm:h-[78px] flex items-center justify-center">
+              <div className="w-[70px] h-[70px] sm:w-[76px] sm:h-[76px] flex items-center justify-center">
                 {pin.length > 0 ? (
                   <button
                     type="button"
@@ -1151,7 +1257,7 @@ export default function ProfileSelectionPage() {
                 type="button"
                 onClick={() => handleDigitPress('0')}
                 disabled={isPending}
-                className="w-[72px] h-[72px] sm:w-[78px] sm:h-[78px] rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-slate-900 text-2xl font-black flex items-center justify-center active:bg-slate-900 active:text-white active:scale-90 transition-all duration-150 disabled:opacity-40 cursor-pointer"
+                className="w-[70px] h-[70px] sm:w-[76px] sm:h-[76px] rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-slate-900 text-2xl font-black flex items-center justify-center active:bg-slate-900 active:text-white active:scale-90 transition-all duration-150 disabled:opacity-40 cursor-pointer"
               >
                 0
               </button>
@@ -1161,7 +1267,7 @@ export default function ProfileSelectionPage() {
                 onClick={handleDeleteDigit}
                 disabled={isPending || pin.length === 0}
                 aria-label="Effacer"
-                className="w-[72px] h-[72px] sm:w-[78px] sm:h-[78px] rounded-full bg-transparent hover:bg-slate-100 text-slate-600 flex items-center justify-center active:bg-rose-500 active:text-white active:scale-90 transition-all duration-150 disabled:opacity-25 cursor-pointer"
+                className="w-[70px] h-[70px] sm:w-[76px] sm:h-[76px] rounded-full bg-transparent hover:bg-slate-100 text-slate-600 flex items-center justify-center active:bg-rose-500 active:text-white active:scale-90 transition-all duration-150 disabled:opacity-25 cursor-pointer"
               >
                 <Delete className="w-6 h-6" />
               </button>
@@ -1171,7 +1277,7 @@ export default function ProfileSelectionPage() {
             <button
               type="submit"
               disabled={pin.length < 4 || isPending}
-              className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 dark:!bg-[#2563EB] dark:hover:!bg-[#1D4ED8] disabled:bg-slate-100 dark:disabled:!bg-[#1E222B] text-white disabled:text-slate-300 dark:disabled:!text-[#646D7E] font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] shadow-sm dark:shadow-none disabled:shadow-none cursor-pointer"
+              className="w-full h-13.5 rounded-full bg-slate-900 hover:bg-slate-800 dark:!bg-[#2563EB] dark:hover:!bg-[#1D4ED8] disabled:bg-slate-100 dark:disabled:!bg-[#1E222B] text-white disabled:text-slate-300 dark:disabled:!text-[#646D7E] font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] shadow-sm dark:shadow-none disabled:shadow-none cursor-pointer"
             >
               {isPending ? (
                 <Loader2 className="w-5 h-5 animate-spin text-white" />
@@ -1183,9 +1289,10 @@ export default function ProfileSelectionPage() {
               )}
             </button>
           </form>
+          )}
 
           {/* Actions secondaires discrètes du profil (Modifier PIN / Principal / Supprimer) */}
-          <div className="w-full max-w-md mx-auto pt-3 border-t border-slate-100 flex items-center justify-center gap-5 text-xs">
+          <div className="w-full max-w-md mx-auto pt-3 border-t border-slate-100 flex items-center justify-center gap-5 text-xs shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -1228,7 +1335,7 @@ export default function ProfileSelectionPage() {
 
       {/* --- MODALE PIN DIRECTION REQUIS --- */}
       {modalAdminPinOpen && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
             <button
               type="button"
@@ -1308,7 +1415,7 @@ export default function ProfileSelectionPage() {
 
       {/* --- MODALE CRÉATION DE PROFIL --- */}
       {modalCreateOpen && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[70] bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
             {profiles.length > 0 && (
               <button
@@ -1419,7 +1526,7 @@ export default function ProfileSelectionPage() {
 
       {/* --- MODALE MODIFICATION DU PIN --- */}
       {modalPinOpen && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[70] bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-black text-slate-900">Modifier le code PIN</h2>

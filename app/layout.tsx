@@ -70,6 +70,8 @@ export default function RootLayout({
               min-height: -webkit-fill-available;
               touch-action: pan-x pan-y !important;
               -webkit-text-size-adjust: 100% !important;
+              -moz-text-size-adjust: 100% !important;
+              text-size-adjust: 100% !important;
             }
 
             /* 2. Empêcher la sélection accidentelle */

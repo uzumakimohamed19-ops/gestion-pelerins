@@ -22,6 +22,8 @@ body {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y !important;
   -webkit-text-size-adjust: 100% !important;
+  -moz-text-size-adjust: 100% !important;
+  text-size-adjust: 100% !important;
 }
 
 html {
@@ -145,6 +147,7 @@ html.dark .bg-slate-50\/40,
 html.dark .bg-slate-50\/50,
 html.dark .bg-slate-50\/60,
 html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/75,
 html.dark .bg-slate-50\/80,
 html.dark .bg-slate-50\/90,
 html.dark .bg-slate-50\/95,
@@ -152,8 +155,12 @@ html.dark .bg-gray-50\/50,
 html.dark .bg-\[\#F8FAFC\],
 html.dark .bg-\[\#f8fafc\],
 html.dark .bg-\[\#F8F7F2\],
-html.dark .bg-\[\#F4F6F8\] {
+html.dark .bg-\[\#F4F6F8\],
+html.dark .bg-\[\#FAFBFD\],
+html.dark .bg-\[\#FBFBFB\],
+html.dark .md\:bg-\[radial-gradient\(ellipse_at_top_right\,_var\(--tw-gradient-stops\)\)\] {
   background-color: #0E1014 !important;
+  background-image: none !important;
 }
 
 /* 2. Surfaces élevées (Cartes, Modales, Barres, Tiroirs #161920) */
@@ -165,6 +172,7 @@ html.dark .bg-white\/85,
 html.dark .bg-white\/80,
 html.dark .bg-white\/75,
 html.dark .bg-white\/70,
+html.dark .bg-\[\#FFFFFF\],
 html.dark .bg-\[\#1C1C1E\],
 html.dark .bg-\[\#1C1C1E\]\/95 {
   background-color: #161920 !important;
@@ -173,22 +181,41 @@ html.dark .bg-\[\#1C1C1E\]\/95 {
 /* 3. Surfaces secondaires / Contrôles / Badges neutres (#1E222B) */
 html.dark .bg-gray-100,
 html.dark .bg-slate-100,
+html.dark .bg-slate-100\/50,
+html.dark .bg-slate-100\/60,
 html.dark .bg-slate-100\/70,
 html.dark .bg-slate-100\/80,
+html.dark .bg-slate-100\/90,
+html.dark .bg-slate-100\/95,
 html.dark .bg-white\/60,
 html.dark .bg-white\/50,
+html.dark .bg-white\/40,
 html.dark .bg-\[\#2C2C2E\],
-html.dark .bg-\[\#2C2C2E\]\/60 {
+html.dark .bg-\[\#2C2C2E\]\/60,
+html.dark .disabled\:bg-slate-100:disabled,
+html.dark .disabled\:bg-gray-200:disabled {
   background-color: #1E222B !important;
 }
 
 html.dark .bg-gray-200,
 html.dark .bg-slate-200,
+html.dark .bg-slate-200\/50,
 html.dark .bg-slate-200\/60,
 html.dark .bg-slate-200\/70,
+html.dark .bg-slate-200\/75,
 html.dark .bg-slate-200\/80,
+html.dark .bg-slate-200\/85,
+html.dark .bg-slate-200\/90,
+html.dark .bg-slate-300,
+html.dark .bg-slate-300\/60,
+html.dark .bg-slate-300\/70,
+html.dark .bg-slate-300\/80,
 html.dark .bg-\[\#38383A\] {
   background-color: #252A36 !important;
+}
+
+html.dark .bg-slate-400 {
+  background-color: #363E52 !important;
 }
 
 /* 4. Suppression intégrale de tous les dégradés pâles / reflets / texte dégradé */
@@ -242,18 +269,28 @@ html.dark .bg-\[\#1F3F3B\] {
 
 /* 5. Accent bleu unique : teintes douces mates (rgba(37, 99, 235, 0.14)) */
 html.dark .bg-blue-50,
+html.dark .bg-blue-50\/20,
+html.dark .bg-blue-50\/30,
+html.dark .bg-blue-50\/35,
+html.dark .bg-blue-50\/40,
 html.dark .bg-blue-50\/50,
+html.dark .bg-blue-50\/55,
 html.dark .bg-blue-50\/60,
 html.dark .bg-blue-50\/70,
 html.dark .bg-blue-50\/80,
+html.dark .bg-blue-50\/90,
 html.dark .bg-blue-100,
+html.dark .bg-blue-100\/70,
+html.dark .bg-blue-300,
 html.dark .bg-sky-50,
 html.dark .bg-sky-100,
 html.dark .bg-cyan-50,
 html.dark .bg-cyan-50\/90,
 html.dark .bg-indigo-50,
+html.dark .bg-indigo-50\/10,
 html.dark .bg-indigo-50\/20,
 html.dark .bg-indigo-50\/30,
+html.dark .bg-indigo-50\/50,
 html.dark .bg-indigo-50\/70,
 html.dark .bg-indigo-50\/80,
 html.dark .bg-indigo-50\/90,
@@ -268,6 +305,7 @@ html.dark .bg-\[\#0A84FF\]\/15 {
 html.dark .bg-emerald-50,
 html.dark .bg-emerald-50\/10,
 html.dark .bg-emerald-50\/30,
+html.dark .bg-emerald-50\/40,
 html.dark .bg-emerald-50\/50,
 html.dark .bg-emerald-50\/60,
 html.dark .bg-emerald-50\/70,
@@ -279,6 +317,7 @@ html.dark .bg-emerald-100\/50,
 html.dark .bg-emerald-100\/70,
 html.dark .bg-emerald-400\/10,
 html.dark .bg-emerald-400\/20,
+html.dark .bg-emerald-500\/10,
 html.dark .bg-emerald-500\/15,
 html.dark .bg-emerald-500\/20,
 html.dark .bg-emerald-600\/10,
@@ -294,6 +333,7 @@ html.dark .bg-rose-50\/60,
 html.dark .bg-rose-50\/70,
 html.dark .bg-rose-50\/90,
 html.dark .bg-rose-100,
+html.dark .bg-rose-500\/10,
 html.dark .bg-rose-500\/20,
 html.dark .bg-rose-500\/35,
 html.dark .bg-red-50,
@@ -343,12 +383,14 @@ html.dark .bg-sky-500,
 html.dark .bg-sky-600,
 html.dark .bg-cyan-500,
 html.dark .bg-teal-500,
+html.dark .bg-teal-600,
 html.dark .bg-emerald-500,
 html.dark .bg-emerald-500\/90,
 html.dark .bg-emerald-600,
 html.dark .bg-emerald-600\/80,
 html.dark .bg-emerald-600\/95,
 html.dark .bg-emerald-700,
+html.dark .bg-emerald-800,
 html.dark .bg-\[\#34C759\],
 html.dark .bg-\[\#007AFF\],
 html.dark .bg-\[\#248A3D\],
@@ -365,6 +407,9 @@ html.dark .bg-\[\#222f55\] {
 /* 8. Fonds pleins secondaires / alertes / barres -> MONOCHROME ARDOISE PUR */
 html.dark .bg-slate-900,
 html.dark .bg-slate-950,
+html.dark .bg-gray-900,
+html.dark .bg-slate-700,
+html.dark .md\:bg-slate-900,
 html.dark .bg-\[\#0F172A\],
 html.dark .bg-\[\#0f172a\],
 html.dark .bg-slate-800,
@@ -683,21 +728,50 @@ html.dark .ring-emerald-500\/50 {
 
 /* 11. États interactifs (hover, active, focus, group-hover) strictement monochrome + bleu */
 html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-50\/30:hover,
+html.dark .hover\:bg-slate-50\/40:hover,
+html.dark .hover\:bg-slate-50\/60:hover,
 html.dark .hover\:bg-slate-50\/70:hover,
 html.dark .hover\:bg-slate-50\/80:hover,
+html.dark .hover\:bg-slate-50\/90:hover,
 html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-gray-50\/50:hover,
+html.dark .hover\:bg-green-50:hover,
 html.dark .hover\:bg-emerald-50:hover,
 html.dark .hover\:bg-rose-50:hover,
+html.dark .hover\:bg-rose-500\/10:hover,
 html.dark .hover\:bg-red-50\/50:hover,
 html.dark .hover\:bg-amber-50\/50:hover,
 html.dark .hover\:bg-indigo-50:hover,
-html.dark .hover\:bg-indigo-50\/30:hover {
+html.dark .hover\:bg-indigo-50\/30:hover,
+html.dark .active\:bg-slate-50:active,
+html.dark .focus\:bg-white:focus,
+html.dark .focus\:bg-slate-50:focus {
   background-color: #1C2029 !important;
 }
 
 html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-100\/80:hover,
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-slate-200\/70:hover,
+html.dark .hover\:bg-slate-200\/80:hover,
+html.dark .hover\:bg-slate-300:hover,
+html.dark .hover\:bg-slate-300\/80:hover,
 html.dark .hover\:bg-gray-100:hover,
+html.dark .hover\:bg-gray-200:hover,
 html.dark .hover\:bg-blue-50:hover,
+html.dark .hover\:bg-blue-50\/20:hover,
+html.dark .hover\:bg-blue-50\/50:hover,
+html.dark .hover\:bg-blue-50\/60:hover,
+html.dark .hover\:bg-blue-50\/70:hover,
+html.dark .hover\:bg-blue-100:hover,
+html.dark .active\:bg-slate-100:active,
+html.dark .active\:bg-slate-100\/70:active,
+html.dark .active\:bg-slate-100\/80:active,
+html.dark .active\:bg-slate-200:active,
+html.dark .active\:bg-slate-200\/70:active,
+html.dark .active\:bg-blue-50:active,
+html.dark .active\:bg-blue-100:active,
 html.dark .hover\:bg-emerald-100:hover,
 html.dark .hover\:bg-emerald-100\/50:hover,
 html.dark .hover\:bg-emerald-100\/70:hover,

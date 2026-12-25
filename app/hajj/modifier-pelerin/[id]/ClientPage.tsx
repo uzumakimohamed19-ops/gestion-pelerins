@@ -604,9 +604,9 @@ export default function ModifierPelerin() {
           </button>
         </div>
 
-        {/* 2. ONGLETS SEGMENTÉS COLLANTS (Identité | Finances | Voyage | Jalons) */}
-        <div className="sticky top-[64px] z-20 bg-slate-50/95 backdrop-blur-md px-4 py-3">
-          <div className="grid grid-cols-4 gap-1 p-1 bg-slate-200/75 rounded-2xl">
+        {/* 2. ONGLETS SEGMENTÉS (Identité | Finances | Voyage | Jalons) */}
+        <div className="bg-slate-50 px-4 py-3">
+          <div className="grid grid-cols-4 gap-1 p-1 bg-slate-200/75 dark:!bg-[#161920] dark:border dark:border-[#242935] rounded-2xl">
             {(
               [
                 ['identite', 'Identité'],
@@ -621,8 +621,8 @@ export default function ModifierPelerin() {
                 onClick={() => setMobileTab(key)}
                 className={`h-9 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
                   mobileTab === key
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600'
+                    ? 'bg-white text-slate-900 dark:!bg-[#2563EB] dark:!text-white shadow-xs'
+                    : 'text-slate-600 dark:!text-[#9AA3B2]'
                 }`}
               >
                 {label}

@@ -1370,35 +1370,35 @@ export default function DetailsPelerin() {
 
         {/* 3. ONGLETS SEGMENTÉS NATIFS (flux normal sans sticky glitch au scroll) */}
         <div className="bg-slate-50 px-5 pt-4 pb-2">
-          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-200/75 rounded-2xl">
+          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-200/75 dark:!bg-[#161920] dark:border dark:border-[#242935] rounded-2xl">
             <button
               type="button"
               onClick={() => setMobileTab('dossier')}
               className={`h-10 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                mobileTab === 'dossier' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                mobileTab === 'dossier' ? 'bg-white text-slate-900 dark:!bg-[#2563EB] dark:!text-white shadow-xs' : 'text-slate-600 dark:!text-[#9AA3B2]'
               }`}
             >
-              <User size={14} className={mobileTab === 'dossier' ? 'text-blue-600' : 'text-slate-400'} />
+              <User size={14} className={mobileTab === 'dossier' ? 'text-blue-600 dark:!text-white' : 'text-slate-400'} />
               <span>Dossier</span>
             </button>
             <button
               type="button"
               onClick={() => setMobileTab('paiements')}
               className={`h-10 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                mobileTab === 'paiements' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                mobileTab === 'paiements' ? 'bg-white text-slate-900 dark:!bg-[#2563EB] dark:!text-white shadow-xs' : 'text-slate-600 dark:!text-[#9AA3B2]'
               }`}
             >
-              <CreditCard size={14} className={mobileTab === 'paiements' ? 'text-emerald-600' : 'text-slate-400'} />
+              <CreditCard size={14} className={mobileTab === 'paiements' ? 'text-emerald-600 dark:!text-white' : 'text-slate-400'} />
               <span>Paiements</span>
             </button>
             <button
               type="button"
               onClick={() => setMobileTab('voyage')}
               className={`h-10 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                mobileTab === 'voyage' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                mobileTab === 'voyage' ? 'bg-white text-slate-900 dark:!bg-[#2563EB] dark:!text-white shadow-xs' : 'text-slate-600 dark:!text-[#9AA3B2]'
               }`}
             >
-              <Plane size={14} className={mobileTab === 'voyage' ? 'text-indigo-600' : 'text-slate-400'} />
+              <Plane size={14} className={mobileTab === 'voyage' ? 'text-indigo-600 dark:!text-white' : 'text-slate-400'} />
               <span>Voyage</span>
             </button>
           </div>

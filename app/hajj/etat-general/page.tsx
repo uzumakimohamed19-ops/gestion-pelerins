@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useDeferredValue } from 'react'
 import { supabase, getUser } from '@/lib/supabase'
 import { useQuery } from '@powersync/react'
 import { useRouter } from 'next/navigation'
@@ -13,6 +13,10 @@ import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
 import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeBottomSheet'
 import { ArchitecturalEmptyState } from '@/components/ui/ArchitecturalEmptyState'
+import { SlidingSegmentedControl } from '@/components/ui/SlidingSegmentedControl'
+import { saveBlobToDevice, shareBlobNatively, isMobileOrNativeDevice } from '@/lib/nativeShare'
+import { hapticTap, hapticSuccess, hapticError } from '@/lib/nativeHaptics'
+import { nativeToast } from '@/lib/nativeFeedback'
 import {
   HAJJ_CURRENCIES,
   HAJJ_CURRENCY_MAP,
@@ -24,10 +28,9 @@ import {
 import { 
   BarChart3, Download, Loader2, Search,
   Receipt, Wallet, ChevronDown, ChevronUp, ChevronRight,
-  ArrowUpRight, ArrowDownRight, CreditCard, X, SlidersHorizontal, Building2
+  ArrowUpRight, ArrowDownRight, CreditCard, X, SlidersHorizontal, Building2, Calendar
 } from 'lucide-react'
 import ExcelJS from 'exceljs'
-import { saveAs } from 'file-saver'
 
 interface Pelerin {
   id: string
@@ -76,7 +79,10 @@ export default function EtatGeneralHajj() {
   const [allDepenses, setAllDepenses] = useState<DepenseHajj[]>([])
   const [selectedDevise, setSelectedDevise] = useState<HajjCurrency>('FCFA')
   const [loading, setLoading] = useState(true)
+  const [exportingExcel, setExportingExcel] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  const deferredSearchTerm = useDeferredValue(searchTerm)
+  const [visibleCount, setVisibleCount] = useState(30)
   const [filtreRentabilite, setFiltreRentabilite] = useState<'tous' | 'positif' | 'negatif' | 'impaye'>('tous')
   const [filtreAgence, setFiltreAgence] = useState<string>('toutes')
   const [expandedPelerinId, setExpandedPelerinId] = useState<string | null>(null)
@@ -87,7 +93,7 @@ export default function EtatGeneralHajj() {
   const curShort = getHajjCurrencySymbol(selectedDevise, true)
 
   const router = useRouter()
-  const { selectedYear } = useYear()
+  const { selectedYear, setSelectedYear, availableYears } = useYear()
   const { setHideNavbar } = useUI()
   const mobileTopScrolled = useScrolledTopBar(18)
 
@@ -392,8 +398,8 @@ export default function EtatGeneralHajj() {
   }, [pelerins])
 
   const pelerinsFiltrés = useMemo(() => {
+    const q = deferredSearchTerm.trim().toLowerCase()
     return pelerinsCalcules.filter(p => {
-      const q = searchTerm.toLowerCase()
       const nomPelerin = getNomPelerin(p)
       const matchesSearch = !q ||
         nomPelerin.toLowerCase().includes(q) ||
@@ -413,52 +419,87 @@ export default function EtatGeneralHajj() {
 
       return true
     })
-  }, [pelerinsCalcules, searchTerm, filtreAgence, filtreRentabilite])
+  }, [pelerinsCalcules, deferredSearchTerm, filtreAgence, filtreRentabilite])
+
+  useEffect(() => {
+    setVisibleCount(30)
+  }, [deferredSearchTerm, filtreAgence, filtreRentabilite, selectedDevise, selectedYear])
 
   const exporterExcel = async () => {
-    const workbook = new ExcelJS.Workbook()
-    const worksheet = workbook.addWorksheet(`Rentabilite ${selectedYear} ${selectedDevise}`)
+    if (exportingExcel) return
+    setExportingExcel(true)
+    hapticTap()
+    try {
+      const workbook = new ExcelJS.Workbook()
+      const worksheet = workbook.addWorksheet(`Rentabilite ${selectedYear} ${selectedDevise}`)
 
-    worksheet.columns = [
-      { header: 'RÉFÉRENCE', key: 'ref', width: 14 },
-      { header: 'NOM DU PÈLERIN', key: 'nom', width: 30 },
-      { header: 'PASSEPORT', key: 'pass', width: 16 },
-      { header: 'DEVISE', key: 'devise', width: 10 },
-      { header: `PRIX PACKAGE (${curSymbol})`, key: 'prix', width: 18 },
-      { header: `PAYÉ CLIENT (${curSymbol})`, key: 'paye', width: 18 },
-      { header: `RELIQUAT DÛ (${curSymbol})`, key: 'solde', width: 18 },
-      { header: `TOTAL DÉPENSÉ (${curSymbol})`, key: 'cout_total', width: 20 },
-      { header: `GAIN RÉEL ENCAISSÉ (${curSymbol})`, key: 'gain_reel', width: 22 },
-      { header: `GAIN PRÉVISIONNEL (${curSymbol})`, key: 'gain_prev', width: 22 },
-      { header: 'MARGE (%)', key: 'marge', width: 12 },
-      { header: 'AGENCE / CANAL', key: 'agence', width: 22 },
-    ]
+      worksheet.columns = [
+        { header: 'RÉFÉRENCE', key: 'ref', width: 14 },
+        { header: 'NOM DU PÈLERIN', key: 'nom', width: 30 },
+        { header: 'PASSEPORT', key: 'pass', width: 16 },
+        { header: 'DEVISE', key: 'devise', width: 10 },
+        { header: `PRIX PACKAGE (${curSymbol})`, key: 'prix', width: 18 },
+        { header: `PAYÉ CLIENT (${curSymbol})`, key: 'paye', width: 18 },
+        { header: `RELIQUAT DÛ (${curSymbol})`, key: 'solde', width: 18 },
+        { header: `TOTAL DÉPENSÉ (${curSymbol})`, key: 'cout_total', width: 20 },
+        { header: `GAIN RÉEL ENCAISSÉ (${curSymbol})`, key: 'gain_reel', width: 22 },
+        { header: `GAIN PRÉVISIONNEL (${curSymbol})`, key: 'gain_prev', width: 22 },
+        { header: 'MARGE (%)', key: 'marge', width: 12 },
+        { header: 'AGENCE / CANAL', key: 'agence', width: 22 },
+      ]
 
-    worksheet.getRow(1).eachCell((cell) => {
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4ED8' } }
-      cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 9 }
-      cell.alignment = { vertical: 'middle', horizontal: 'center' }
-    })
-
-    pelerinsFiltrés.forEach(p => {
-      worksheet.addRow({
-        ref: p.reference || '-',
-        nom: getNomPelerin(p).toUpperCase(),
-        pass: p.num_passeport || '-',
-        devise: selectedDevise,
-        prix: p.prix_package || 0,
-        paye: p.total_paye || 0,
-        solde: p.soldeRestant,
-        cout_total: p.totalCout,
-        gain_reel: p.gainReel,
-        gain_prev: p.gainPrevisionnel,
-        marge: `${p.margePct}%`,
-        agence: getAgenceNom(p),
+      worksheet.getRow(1).eachCell((cell) => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4ED8' } }
+        cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 9 }
+        cell.alignment = { vertical: 'middle', horizontal: 'center' }
       })
-    })
 
-    const buffer = await workbook.xlsx.writeBuffer()
-    saveAs(new Blob([buffer]), `Rentabilite_${selectedYear}_${selectedDevise}_${new Date().toISOString().split('T')[0]}.xlsx`)
+      pelerinsFiltrés.forEach(p => {
+        worksheet.addRow({
+          ref: p.reference || '-',
+          nom: getNomPelerin(p).toUpperCase(),
+          pass: p.num_passeport || '-',
+          devise: selectedDevise,
+          prix: p.prix_package || 0,
+          paye: p.total_paye || 0,
+          solde: p.soldeRestant,
+          cout_total: p.totalCout,
+          gain_reel: p.gainReel,
+          gain_prev: p.gainPrevisionnel,
+          marge: `${p.margePct}%`,
+          agence: getAgenceNom(p),
+        })
+      })
+
+      const buffer = await workbook.xlsx.writeBuffer()
+      const fileName = `Rentabilite ${selectedYear} ${selectedDevise} ${new Date().toISOString().split('T')[0]}.xlsx`
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+
+      if (isMobileOrNativeDevice()) {
+        await shareBlobNatively({
+          blob,
+          fileName,
+          title: `État Général ${selectedYear} (${selectedDevise})`,
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        })
+      } else {
+        await saveBlobToDevice({
+          blob,
+          fileName,
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        })
+      }
+      hapticSuccess()
+      nativeToast('Export Excel prêt', 'success')
+    } catch (err) {
+      console.error('[État Général] Erreur export Excel:', err)
+      hapticError()
+      nativeToast("Impossible d'exporter le fichier Excel", 'error')
+    } finally {
+      setExportingExcel(false)
+    }
   }
 
   if (loading) {
@@ -513,68 +554,85 @@ export default function EtatGeneralHajj() {
             <button
               type="button"
               onClick={exporterExcel}
+              disabled={exportingExcel}
               aria-label="Exporter Excel"
-              className={`h-10 rounded-full text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-200 shrink-0 cursor-pointer pointer-events-auto ${
+              className={`h-10 rounded-full text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-200 shrink-0 cursor-pointer pointer-events-auto disabled:opacity-60 ${
                 mobileTopScrolled
                   ? 'w-10 ap-float-icon-primary'
                   : 'px-3.5 bg-slate-900 text-white shadow-xs'
               }`}
             >
-              <Download size={15} />
+              {exportingExcel ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
               {!mobileTopScrolled && <span>Excel</span>}
             </button>
           </div>
         </div>
 
-        {/* 2. CORPS DE PAGE AÉRÉ */}
-        <div className="px-5 pt-4 space-y-4">
-          {/* Sélecteur de devise sobre (3 segments stricts FCFA | EUR | USD) */}
-          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 border border-slate-200/70 rounded-2xl">
-            {HAJJ_CURRENCIES.map(cur => {
-              const active = selectedDevise === cur.code
-              const count = deviseCounts[cur.code] ?? 0
-              return (
-                <button
-                  key={cur.code}
-                  type="button"
-                  onClick={() => {
-                    setSelectedDevise(cur.code)
-                    setFiltreAgence('toutes')
-                    setExpandedPelerinId(null)
-                    setMobileDetailPelerinId(null)
-                  }}
-                  className={`h-9 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer ${
-                    active ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-500'
-                  }`}
-                >
-                  <span>{cur.shortLabel}</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-slate-200/70 text-slate-500'
+        {/* 2. CORPS DE PAGE AÉRÉ & OPTIMISÉ CAPACITOR */}
+        <div className="px-4 pt-3.5 space-y-3.5">
+          {/* Sélecteur de campagne compact (mobile natif) */}
+          {availableYears.length > 1 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 pr-1">
+                <Calendar size={12} />
+                Campagne
+              </span>
+              {(['all', ...availableYears] as const).map((yr) => {
+                const active = String(selectedYear) === String(yr)
+                return (
+                  <button
+                    key={String(yr)}
+                    type="button"
+                    onClick={() => {
+                      hapticTap()
+                      setSelectedYear(yr === 'all' ? 'all' : Number(yr))
+                    }}
+                    className={`h-8 px-3 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 transition active:scale-95 cursor-pointer ${
+                      active
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-white border border-slate-200/80 text-slate-600'
                     }`}
                   >
-                    {count}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+                    {yr === 'all' ? 'Toutes' : yr}
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
-          {/* Carte Synthèse Trésorerie Hero sobre (palette réduite) */}
-          <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-md space-y-4">
+          {/* Sélecteur de devise fluide GPU (3 segments stricts FCFA | EUR | USD) */}
+          <SlidingSegmentedControl<HajjCurrency>
+            className="w-full"
+            size="md"
+            value={selectedDevise}
+            onChange={(next) => {
+              setSelectedDevise(next)
+              setFiltreAgence('toutes')
+              setExpandedPelerinId(null)
+              setMobileDetailPelerinId(null)
+            }}
+            options={HAJJ_CURRENCIES.map((cur) => ({
+              value: cur.code,
+              label: cur.shortLabel,
+              badge: deviseCounts[cur.code] ?? 0,
+            }))}
+          />
+
+          {/* Carte Synthèse Trésorerie Hero sobre (lisible même sur montants élevés) */}
+          <div className="bg-slate-900 text-white rounded-3xl p-4.5 shadow-sm space-y-3.5">
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                   Solde réel disponible
                 </p>
                 <p
-                  className={`text-[1.85rem] leading-none font-black tabular-nums tracking-tight mt-1.5 ${
+                  className={`text-2xl leading-tight font-black tabular-nums tracking-tight mt-1 break-words ${
                     statsGlobales.soldeCompteActuel >= 0 ? 'text-emerald-400' : 'text-rose-400'
                   }`}
                 >
                   {statsGlobales.soldeCompteActuel > 0 ? '+' : ''}
                   {statsGlobales.soldeCompteActuel.toLocaleString('fr-FR')}{' '}
-                  <span className="text-sm font-bold text-slate-400">{curSymbol}</span>
+                  <span className="text-xs font-bold text-slate-400">{curSymbol}</span>
                 </p>
               </div>
               <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-white/10 text-slate-200 shrink-0">
@@ -582,32 +640,31 @@ export default function EtatGeneralHajj() {
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-3.5 border-t border-white/10">
-              <div className="min-w-0">
+            <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-white/10">
+              <div className="min-w-0 rounded-2xl bg-white/8 px-3 py-2">
                 <p className="text-[10px] text-slate-400 font-semibold">Encaissé</p>
                 <p className="text-xs font-black text-white tabular-nums mt-0.5 truncate">
                   {statsGlobales.caEncaisse.toLocaleString('fr-FR')} {curShort}
                 </p>
               </div>
-              <div className="min-w-0 border-l border-white/10 pl-2.5">
+              <div className="min-w-0 rounded-2xl bg-white/8 px-3 py-2">
                 <p className="text-[10px] text-slate-400 font-semibold">Dépensé</p>
                 <p className="text-xs font-black text-slate-200 tabular-nums mt-0.5 truncate">
                   {statsGlobales.totalDepensesReelles.toLocaleString('fr-FR')} {curShort}
                 </p>
               </div>
-              <div className="min-w-0 border-l border-white/10 pl-2.5">
+              <div className="min-w-0 rounded-2xl bg-white/8 px-3 py-2">
                 <p className="text-[10px] text-slate-400 font-semibold">À percevoir</p>
                 <p className="text-xs font-black text-slate-200 tabular-nums mt-0.5 truncate">
                   {statsGlobales.soldeACollecter.toLocaleString('fr-FR')} {curShort}
                 </p>
               </div>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] pt-2.5 border-t border-white/10 text-slate-300">
-              <span>Marge finale estimée</span>
-              <span className="font-black text-white tabular-nums">
-                {statsGlobales.soldeComptePrevisionnel.toLocaleString('fr-FR')} {curShort}
-              </span>
+              <div className="min-w-0 rounded-2xl bg-white/8 px-3 py-2">
+                <p className="text-[10px] text-slate-400 font-semibold">Marge finale est.</p>
+                <p className="text-xs font-black text-white tabular-nums mt-0.5 truncate">
+                  {statsGlobales.soldeComptePrevisionnel.toLocaleString('fr-FR')} {curShort}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -640,7 +697,10 @@ export default function EtatGeneralHajj() {
             {listeAgences.length > 0 && (
               <button
                 type="button"
-                onClick={() => setMobileAgenceSheetOpen(true)}
+                onClick={() => {
+                  hapticTap()
+                  setMobileAgenceSheetOpen(true)
+                }}
                 aria-label="Filtrer par agence"
                 className={`relative w-12 h-12 shrink-0 rounded-2xl border shadow-xs flex items-center justify-center active:scale-95 transition cursor-pointer ${
                   filtreAgence !== 'toutes'
@@ -659,7 +719,7 @@ export default function EtatGeneralHajj() {
           </div>
 
           {/* Pills de rentabilité sur 1 seule ligne fluide */}
-          <div className="-mx-5 px-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="-mx-4 px-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {[
               { id: 'tous', label: `Tous (${pelerinsCalcules.length})` },
               { id: 'positif', label: 'Bénéficiaires' },
@@ -671,7 +731,10 @@ export default function EtatGeneralHajj() {
                 <button
                   key={f.id}
                   type="button"
-                  onClick={() => setFiltreRentabilite(f.id as any)}
+                  onClick={() => {
+                    hapticTap()
+                    setFiltreRentabilite(f.id as any)
+                  }}
                   className={`h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition active:scale-95 cursor-pointer ${
                     active
                       ? 'bg-slate-900 text-white shadow-xs'
@@ -709,100 +772,118 @@ export default function EtatGeneralHajj() {
               />
             </div>
           ) : (
-            <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden divide-y divide-slate-100">
-              {pelerinsFiltrés.map((p) => {
-                const estSolde = p.soldeRestant <= 0
-                const margePositive = p.gainReel >= 0
-                const nomPelerin = getNomPelerin(p)
-                const agenceNom = getAgenceNom(p)
-                const photoUrl = p.photo_url ? getPassportPublicUrl(p.photo_url) : null
+            <div className="space-y-3">
+              <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden divide-y divide-slate-100">
+                {pelerinsFiltrés.slice(0, visibleCount).map((p) => {
+                  const estSolde = p.soldeRestant <= 0
+                  const margePositive = p.gainReel >= 0
+                  const nomPelerin = getNomPelerin(p)
+                  const agenceNom = getAgenceNom(p)
+                  const photoUrl = p.photo_url ? getPassportPublicUrl(p.photo_url) : null
 
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setMobileDetailPelerinId(p.id)}
-                    className="w-full text-left px-4 py-3.5 space-y-2.5 active:bg-slate-50 transition cursor-pointer"
-                  >
-                    {/* Identité + Photo + Bénéfice encaissé */}
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 font-black text-xs flex items-center justify-center shrink-0 overflow-hidden">
-                        {photoUrl ? (
-                          <img src={photoUrl} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
-                        ) : (
-                          nomPelerin.charAt(0).toUpperCase() || 'P'
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="font-bold text-slate-900 text-sm truncate leading-snug">
-                          {nomPelerin}
-                        </h3>
-                        <p className="text-[11px] text-slate-400 font-medium truncate mt-0.5">
-                          {p.reference || 'DIRECT'} • {agenceNom}
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p
-                          className={`text-sm font-black tabular-nums flex items-center justify-end gap-0.5 ${
-                            margePositive ? 'text-emerald-700' : 'text-rose-600'
-                          }`}
-                        >
-                          {margePositive ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
-                          {p.gainReel > 0 ? '+' : ''}
-                          {p.gainReel.toLocaleString('fr-FR')}
-                        </p>
-                        <p className="text-[10px] font-semibold text-slate-400">{curShort} net</p>
-                      </div>
-                    </div>
-
-                    {/* 3 chiffres clés sobres + barre bleue */}
-                    <div className="space-y-1.5">
-                      <div className="grid grid-cols-3 gap-2 text-xs">
-                        <div>
-                          <span className="text-[10px] text-slate-400 font-semibold block">Versé</span>
-                          <span className="font-bold text-slate-900 tabular-nums">
-                            {(p.total_paye || 0).toLocaleString('fr-FR')} {curShort}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 font-semibold block">Charges</span>
-                          <span className="font-bold text-slate-600 tabular-nums">
-                            {p.totalCout.toLocaleString('fr-FR')} {curShort}
-                          </span>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-[10px] text-slate-400 font-semibold block">Reste</span>
-                          {estSolde ? (
-                            <span className="font-bold text-emerald-700">Soldé</span>
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        hapticTap()
+                        setMobileDetailPelerinId(p.id)
+                      }}
+                      className="cv-card w-full text-left px-4 py-3.5 space-y-2.5 active:bg-slate-50 transition cursor-pointer"
+                    >
+                      {/* Identité + Photo + Bénéfice encaissé */}
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 font-black text-xs flex items-center justify-center shrink-0 overflow-hidden">
+                          {photoUrl ? (
+                            <img src={photoUrl} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
                           ) : (
-                            <span className="font-bold text-slate-700 tabular-nums">
-                              {p.soldeRestant.toLocaleString('fr-FR')} {curShort}
-                            </span>
+                            nomPelerin.charAt(0).toUpperCase() || 'P'
                           )}
                         </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-bold text-slate-900 text-sm truncate leading-snug">
+                            {nomPelerin}
+                          </h3>
+                          <p className="text-[11px] text-slate-400 font-medium truncate mt-0.5">
+                            {p.reference || 'DIRECT'} • {agenceNom}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p
+                            className={`text-sm font-black tabular-nums flex items-center justify-end gap-0.5 ${
+                              margePositive ? 'text-emerald-700' : 'text-rose-600'
+                            }`}
+                          >
+                            {margePositive ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
+                            {p.gainReel > 0 ? '+' : ''}
+                            {p.gainReel.toLocaleString('fr-FR')}
+                          </p>
+                          <p className="text-[10px] font-semibold text-slate-400">{curShort} net</p>
+                        </div>
                       </div>
 
-                      <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-blue-600"
-                          style={{ width: `${p.reglementPct}%` }}
-                        />
-                      </div>
-                    </div>
+                      {/* 3 chiffres clés sobres + barre bleue */}
+                      <div className="space-y-1.5">
+                        <div className="grid grid-cols-3 gap-2 text-xs">
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-slate-400 font-semibold block">Versé</span>
+                            <span className="font-bold text-slate-900 tabular-nums truncate block">
+                              {(p.total_paye || 0).toLocaleString('fr-FR')} {curShort}
+                            </span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-slate-400 font-semibold block">Charges</span>
+                            <span className="font-bold text-slate-600 tabular-nums truncate block">
+                              {p.totalCout.toLocaleString('fr-FR')} {curShort}
+                            </span>
+                          </div>
+                          <div className="text-right min-w-0">
+                            <span className="text-[10px] text-slate-400 font-semibold block">Reste</span>
+                            {estSolde ? (
+                              <span className="font-bold text-emerald-700">Soldé</span>
+                            ) : (
+                              <span className="font-bold text-slate-700 tabular-nums truncate block">
+                                {p.soldeRestant.toLocaleString('fr-FR')} {curShort}
+                              </span>
+                            )}
+                          </div>
+                        </div>
 
-                    {/* Pied discret */}
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
-                      <span className="font-semibold flex items-center gap-1.5">
-                        <Receipt size={12} className="text-blue-600" />
-                        {p.imputationsCount} charge{p.imputationsCount > 1 ? 's' : ''}
-                      </span>
-                      <span className="font-bold text-slate-700 flex items-center gap-0.5">
-                        Détail <ChevronRight size={13} className="text-slate-400" />
-                      </span>
-                    </div>
-                  </button>
-                )
-              })}
+                        <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-blue-600"
+                            style={{ width: `${p.reglementPct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Pied discret */}
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span className="font-semibold flex items-center gap-1.5">
+                          <Receipt size={12} className="text-blue-600" />
+                          {p.imputationsCount} charge{p.imputationsCount > 1 ? 's' : ''}
+                        </span>
+                        <span className="font-bold text-slate-700 flex items-center gap-0.5">
+                          Détail <ChevronRight size={13} className="text-slate-400" />
+                        </span>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {pelerinsFiltrés.length > visibleCount && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticTap()
+                    setVisibleCount((v) => v + 30)
+                  }}
+                  className="w-full h-11 rounded-2xl bg-white border border-slate-200/80 text-xs font-black text-slate-700 active:scale-[0.98] transition cursor-pointer"
+                >
+                  Afficher plus ({pelerinsFiltrés.length - visibleCount} restants)
+                </button>
+              )}
             </div>
           )}
         </div>
