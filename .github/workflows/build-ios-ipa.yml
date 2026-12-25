@@ -1,0 +1,202 @@
+name: Build iOS IPA (Agence Pro)
+
+on:
+  workflow_dispatch:
+    inputs:
+      signing_mode:
+        description: "Mode de signature (unsigned = gratuit/Sideloadly, signed = compte Apple Developer)"
+        type: choice
+        required: true
+        default: unsigned
+        options:
+          - unsigned
+          - signed
+      export_method:
+        description: "Méthode d'export (uniquement si signing_mode = signed)"
+        type: choice
+        required: false
+        default: ad-hoc
+        options:
+          - ad-hoc
+          - app-store-connect
+      version_name:
+        description: "Version affichée de l'app (ex: 2.12.0)"
+        type: string
+        required: true
+        default: "2.12.0"
+
+jobs:
+  build-ios-ipa:
+    name: Compiler AgencePro.ipa sur macOS
+    runs-on: macos-15
+    timeout-minutes: 35
+
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_POWERSYNC_URL: ${{ secrets.NEXT_PUBLIC_POWERSYNC_URL }}
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+      NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+      NEXT_PUBLIC_APP_VERSION: ${{ inputs.version_name }}
+
+    steps:
+      - name: Vérifier les secrets publics Next.js
+        run: |
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Secrets manquants dans GitHub (Settings -> Secrets and variables -> Actions) : ajoute NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY et NEXT_PUBLIC_POWERSYNC_URL."
+            exit 1
+          fi
+
+      - name: Cloner le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Installer les dépendances npm
+        run: npm ci
+
+      - name: Générer l'export statique Next.js (out/)
+        run: npm run build:static
+
+      - name: Synchroniser Capacitor iOS (plugins & assets)
+        run: npx cap sync ios
+
+      - name: Vérifier Xcode et résoudre les packages Swift (SPM)
+        run: |
+          xcodebuild -version
+          xcodebuild -resolvePackageDependencies \
+            -project ios/App/App.xcodeproj \
+            -scheme App
+
+      - name: Compiler l'application iOS (mode unsigned - gratuit)
+        if: ${{ inputs.signing_mode == 'unsigned' }}
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION="${{ inputs.version_name }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            build
+
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/App.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::App.app introuvable après compilation."
+            exit 1
+          fi
+
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -qry "../../AgencePro-${{ inputs.version_name }}-unsigned.ipa" Payload
+          cd ../..
+          ls -lh "AgencePro-${{ inputs.version_name }}-unsigned.ipa"
+
+      - name: Installer le certificat Apple et le profil (mode signed)
+        if: ${{ inputs.signing_mode == 'signed' }}
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ runner.temp }}-ap-keychain
+        run: |
+          if [ -z "$APPLE_CERTIFICATE_BASE64" ] || [ -z "$APPLE_PROVISIONING_PROFILE_BASE64" ] || [ -z "${{ secrets.APPLE_TEAM_ID }}" ]; then
+            echo "::error::Secrets Apple Developer manquants : APPLE_CERTIFICATE_BASE64, APPLE_CERTIFICATE_PASSWORD, APPLE_PROVISIONING_PROFILE_BASE64 et APPLE_TEAM_ID."
+            exit 1
+          fi
+
+          CERT_PATH="$RUNNER_TEMP/build_certificate.p12"
+          PP_PATH="$RUNNER_TEMP/build_pp.mobileprovision"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+
+          echo -n "$APPLE_CERTIFICATE_BASE64" | base64 --decode -o "$CERT_PATH"
+          echo -n "$APPLE_PROVISIONING_PROFILE_BASE64" | base64 --decode -o "$PP_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i "$PP_PATH")")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin <<< "$(security cms -D -i "$PP_PATH")")
+          cp "$PP_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+          echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
+          echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+
+      - name: Archiver et exporter l'IPA signé (mode signed)
+        if: ${{ inputs.signing_mode == 'signed' }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath build/AgencePro.xcarchive \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            MARKETING_VERSION="${{ inputs.version_name }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            archive
+
+          cat <<EOF | sed 's/^          //' > build/ExportOptions.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>${{ inputs.export_method }}</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.agencepro.app</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild -exportArchive \
+            -archivePath build/AgencePro.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export
+
+          IPA_FILE=$(find build/export -name "*.ipa" | head -n 1)
+          cp "$IPA_FILE" "AgencePro-${{ inputs.version_name }}-signed.ipa"
+          ls -lh "AgencePro-${{ inputs.version_name }}-signed.ipa"
+
+      - name: Nettoyer le trousseau temporaire
+        if: always() && inputs.signing_mode == 'signed'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" || true
+          rm -f "$RUNNER_TEMP/build_certificate.p12" "$RUNNER_TEMP/build_pp.mobileprovision"
+
+      - name: Publier l'artefact IPA téléchargeable
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgencePro-iOS-${{ inputs.version_name }}-${{ inputs.signing_mode }}
+          path: AgencePro-${{ inputs.version_name }}-${{ inputs.signing_mode }}.ipa
+          retention-days: 30
+          if-no-files-found: error
