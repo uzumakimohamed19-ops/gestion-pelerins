@@ -15,6 +15,7 @@ import Link from 'next/link'
 
 import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
+import { notifyDirectorActivity } from '@/lib/directorAlerts'
 import { getPassportPublicUrl, uploadPassportFile } from '@/lib/hajjPassport'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
@@ -503,6 +504,18 @@ export default function DetailsPelerin() {
       setPaymentForm({ amount: '', paymentMode: 'ESPECES', paymentDate: new Date().toISOString().slice(0, 10), notes: '' })
       hapticSuccess()
       setShowReceiptModal(true)
+
+      // Notification temps réel + Push à la Direction (PC & téléphone)
+      void notifyDirectorActivity({
+        kind: 'payment',
+        agenceId: p.agence_id || null,
+        subjectName: `${p.prenom || ''} ${p.nom_complet || ''}`.trim() || 'Pèlerin',
+        amountLabel: formatHajjMoney(amount, pelerinDevise),
+        detail: insertedPayment.payment_mode,
+        url: `/hajj/pelerin?id=${p.id}`,
+        actorName: recordedByName,
+        actorRole: recordedByRole,
+      })
     } catch (error: any) {
       console.error('Erreur enregistrement paiement', error)
       nativeToast(error.message || 'Impossible d’enregistrer le paiement.', 'error')

@@ -6,6 +6,8 @@ import { supabase, getUser } from '../../../lib/supabase'
 import { useRouter } from 'next/navigation'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { hapticSuccess } from '@/lib/nativeHaptics'
+import { useWorkProfile } from '@/lib/ProfileContext'
+import { notifyDirectorActivity } from '@/lib/directorAlerts'
 import {
   ArrowLeft, Save, Wallet, Plane, Globe, Receipt, FileText,
   User, Layers, CheckCircle, Clock, XCircle, Coins, Plus,
@@ -632,6 +634,7 @@ function ModalRecu({
 export default function NouvelleOperation() {
   const db = usePowerSync()
   const router = useRouter()
+  const { profile: workProfile } = useWorkProfile()
   const [loading, setLoading] = useState(false)
   const [showRecu, setShowRecu] = useState(false)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
@@ -995,6 +998,18 @@ export default function NouvelleOperation() {
       )
       hapticSuccess()
       setShowRecu(true)
+
+      const montantAlert = Number(montantVerseInput.raw || prixVente.raw || 0)
+      void notifyDirectorActivity({
+        kind: 'agence_operation',
+        agenceId: (payload as any).agence_id || null,
+        subjectName: nomClientFinal || 'Client',
+        amountLabel: montantAlert > 0 ? `${montantAlert.toLocaleString('fr-FR')} FCFA` : null,
+        detail: formData.type_activite || null,
+        url: '/agence/journal',
+        actorName: workProfile?.name,
+        actorRole: workProfile?.profile_type,
+      })
     } catch (err: any) {
       nativeToast("Erreur lors de l'enregistrement : " + (err?.message || 'Erreur SQL'), 'error')
     }

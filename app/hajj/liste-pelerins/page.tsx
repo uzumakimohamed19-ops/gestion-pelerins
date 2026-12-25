@@ -5,6 +5,7 @@ import { requireSupabaseRows, supabase, getUser } from '@/lib/supabase'
 import { useYear } from '@/lib/YearContext'
 import { useUI } from '@/lib/UIContext'
 import { useWorkProfile } from '@/lib/ProfileContext'
+import { notifyDirectorActivity } from '@/lib/directorAlerts'
 import { YearSelector } from '@/components/YearSelector'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -1087,6 +1088,17 @@ export default function ListePelerins() {
       setQuickViewPelerin({ ...quickViewPelerin, total_paye: nextTotal })
       setQuickPaymentMontant('')
       showToast('Versement enregistré avec succès')
+
+      // Notification temps réel + Push à la Direction (PC & téléphone)
+      void notifyDirectorActivity({
+        kind: 'payment',
+        subjectName: `${quickViewPelerin.prenom || ''} ${quickViewPelerin.nom_complet || ''}`.trim() || 'Pèlerin',
+        amountLabel: formatHajjMoney(amount, quickViewPelerin.devise),
+        detail: 'Espèces',
+        url: `/hajj/pelerin?id=${quickViewPelerin.id}`,
+        actorName: workProfile?.name,
+        actorRole: workProfile?.profile_type,
+      })
     } catch (err) {
       console.error(err)
       showToast("Erreur lors de l'enregistrement.", 'error')

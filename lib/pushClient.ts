@@ -233,6 +233,24 @@ export async function subscribeToPush(options?: {
     Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Bamako'
   const activeCampagne = await getSelectedHajjCampagne()
 
+function buildTaggedUserAgent(): string {
+  const base = (typeof navigator !== 'undefined' ? navigator.userAgent : 'web').slice(0, 200)
+  try {
+    const level = localStorage.getItem('compta_access_level')
+    const roleTag =
+      level === 'full'
+        ? '[role:direction]'
+        : level === 'restricted'
+          ? '[role:intermediaire]'
+          : level === 'none'
+            ? '[role:agent]'
+            : ''
+    return roleTag ? `${roleTag} ${base}`.slice(0, 240) : base
+  } catch {
+    return base
+  }
+}
+
   const res = await fetch('/api/push/subscribe', {
     method: 'POST',
     headers: {
@@ -244,7 +262,7 @@ export async function subscribeToPush(options?: {
       p256dh,
       auth,
       platform: env.platform,
-      user_agent: navigator.userAgent.slice(0, 240),
+      user_agent: buildTaggedUserAgent(),
       morning_enabled: options?.morning_enabled ?? true,
       evening_enabled: options?.evening_enabled ?? true,
       timezone,

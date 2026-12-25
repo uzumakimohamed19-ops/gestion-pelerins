@@ -8,6 +8,7 @@ import NativeFeedbackProvider from '@/components/NativeFeedbackProvider'
 import NativeMobileExperience from '@/components/NativeMobileExperience'
 import NativeAmountKeypad from '@/components/NativeAmountKeypad'
 import NativeShortcutHandler from '@/components/NativeShortcutHandler'
+import DirectorAlertListener from '@/components/DirectorAlertListener'
 import PrivacyBlurShield from '@/components/PrivacyBlurShield'
 import ClientPowerSyncWrapper from '@/components/ClientPowerSyncWrapper'
 import AppCacheGuard from '@/components/AppCacheGuard'
@@ -168,6 +169,7 @@ export default function RootLayout({
                     <NativeMobileExperience />
                     <NativeAmountKeypad />
                     <NativeShortcutHandler />
+                    <DirectorAlertListener />
                     <PrivacyBlurShield />
                     <ThemeColorSync />
 

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Capacitor } from '@capacitor/core'
 import { Bell, X, Share, PlusSquare, Loader2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { useWorkProfile } from '@/lib/ProfileContext'
 import {
   detectPushEnvironment,
   getCurrentBrowserSubscription,
@@ -33,6 +34,7 @@ const RESYNC_INTERVAL_MS = 24 * 60 * 60 * 1000 // Resynchronise l'endpoint push 
 export default function PushActivityTracker() {
   const pathname = usePathname()
   const router = useRouter()
+  const { profile } = useWorkProfile()
   const [showPermissionBanner, setShowPermissionBanner] = useState(false)
   const [showIosGuide, setShowIosGuide] = useState(false)
   const [activating, setActivating] = useState(false)
@@ -75,12 +77,15 @@ export default function PushActivityTracker() {
         if (!env.supported) return
 
         // 3. Si déjà autorisé : s'assurer que l'appareil est abonné ET resynchronisé toutes les 24h
-        //    (répare automatiquement un endpoint tourné pendant une longue veille)
+        //    ou dès qu'un profil différent (ex: Direction) est activé sur cet appareil
         if (env.permission === 'granted') {
           const existing = await getCurrentBrowserSubscription()
           const lastResync = Number(localStorage.getItem(LAST_RESYNC_KEY) || '0')
-          if (!existing || Date.now() - lastResync > RESYNC_INTERVAL_MS) {
+          const currentRoleTag = profile?.profile_type || 'none'
+          const lastRoleTag = localStorage.getItem('agencepro_push_last_role_tag') || ''
+          if (!existing || Date.now() - lastResync > RESYNC_INTERVAL_MS || lastRoleTag !== currentRoleTag) {
             localStorage.setItem(LAST_RESYNC_KEY, String(Date.now()))
+            localStorage.setItem('agencepro_push_last_role_tag', currentRoleTag)
             await subscribeToPush({ morning_enabled: true, evening_enabled: true }).catch(() => {})
           }
           return
@@ -150,7 +155,7 @@ export default function PushActivityTracker() {
       document.removeEventListener('visibilitychange', handleVisibility)
       window.removeEventListener('agencepro:year-changed', handleYearChanged)
     }
-  }, [pathname])
+  }, [pathname, profile?.profile_type, router])
 
   const handleAllowClick = async () => {
     setActivating(true)

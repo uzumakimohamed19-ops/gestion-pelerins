@@ -521,20 +521,20 @@ export default function EtatGeneralHajj() {
     : []
 
   return (
-    <div className="min-h-screen bg-slate-50 w-full min-w-0 overflow-x-hidden text-slate-800">
+    <div className="min-h-screen bg-slate-50 w-full min-w-0 overflow-x-clip text-slate-800">
       {/* =================================================================== */}
       {/* 📱 VERSION MOBILE NATIVE — EN-TÊTE FLOTTANT STYLE iOS (`md:hidden`) */}
       {/* =================================================================== */}
       <div className="md:hidden pb-28">
-        {/* 1. EN-TÊTE FLOTTANT : complet en haut, icône Excel seule au défilement */}
-        <div
-          className={`px-5 sticky top-0 z-30 transition-all duration-200 ${
+        {/* 1. EN-TÊTE FLOTTANT : complet en haut, icône circulaire seule au défilement */}
+        <header
+          className={`sticky top-0 z-30 px-4 transition-colors duration-200 ${
             mobileTopScrolled
-              ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
-              : 'bg-white border-b border-slate-100 pt-4 pb-3.5'
+              ? 'bg-transparent border-b border-transparent py-2.5 pointer-events-none'
+              : 'bg-white border-b border-slate-100 py-3.5'
           }`}
         >
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 min-h-[42px]">
             <div
               className={`min-w-0 transition-all duration-200 ${
                 mobileTopScrolled
@@ -542,31 +542,62 @@ export default function EtatGeneralHajj() {
                   : 'opacity-100 translate-y-0'
               }`}
             >
-              <h1 className="text-2xl font-black text-blue-600 tracking-tight leading-none">
-                État Général
-              </h1>
-              <p className="text-xs font-semibold text-slate-400 mt-1 truncate">
-                {selectedYear === 'all' ? 'Toutes campagnes' : `Campagne ${selectedYear}`} • {pelerins.length} pèlerin
-                {pelerins.length > 1 ? 's' : ''}
+              <div className="flex items-center gap-2">
+                <h1 className="text-[21px] font-black text-slate-900 tracking-tight leading-none truncate">
+                  État Général
+                </h1>
+                <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[10px] font-black tabular-nums shrink-0">
+                  {pelerins.length}
+                </span>
+              </div>
+              <p className="text-[11px] font-semibold text-slate-400 mt-1 truncate">
+                {selectedYear === 'all' ? 'Toutes campagnes' : `Campagne ${selectedYear}`} • {HAJJ_CURRENCY_MAP[selectedDevise].shortLabel}
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={exporterExcel}
-              disabled={exportingExcel}
-              aria-label="Exporter Excel"
-              className={`h-10 rounded-full text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-200 shrink-0 cursor-pointer pointer-events-auto disabled:opacity-60 ${
-                mobileTopScrolled
-                  ? 'w-10 ap-float-icon-primary'
-                  : 'px-3.5 bg-slate-900 text-white shadow-xs'
-              }`}
-            >
-              {exportingExcel ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-              {!mobileTopScrolled && <span>Excel</span>}
-            </button>
+            <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
+              {listeAgences.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticTap()
+                    setMobileAgenceSheetOpen(true)
+                  }}
+                  aria-label="Filtrer par agence"
+                  className={`relative w-10 h-10 rounded-full flex items-center justify-center active:scale-90 transition-all duration-200 cursor-pointer ${
+                    mobileTopScrolled
+                      ? 'ap-float-icon'
+                      : filtreAgence !== 'toutes'
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  <SlidersHorizontal size={16} />
+                  {filtreAgence !== 'toutes' && (
+                    <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-blue-600 text-white text-[8px] font-black flex items-center justify-center ring-2 ring-white">
+                      1
+                    </span>
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={exporterExcel}
+                disabled={exportingExcel}
+                aria-label="Exporter Excel"
+                className={`h-10 rounded-full text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-200 shrink-0 cursor-pointer disabled:opacity-60 ${
+                  mobileTopScrolled
+                    ? 'w-10 ap-float-icon-primary'
+                    : 'px-3.5 bg-blue-600 text-white'
+                }`}
+              >
+                {exportingExcel ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+                {!mobileTopScrolled && <span>Excel</span>}
+              </button>
+            </div>
           </div>
-        </div>
+        </header>
 
         {/* 2. CORPS DE PAGE AÉRÉ & OPTIMISÉ CAPACITOR */}
         <div className="px-4 pt-3.5 space-y-3.5">
@@ -1096,31 +1127,42 @@ export default function EtatGeneralHajj() {
       </div>
 
       {/* =================================================================== */}
-      {/* 💻 VERSION PC / TABLETTE (100% INCHANGÉE `hidden md:block`)         */}
+      {/* 💻 VERSION PC / TABLETTE (`hidden md:block`)                         */}
       {/* =================================================================== */}
-      <div className="hidden md:block max-w-[1600px] mx-auto px-4 sm:px-6 py-6 bg-slate-50 min-h-screen w-full min-w-0 overflow-x-hidden text-slate-800">
+      <div className="hidden md:block max-w-[1440px] mx-auto px-5 lg:px-7 py-6 bg-slate-50 min-h-screen w-full min-w-0 overflow-x-clip text-slate-800">
       
-      {/* ── EN-TÊTE PRINCIPAL ── */}
-      <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4 mb-4">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2 flex-wrap">
-            <BarChart3 className="text-blue-600 shrink-0" size={26} />
-            <span className="break-words">État Général & Rentabilité — {selectedYear}</span>
-            <span className={`text-xs px-2.5 py-1 rounded-xl border font-black uppercase ${HAJJ_CURRENCY_MAP[selectedDevise].badgeClass}`}>
-              {HAJJ_CURRENCY_MAP[selectedDevise].label}
-            </span>
-          </h1>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
-            État séparé par devise — recettes, charges et rentabilité uniquement en {HAJJ_CURRENCY_MAP[selectedDevise].label}.
-          </p>
+      {/* ── EN-TÊTE PRINCIPAL STRUCTURÉ ── */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 px-5 py-4 mb-5 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <BarChart3 size={22} />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-xl font-black text-slate-900 tracking-tight leading-tight">
+                État Général & Rentabilité
+              </h1>
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">
+                {selectedYear === 'all' ? 'Toutes campagnes' : `Campagne ${selectedYear}`}
+              </span>
+              <span className={`text-[11px] px-2.5 py-0.5 rounded-full border font-black uppercase ${HAJJ_CURRENCY_MAP[selectedDevise].badgeClass}`}>
+                {HAJJ_CURRENCY_MAP[selectedDevise].shortLabel}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
+              Recettes, charges imputées et marge nette isolées en {HAJJ_CURRENCY_MAP[selectedDevise].label} ({pelerins.length} dossier{pelerins.length > 1 ? 's' : ''})
+            </p>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 shrink-0">
           <YearSelector />
           <button 
             onClick={exporterExcel}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition-colors shadow-xs active:scale-95 max-w-full cursor-pointer"
+            disabled={exportingExcel}
+            className="h-10 flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-xl text-xs font-bold transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
           >
-            <Download size={14} /> Exporter {selectedDevise} (.xlsx)
+            {exportingExcel ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+            <span>Exporter {selectedDevise} (.xlsx)</span>
           </button>
         </div>
       </div>

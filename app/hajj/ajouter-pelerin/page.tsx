@@ -47,6 +47,7 @@ import {
   type HajjCurrency,
 } from '@/lib/hajjCurrency'
 import { useWorkProfile } from '@/lib/ProfileContext'
+import { notifyDirectorActivity } from '@/lib/directorAlerts'
 import { useUI } from '@/lib/UIContext'
 import { useYear } from '@/lib/YearContext'
 import {
@@ -1417,6 +1418,18 @@ export default function AjouterPelerin() {
       } catch {}
 
       const createdFullName = `${nom.trim().toUpperCase()} ${prenom.trim().toUpperCase()}`.trim()
+
+      // Notification temps réel + Push à la Direction (PC & téléphone)
+      void notifyDirectorActivity({
+        kind: 'new_pelerin',
+        agenceId,
+        subjectName: createdFullName,
+        amountLabel: paye > 0 ? formatHajjMoney(paye, devise) : null,
+        url: `/hajj/pelerin?id=${newId}`,
+        actorName: workProfile?.name,
+        actorRole: workProfile?.profile_type,
+      })
+
       if (saveAndContinueRef.current) {
         saveAndContinueRef.current = false
         resetForm(true)
