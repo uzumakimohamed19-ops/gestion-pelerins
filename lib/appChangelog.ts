@@ -5,8 +5,8 @@ export interface ChangelogItem {
   description: string
 }
 
-export const APP_RELEASE_VERSION = '2.13.1'
-export const APP_RELEASE_CODENAME = 'Alertes Direction Temps Réel, Clavier 0 ms & État Général'
+export const APP_RELEASE_VERSION = '2.13.2'
+export const APP_RELEASE_CODENAME = 'Téléchargements Natifs, Splash Netflix & PIN PC'
 export const APP_DEV_NAME = 'Mohamed Koné'
 export const APP_DEV_ROLE = 'Développeur Full Stack'
 
@@ -15,31 +15,31 @@ export const APP_DEV_ROLE = 'Développeur Full Stack'
  */
 export const APP_RELEASE_HIGHLIGHTS: ChangelogItem[] = [
   {
-    id: 'director-live-alerts',
-    tag: 'Direction',
-    title: 'Alertes instantanées PC & téléphone à chaque encaissement ou ajout',
+    id: 'native-download-center',
+    tag: 'Téléchargements',
+    title: 'Téléchargements natifs sans Chrome + Mes téléchargements',
     description:
-      'La Direction reçoit immédiatement une notification (temps réel + Push) à chaque encaissement ou ajout de pèlerin, en précisant exactement qui a effectué la saisie.',
+      'Enregistrement direct dans Téléchargements/AgencePro via MediaStore, barre de progression en temps réel, ouverture directe dans le lecteur natif, aperçu intégré PWA et historique dans le menu.',
   },
   {
-    id: 'keypad-v2',
-    tag: 'Clavier',
-    title: 'Clavier montants compact & frappe instantanée 0 ms',
+    id: 'netflix-splash',
+    tag: 'Démarrage',
+    title: 'Ouverture cinématographique sobre façon Netflix (1,6 s)',
     description:
-      'Nouveau clavier bancaire compact avec bouton OK intégré en haut, frappe sans latence, appui long sur Effacer et fermeture douce au tap extérieur.',
+      'Nouvelle animation d’ouverture minimaliste 60 FPS avec la police géométrique Plus Jakarta Sans et sortie en zoom-avant rapide.',
   },
   {
-    id: 'etat-general-header',
-    tag: 'Interface',
-    title: 'En-tête État général corrigé & fluide (Mobile & PC)',
+    id: 'pc-pin-priority',
+    tag: 'Confort PC',
+    title: 'Priorité au code PIN sur PC (biométrie conservée sur mobile)',
     description:
-      'Correction du sticky mobile avec icônes flottantes au défilement et nouveau bandeau PC structuré et équilibré.',
+      'Sur ordinateur, le pavé PIN s’ouvre immédiatement pour la saisie au clavier physique tout en gardant la biométrie en option.',
   },
   {
-    id: 'supabase-fast-apk',
-    tag: 'Vitesse',
-    title: 'APK allégé (35 Mo) & téléchargement rapide via CDN Supabase',
+    id: 'director-live-keypad',
+    tag: 'Direction & Clavier',
+    title: 'Alertes Direction temps réel, clavier montants 0 ms & État général',
     description:
-      'Téléchargement in-app accéléré (tampon 256 Ko + CDN Supabase) et correction définitive du crash notifications Android.',
+      'Notifications instantanées Direction avec auteur exact à chaque encaissement ou ajout, clavier montants compact ultra-réactif et en-tête État général optimisé.',
   },
 ]
