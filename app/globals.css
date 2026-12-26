@@ -96,15 +96,15 @@ html[data-keyboard-open="1"] [data-mobile-bottom-nav="true"] {
   }
 }
 
-/* Masquer proprement les scrollbars sur les rubans horizontaux natifs mobile */
+/* Masquer proprement les scrollbars sur les rubans horizontaux et tiroirs de navigation */
 .no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
 }
 .no-scrollbar::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 /* 🔒 2. ANTI-ZOOM FOCUS IOS : force 16px sur inputs pour empêcher Safari de zoomer */
@@ -946,17 +946,46 @@ body {
   background: #cbd5e1;
 }
 
-/* ── Animations natives 60fps — Splash Screen minimaliste façon Netflix ── */
-@keyframes ap-nf-word-in {
+/* ── Animations natives 60fps — Splash Screen écriture progressive cinématographique ── */
+@keyframes ap-nf-stage-zoom {
+  0% {
+    transform: scale(0.93);
+  }
+  100% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes ap-nf-letter-write {
   0% {
     opacity: 0;
-    transform: scale(0.86);
-    letter-spacing: 0.08em;
+    clip-path: inset(0 100% 0 0);
+    transform: translate3d(-8px, 10px, 0) scale(0.88);
+  }
+  45% {
+    opacity: 1;
   }
   100% {
     opacity: 1;
-    transform: scale(1);
-    letter-spacing: -0.045em;
+    clip-path: inset(0 0% 0 0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ap-nf-sheen-pass {
+  0% {
+    opacity: 0;
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  20% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(260%) skewX(-22deg);
   }
 }
 
@@ -964,6 +993,9 @@ body {
   0% {
     opacity: 0;
     transform: scaleX(0);
+  }
+  12% {
+    opacity: 1;
   }
   100% {
     opacity: 1;
@@ -974,7 +1006,7 @@ body {
 @keyframes ap-nf-sub-in {
   0% {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
@@ -982,19 +1014,49 @@ body {
   }
 }
 
-.ap-nf-wordmark {
-  animation: ap-nf-word-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.ap-nf-stage {
+  animation: ap-nf-stage-zoom 1550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.ap-nf-letter {
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  animation: ap-nf-letter-write 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity, clip-path;
+}
+
+.ap-nf-sheen {
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: ap-nf-sheen-pass 540ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 980ms both;
   will-change: transform, opacity;
 }
 
+html.dark .ap-nf-sheen {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(96, 165, 250, 0.32) 50%,
+    transparent 100%
+  );
+}
+
 .ap-nf-bar {
-  transform-origin: center;
-  animation: ap-nf-bar-draw 460ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+  transform-origin: left center;
+  animation: ap-nf-bar-draw 920ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
   will-change: transform, opacity;
 }
 
 .ap-nf-sub {
-  animation: ap-nf-sub-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+  animation: ap-nf-sub-in 400ms cubic-bezier(0.22, 1, 0.36, 1) 920ms both;
   will-change: transform, opacity;
 }
 

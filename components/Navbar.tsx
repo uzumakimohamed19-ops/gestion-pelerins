@@ -192,7 +192,7 @@ export default function Navbar() {
 
       {/* 💻 DESKTOP SIDEBAR */}
       <nav
-        className={`hidden lg:flex flex-col justify-between w-64 fixed top-0 bottom-0 left-0 z-50 p-6 print:hidden overflow-y-auto overflow-x-hidden ${
+        className={`hidden lg:flex flex-col justify-between w-64 fixed top-0 bottom-0 left-0 z-50 p-6 print:hidden overflow-y-auto overflow-x-hidden no-scrollbar ${
           isDark
             ? 'bg-[#161920]'
             : 'bg-gradient-to-b from-[#4A7DF0] via-[#6E97F2] to-[#DCE7FC]'
@@ -539,7 +539,7 @@ export default function Navbar() {
         <div
           ref={mobileDrawerRef}
           {...mobileDrawerSwipe}
-          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.25rem] border-t px-6 pt-1 max-h-[85vh] overflow-y-auto overscroll-contain transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]
+          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.25rem] border-t px-6 pt-1 max-h-[85vh] overflow-y-auto no-scrollbar overscroll-contain transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]
             ${isDark ? 'bg-[#161920] border-[#242935]' : 'bg-white border-slate-100 shadow-2xl'}
             ${isMenuOpen ? 'translate-y-0' : 'translate-y-full pointer-events-none'}`}
           style={{

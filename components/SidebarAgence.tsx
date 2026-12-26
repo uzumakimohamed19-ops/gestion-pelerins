@@ -208,7 +208,7 @@ export default function NavbarAgence() {
       `}</style>
 
       {/* --- 💻 DESKTOP SIDEBAR --- */}
-      <nav className={`hidden md:flex flex-col justify-between w-64 fixed top-0 bottom-0 left-0 z-50 p-6 print:hidden overflow-y-auto transition-colors duration-150 ${
+      <nav className={`hidden md:flex flex-col justify-between w-64 fixed top-0 bottom-0 left-0 z-50 p-6 print:hidden overflow-y-auto no-scrollbar transition-colors duration-150 ${
         isDark 
           ? 'bg-gradient-to-b from-[#1C1C1E] via-[#161618] to-[#0E0E10] border-r border-[#2C2C2E]' 
           : 'bg-gradient-to-b from-emerald-600 via-emerald-500 to-emerald-100'
@@ -453,9 +453,9 @@ export default function NavbarAgence() {
 
         {/* TIROIR DE NAVIGATION MOBILE */}
         <div 
-          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.5rem] border-t shadow-2xl p-6 max-h-[78vh] overflow-y-auto transition-transform duration-500 cubic-bezier(0.32, 0.94, 0.6, 1)
+          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.5rem] border-t shadow-2xl p-6 max-h-[78vh] overflow-y-auto no-scrollbar transition-transform duration-500 cubic-bezier(0.32, 0.94, 0.6, 1)
             ${isDark ? 'bg-[#1C1C1E] border-[#2C2C2E]' : 'bg-white border-slate-100'}
-            ${isMenuOpen ? 'translate-y-0' : 'translate-y-full'}`}
+            ${isMenuOpen ? 'translate-y-0' : 'translate-y-full pointer-events-none'}`}
           style={{
             paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom))',
           }}

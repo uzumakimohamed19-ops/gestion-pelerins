@@ -6,7 +6,7 @@ export interface ChangelogItem {
 }
 
 export const APP_RELEASE_VERSION = '2.13.2'
-export const APP_RELEASE_CODENAME = 'Téléchargements Natifs, Splash Netflix & PIN PC'
+export const APP_RELEASE_CODENAME = 'Téléchargements Natifs, Changement d’Animation & PIN PC'
 export const APP_DEV_NAME = 'Mohamed Koné'
 export const APP_DEV_ROLE = 'Développeur Full Stack'
 
@@ -22,11 +22,11 @@ export const APP_RELEASE_HIGHLIGHTS: ChangelogItem[] = [
       'Enregistrement direct dans Téléchargements/AgencePro via MediaStore, barre de progression en temps réel, ouverture directe dans le lecteur natif, aperçu intégré PWA et historique dans le menu.',
   },
   {
-    id: 'netflix-splash',
+    id: 'launch-animation',
     tag: 'Démarrage',
-    title: 'Ouverture cinématographique sobre façon Netflix (1,6 s)',
+    title: 'Changement d’animation au démarrage',
     description:
-      'Nouvelle animation d’ouverture minimaliste 60 FPS avec la police géométrique Plus Jakarta Sans et sortie en zoom-avant rapide.',
+      'Nouvelle animation d’ouverture fluide avec écriture progressive du texte et transition en zoom-avant.',
   },
   {
     id: 'pc-pin-priority',
