@@ -946,7 +946,58 @@ body {
   background: #cbd5e1;
 }
 
-/* ── Animations natives 60fps — Splash Screen signature Agence Pro ── */
+/* ── Animations natives 60fps — Splash Screen minimaliste façon Netflix ── */
+@keyframes ap-nf-word-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+    letter-spacing: 0.08em;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    letter-spacing: -0.045em;
+  }
+}
+
+@keyframes ap-nf-bar-draw {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ap-nf-sub-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ap-nf-wordmark {
+  animation: ap-nf-word-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.ap-nf-bar {
+  transform-origin: center;
+  animation: ap-nf-bar-draw 460ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+  will-change: transform, opacity;
+}
+
+.ap-nf-sub {
+  animation: ap-nf-sub-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+  will-change: transform, opacity;
+}
+
 .ap-splash-surface {
   background-color: #ffffff !important;
   color: #061a44 !important;

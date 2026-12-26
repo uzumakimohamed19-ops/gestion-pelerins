@@ -24,6 +24,8 @@ interface AgenceProNativeBridge {
   getAppVersionInfo?: () => string
   downloadAndInstallApk?: (apkUrl: string) => void
   installCachedApk?: () => void
+  saveFileToDownloads?: (base64Data: string, fileName: string, mimeType: string) => string
+  openLocalFile?: (uriString: string, mimeType: string) => boolean
 }
 
 declare global {
@@ -170,6 +172,48 @@ export function installCachedAndroidApk(): boolean {
   try {
     bridge.installCachedApk()
     return true
+  } catch {
+    return false
+  }
+}
+
+export interface NativeDownloadSaveResult {
+  ok: boolean
+  uri?: string
+  displayPath?: string
+  error?: string
+}
+
+/**
+ * Enregistre un fichier (base64) directement dans Téléchargements/AgencePro
+ * sur Android via MediaStore.Downloads (sans passer par Chrome).
+ */
+export function saveFileToAndroidDownloads(
+  base64Data: string,
+  fileName: string,
+  mimeType: string
+): NativeDownloadSaveResult | null {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return null
+  const bridge = getBridge()
+  if (!bridge?.saveFileToDownloads) return null
+  try {
+    const raw = bridge.saveFileToDownloads(base64Data, fileName, mimeType)
+    return JSON.parse(raw) as NativeDownloadSaveResult
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Ouvre directement un fichier enregistré sur Android dans son lecteur natif
+ * (PDF, ZIP, Excel, image) sans ouvrir Chrome.
+ */
+export function openAndroidLocalFile(uriString: string, mimeType: string): boolean {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return false
+  const bridge = getBridge()
+  if (!bridge?.openLocalFile) return false
+  try {
+    return bridge.openLocalFile(uriString, mimeType) === true
   } catch {
     return false
   }

@@ -1,5 +1,7 @@
 package com.agencepro.app;
 
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -8,7 +10,10 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.Window;
@@ -24,6 +29,7 @@ import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
@@ -404,6 +410,107 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void installCachedApk() {
             launchApkInstaller(getCachedApkFile());
+        }
+
+        /**
+         * Enregistre un fichier (PDF, ZIP, XLSX, image) directement dans le dossier
+         * public Téléchargements/AgencePro via MediaStore.Downloads (Android 10+)
+         * sans jamais passer par Chrome. Retourne un JSON { ok, uri, displayPath }.
+         */
+        @JavascriptInterface
+        public String saveFileToDownloads(final String base64Data, final String fileName, final String mimeType) {
+            try {
+                if (base64Data == null || base64Data.isEmpty()) {
+                    return "{\"ok\":false,\"error\":\"Données vides\"}";
+                }
+                String safeName = (fileName == null || fileName.trim().isEmpty())
+                    ? ("Document_" + System.currentTimeMillis() + ".bin")
+                    : fileName.replaceAll("[\\\\/:*?\"<>|\\u0000-\\u001F]", " ").replaceAll("\\s+", " ").trim();
+                String resolvedMime = (mimeType == null || mimeType.trim().isEmpty())
+                    ? "application/octet-stream"
+                    : mimeType.trim();
+
+                byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                Uri savedUri;
+                String displayPath = "Téléchargements/AgencePro/" + safeName;
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentResolver resolver = getContentResolver();
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, resolvedMime);
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/AgencePro");
+                    values.put(MediaStore.Downloads.IS_PENDING, 1);
+
+                    Uri collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+                    savedUri = resolver.insert(collection, values);
+                    if (savedUri == null) {
+                        throw new IllegalStateException("MediaStore.Downloads insert returned null");
+                    }
+
+                    try (OutputStream out = resolver.openOutputStream(savedUri)) {
+                        if (out == null) throw new IllegalStateException("openOutputStream returned null");
+                        out.write(bytes);
+                        out.flush();
+                    }
+
+                    ContentValues doneValues = new ContentValues();
+                    doneValues.put(MediaStore.Downloads.IS_PENDING, 0);
+                    resolver.update(savedUri, doneValues, null, null);
+                } else {
+                    File baseDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    File targetDir = new File(baseDir != null ? baseDir : getCacheDir(), "AgencePro");
+                    if (!targetDir.exists()) targetDir.mkdirs();
+                    File targetFile = new File(targetDir, safeName);
+                    try (FileOutputStream out = new FileOutputStream(targetFile)) {
+                        out.write(bytes);
+                        out.flush();
+                    }
+                    savedUri = FileProvider.getUriForFile(
+                        MainActivity.this,
+                        getPackageName() + ".fileprovider",
+                        targetFile
+                    );
+                }
+
+                String safeUriStr = savedUri.toString().replace("\\", "\\\\").replace("\"", "\\\"");
+                String safePathStr = displayPath.replace("\\", "\\\\").replace("\"", "\\\"");
+                return "{\"ok\":true,\"uri\":\"" + safeUriStr + "\",\"displayPath\":\"" + safePathStr + "\"}";
+            } catch (Exception e) {
+                String msg = e.getMessage() != null
+                    ? e.getMessage().replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
+                    : "Erreur écriture fichier";
+                return "{\"ok\":false,\"error\":\"" + msg + "\"}";
+            }
+        }
+
+        /**
+         * Ouvre directement un fichier local (PDF, ZIP, XLSX, image) dans le lecteur
+         * natif Android via ACTION_VIEW (sans ouvrir Chrome).
+         */
+        @JavascriptInterface
+        public boolean openLocalFile(final String uriString, final String mimeType) {
+            try {
+                if (uriString == null || uriString.trim().isEmpty()) return false;
+                final Uri uri = Uri.parse(uriString.trim());
+                final String resolvedMime = (mimeType == null || mimeType.trim().isEmpty())
+                    ? "*/*"
+                    : mimeType.trim();
+
+                runOnUiThread(() -> {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW);
+                        intent.setDataAndType(uri, resolvedMime);
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(Intent.createChooser(intent, "Ouvrir avec"));
+                    } catch (Exception ignored) {
+                    }
+                });
+                return true;
+            } catch (Exception ignored) {
+                return false;
+            }
         }
     }
 }

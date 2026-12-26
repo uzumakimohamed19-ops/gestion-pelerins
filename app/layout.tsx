@@ -1,4 +1,5 @@
 import './globals.css'
+import { Plus_Jakarta_Sans } from 'next/font/google'
 import PwaInstaller from '@/components/PwaInstaller'
 import { UIProvider } from '@/lib/UIContext'
 import TopBarContainer from '@/components/TopBarContainer'
@@ -8,8 +9,16 @@ import NativeFeedbackProvider from '@/components/NativeFeedbackProvider'
 import NativeMobileExperience from '@/components/NativeMobileExperience'
 import NativeAmountKeypad from '@/components/NativeAmountKeypad'
 import NativeShortcutHandler from '@/components/NativeShortcutHandler'
+import NativeDownloadCenter from '@/components/NativeDownloadCenter'
 import DirectorAlertListener from '@/components/DirectorAlertListener'
 import PrivacyBlurShield from '@/components/PrivacyBlurShield'
+
+const brandFont = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  variable: '--font-brand',
+  display: 'swap',
+})
 import ClientPowerSyncWrapper from '@/components/ClientPowerSyncWrapper'
 import AppCacheGuard from '@/components/AppCacheGuard'
 import AuthGuard from '@/components/AuthGuard'
@@ -49,7 +58,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="fr" suppressHydrationWarning className="overscroll-y-contain">
+    <html lang="fr" suppressHydrationWarning className={`overscroll-y-contain ${brandFont.variable}`}>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -169,6 +178,7 @@ export default function RootLayout({
                     <NativeMobileExperience />
                     <NativeAmountKeypad />
                     <NativeShortcutHandler />
+                    <NativeDownloadCenter />
                     <DirectorAlertListener />
                     <PrivacyBlurShield />
                     <ThemeColorSync />

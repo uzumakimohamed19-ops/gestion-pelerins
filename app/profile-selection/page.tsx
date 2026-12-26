@@ -21,6 +21,7 @@ import {
   Sun,
 } from 'lucide-react'
 import { useWorkProfile, type WorkProfile, type WorkProfileType } from '@/lib/ProfileContext'
+import { Capacitor } from '@capacitor/core'
 import { useUI } from '@/lib/UIContext'
 import { usePowerSync, useQuery } from '@powersync/react'
 import { requireSupabaseRows, supabase, getSession, getPersistedSupabaseUserId } from '@/lib/supabase'
@@ -466,7 +467,14 @@ export default function ProfileSelectionPage() {
     }
     setPinScreenOpen(true)
 
-    if (canUseBiometricsFor(profile)) {
+    // Sur PC (hors Capacitor et écran desktop), priorité directe au code PIN (clavier physique).
+    // Sur mobile / Capacitor, priorité automatique à la biométrie avec repli PIN.
+    const isDesktopBrowser =
+      !Capacitor.isNativePlatform() &&
+      typeof window !== 'undefined' &&
+      window.innerWidth >= 1024
+
+    if (!isDesktopBrowser && canUseBiometricsFor(profile)) {
       window.setTimeout(() => {
         void triggerBiometricUnlock(profile)
       }, 90)

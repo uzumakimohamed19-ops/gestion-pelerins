@@ -17,7 +17,7 @@ import {
   ArrowDown, ArrowUp, FolderArchive, Check, Copy, ArrowUpDown, ChevronLeft, FileCheck
 } from 'lucide-react'
 import { openDesktopCommandPalette } from '@/components/hajj/DesktopCommandPalette'
-import { saveAs } from 'file-saver'
+import { saveBlobToDevice } from '@/lib/nativeShare'
 import dynamic from 'next/dynamic'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import {
@@ -690,7 +690,14 @@ export default function ListePelerins() {
       row.height = 22
     })
     const buffer = await workbook.xlsx.writeBuffer()
-    saveAs(new Blob([buffer]), `Liste_Pelerins_Hajj_${new Date().toLocaleDateString('fr-FR')}.xlsx`)
+    const fileName = `Liste Pelerins Hajj ${new Date().toISOString().slice(0, 10)}.xlsx`
+    await saveBlobToDevice({
+      blob: new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+      fileName,
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
   }
 
   const getFilterOptions = (): string[] => {

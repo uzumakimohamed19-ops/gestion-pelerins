@@ -2,6 +2,7 @@ import { saveAs } from 'file-saver'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { supabase } from '@/lib/supabase'
 import { saveBlobToDevice, shareBlobNatively } from '@/lib/nativeShare'
+import { notifyDownloadProgress } from '@/lib/nativeDownloads'
 import { hapticSuccess } from '@/lib/nativeHaptics'
 
 const PASSPORT_BUCKET = 'passeports'
@@ -394,6 +395,10 @@ export async function exportPelerinDocuments(params: {
   const downloaded: DownloadedFile[] = []
   const failedPassports: string[] = []
   const failedPhotos: string[] = []
+  const dlTaskId = `docs_${Date.now()}`
+  const progressTitle =
+    options.deliveryMode === 'zip' ? 'Préparation de l’archive ZIP' : 'Téléchargement des documents'
+  notifyDownloadProgress(dlTaskId, progressTitle, 5, `${tasks.length} fichier(s) à récupérer…`)
   let completed = 0
   let cursor = 0
   const CONCURRENCY = 4
@@ -405,6 +410,9 @@ export async function exportPelerinDocuments(params: {
       const task = tasks[idx]
       const res = await downloadAssetBlobReliable(task.rawUrl)
       completed++
+      const pct = Math.round((completed / Math.max(tasks.length, 1)) * 72)
+      const detailText = `${completed}/${tasks.length} — ${task.pelerinName}`
+      notifyDownloadProgress(dlTaskId, progressTitle, pct, detailText)
       onProgress?.(
         `Récupération : ${completed}/${tasks.length} — ${task.pelerinName} (${task.kind === 'photo' ? 'Photo' : 'Passeport'})`
       )
@@ -533,6 +541,7 @@ export async function exportPelerinDocuments(params: {
 
   // MODE 2 : Archive ZIP
   onProgress?.("Création de l'archive ZIP en cours...")
+  notifyDownloadProgress(dlTaskId, 'Compression de l’archive ZIP', 78, `${downloaded.length} document(s)…`)
   const { default: JSZip } = await import('jszip')
   const zip = new JSZip()
 
@@ -546,7 +555,10 @@ export async function exportPelerinDocuments(params: {
     }
   }
 
-  const zipBlob = await zip.generateAsync({ type: 'blob' })
+  const zipBlob = await zip.generateAsync({ type: 'blob' }, (meta) => {
+    const pct = 78 + Math.round((meta.percent / 100) * 20)
+    notifyDownloadProgress(dlTaskId, 'Compression de l’archive ZIP', Math.min(98, pct), `${Math.round(meta.percent)}%`)
+  })
   const zipFileName = `${rootLabel}.zip`
   if (options.actionMode === 'share') {
     await shareBlobNatively({
@@ -561,6 +573,7 @@ export async function exportPelerinDocuments(params: {
       blob: zipBlob,
       fileName: zipFileName,
       mimeType: 'application/zip',
+      taskId: dlTaskId,
     })
   }
   hapticSuccess()

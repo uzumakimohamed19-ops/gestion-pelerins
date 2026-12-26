@@ -6,9 +6,10 @@ import { performFullLogout } from '@/lib/sessionCleanup'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { Plus, Moon, Sun, X, RefreshCw } from 'lucide-react'
+import { Plus, Moon, Sun, X, RefreshCw, FolderDown } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import { APP_RELEASE_VERSION } from '@/lib/appChangelog'
+import { openDownloadsDrawer } from '@/lib/nativeDownloads'
 import { useNativeSheetSwipe, NativeSheetGrabber } from '@/components/ui/NativeBottomSheet'
 import {
   HajjBrandMarkIcon,
@@ -668,6 +669,27 @@ export default function Navbar() {
                 }`}
               >
                 <span className="w-4.5 h-4.5 rounded-full bg-white" />
+              </span>
+            </button>
+
+            {/* Ligne Mes téléchargements (Capacitor & PWA — accès direct aux PDF, ZIP & Excel) */}
+            <button
+              type="button"
+              onClick={() => {
+                hapticImpact('light')
+                setIsMenuOpen(false)
+                openDownloadsDrawer()
+              }}
+              className={`w-full flex items-center justify-between py-2.5 px-1 active:opacity-70 transition-opacity cursor-pointer ${
+                isDark ? 'text-[#E2E8F0]' : 'text-slate-800'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <FolderDown size={19} strokeWidth={1.65} className={isDark ? 'text-[#60A5FA]' : 'text-slate-700'} />
+                <span className="text-xs font-bold tracking-tight">Mes téléchargements</span>
+              </span>
+              <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-[#737D8F]' : 'text-slate-400'}`}>
+                PDF · ZIP
               </span>
             </button>
 

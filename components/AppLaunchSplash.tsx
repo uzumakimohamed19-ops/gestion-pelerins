@@ -6,10 +6,10 @@ import AppSplashScreen from '@/components/AppSplashScreen'
 const SPLASH_SESSION_KEY = 'agencepro_launch_splash_done'
 
 /**
- * Séquence d'ouverture signature (style ouverture cinéma Disney+ / Netflix) :
+ * Séquence d'ouverture cinématographique courte façon Netflix (~1,65 s) :
  * - Rendue dès le tout premier frame (SSR) pour éliminer tout flash intermédiaire.
- * - Masquée instantanément en CSS (<head>) si la session a déjà joué le splash.
- * - Durée généreuse (~3,85 s + fondu fluide de 550 ms) pour profiter de la chorégraphie complète.
+ * - Masquée instantanément en CSS (<head>) si la session a déjà joué l'intro.
+ * - Zoom avant fluide 60 FPS GPU vers l'application à 1,2 s.
  */
 export default function AppLaunchSplash() {
   const [visible, setVisible] = useState(true)
@@ -27,14 +27,14 @@ export default function AppLaunchSplash() {
 
     const startExitTimer = window.setTimeout(() => {
       setExiting(true)
-    }, 3850)
+    }, 1220)
 
     const unmountTimer = window.setTimeout(() => {
       try {
         document.documentElement.setAttribute('data-ap-splash-done', '1')
       } catch {}
       setVisible(false)
-    }, 4400)
+    }, 1680)
 
     return () => {
       window.clearTimeout(startExitTimer)
