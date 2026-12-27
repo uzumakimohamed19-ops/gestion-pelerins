@@ -17,6 +17,7 @@ import {
   isWebAuthnPlatformAvailable,
   verifyWebAuthnForProfile,
 } from '@/lib/webAuthnBiometrics'
+import { getAutoLockTimeoutMs } from '@/lib/hajjPreferences'
 
 export type WorkProfileType = 'direction' | 'agent' | 'intermediaire'
 export type ComptaAccessLevel = 'full' | 'restricted' | 'none'
@@ -503,8 +504,9 @@ export default function ProfileProvider({ children }: { children: React.ReactNod
         return false
       }
 
+      const timeoutMs = getAutoLockTimeoutMs()
       const storedTime = Number(storedRaw)
-      if (storedTime > 0 && Date.now() - storedTime > INACTIVITY_TIMEOUT_MS) {
+      if (timeoutMs > 0 && storedTime > 0 && Date.now() - storedTime > timeoutMs) {
         clearProfile()
         if (
           pathname !== '/profile-selection' &&
@@ -534,8 +536,9 @@ export default function ProfileProvider({ children }: { children: React.ReactNod
       }
 
       if (storedRaw) {
+        const timeoutMs = getAutoLockTimeoutMs()
         const storedTime = Number(storedRaw)
-        if (storedTime > 0 && Date.now() - storedTime > INACTIVITY_TIMEOUT_MS) {
+        if (timeoutMs > 0 && storedTime > 0 && Date.now() - storedTime > timeoutMs) {
           clearProfile()
           setProfileHydrated(true)
           if (

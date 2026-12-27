@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import AppSplashScreen from '@/components/AppSplashScreen'
+import { getHajjPreferences } from '@/lib/hajjPreferences'
 
 const SPLASH_SESSION_KEY = 'agencepro_launch_splash_done'
 
@@ -17,7 +18,10 @@ export default function AppLaunchSplash() {
 
   useEffect(() => {
     try {
-      if (sessionStorage.getItem(SPLASH_SESSION_KEY) === '1') {
+      if (
+        !getHajjPreferences().splashAnimationEnabled ||
+        sessionStorage.getItem(SPLASH_SESSION_KEY) === '1'
+      ) {
         document.documentElement.setAttribute('data-ap-splash-done', '1')
         setVisible(false)
         return

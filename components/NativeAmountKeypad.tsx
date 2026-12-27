@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Check, Delete, X } from 'lucide-react'
 import { hapticImpact, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
+import { getHajjPreferences } from '@/lib/hajjPreferences'
 
 const EXCLUDED_ROUTES = new Set(['/login', '/profile-selection'])
 
@@ -356,6 +357,7 @@ export default function NativeAmountKeypad() {
 
     const openForInput = (input: HTMLInputElement, e?: Event) => {
       if (window.innerWidth >= 1024) return
+      if (!getHajjPreferences().amountKeypadEnabled) return
       const detected = isAmountInput(input)
       if (!detected) return
 

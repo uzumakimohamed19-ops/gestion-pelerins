@@ -10,6 +10,7 @@ import {
   type DirectorAlertPayload,
 } from '@/lib/directorAlerts'
 import { hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
+import { getHajjPreferences } from '@/lib/hajjPreferences'
 
 function playSubtleChime() {
   if (typeof window === 'undefined') return
@@ -56,6 +57,11 @@ export default function DirectorAlertListener() {
     const handleIncomingAlert = (payload: DirectorAlertPayload) => {
       if (!isMounted || !payload?.id) return
       if (payload.senderDeviceId && payload.senderDeviceId === myDeviceId) return
+
+      const prefs = getHajjPreferences()
+      if (payload.kind === 'payment' && !prefs.directorAlertPayments) return
+      if (payload.kind === 'new_pelerin' && !prefs.directorAlertPilgrims) return
+
       if (seenIdsRef.current.has(payload.id)) return
       seenIdsRef.current.add(payload.id)
       if (seenIdsRef.current.size > 50) {
@@ -64,7 +70,9 @@ export default function DirectorAlertListener() {
       }
 
       hapticSuccess()
-      playSubtleChime()
+      if (prefs.directorAlertSound) {
+        playSubtleChime()
+      }
       setActiveAlert(payload)
 
       if (dismissTimerRef.current !== null) {

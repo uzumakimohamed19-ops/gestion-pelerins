@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core'
 import { App as CapacitorApp } from '@capacitor/app'
 import { Lock } from 'lucide-react'
 import { setAndroidSecureScreen } from '@/lib/nativeBridge'
+import { useHajjPreferences } from '@/lib/hajjPreferences'
 
 /**
  * Mode Confidentialité Bancaire + Protection Native Android FLAG_SECURE :
@@ -17,10 +18,13 @@ import { setAndroidSecureScreen } from '@/lib/nativeBridge'
  */
 export default function PrivacyBlurShield() {
   const pathname = usePathname()
+  const { prefs } = useHajjPreferences()
   const [hidden, setHidden] = useState(false)
 
   const isSensitiveRoute = Boolean(
-    pathname && (pathname.startsWith('/hajj') || pathname.startsWith('/agence'))
+    prefs.privacyBlurEnabled &&
+      pathname &&
+      (pathname.startsWith('/hajj') || pathname.startsWith('/agence'))
   )
 
   // Synchronisation FLAG_SECURE natif Android selon la sensibilité de la route

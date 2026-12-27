@@ -19,6 +19,7 @@ import {
   QiblaCompassStatsIcon,
   TreasuryLedgerIcon,
   FlightTransferIcon,
+  SettingsCompassIcon,
   MihrabLockIcon,
 } from '@/components/icons/HajjNavIcons'
 import { useWorkProfile } from '@/lib/ProfileContext'
@@ -101,6 +102,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             { kind: 'nav' as const, id: 'nav-virements', label: 'Virements', sub: 'Transferts et justificatifs bancaires', href: '/hajj/virements', icon: FlightTransferIcon },
           ]
         : []),
+      { kind: 'nav', id: 'nav-parametres', label: 'Paramètres', sub: 'Profil, sécurité, thème, synchro & préférences Hajj', href: '/hajj/parametres', icon: SettingsCompassIcon },
       {
         kind: 'action',
         id: 'act-lock',

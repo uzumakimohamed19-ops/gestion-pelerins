@@ -2,9 +2,14 @@
 
 import { Capacitor } from '@capacitor/core'
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
+import { getHajjPreferences } from '@/lib/hajjPreferences'
 
 let lastNavHapticAt = 0
 let lastTapHapticAt = 0
+
+function isHapticsActive(): boolean {
+  return getHajjPreferences().hapticsEnabled !== false
+}
 
 function canUseWebVibrate(): boolean {
   return (
@@ -28,6 +33,7 @@ function vibrateWeb(pattern: number | number[]) {
  * Léger, net et instantané sans être fatigant.
  */
 export function hapticNav(): void {
+  if (!isHapticsActive()) return
   const now = Date.now()
   if (now - lastNavHapticAt < 35) return
   lastNavHapticAt = now
@@ -43,6 +49,7 @@ export function hapticNav(): void {
  * Micro-vibration de sélection (filtres, onglets, cases à cocher, pilules).
  */
 export function hapticTap(): void {
+  if (!isHapticsActive()) return
   const now = Date.now()
   if (now - lastTapHapticAt < 30) return
   lastTapHapticAt = now
@@ -60,6 +67,7 @@ export function hapticTap(): void {
  * Impact tactile (ouverture de tiroir, seuil pull-to-refresh, bouton principal).
  */
 export function hapticImpact(style: 'light' | 'medium' | 'heavy' = 'medium'): void {
+  if (!isHapticsActive()) return
   if (Capacitor.isNativePlatform()) {
     const capStyle =
       style === 'light'
@@ -77,6 +85,7 @@ export function hapticImpact(style: 'light' | 'medium' | 'heavy' = 'medium'): vo
  * Confirmation positive intelligente (scan passeport réussi, pèlerin enregistré, paiement validé, export/partage terminé).
  */
 export function hapticSuccess(): void {
+  if (!isHapticsActive()) return
   if (Capacitor.isNativePlatform()) {
     void Haptics.notification({ type: NotificationType.Success }).catch(() => {})
     return
@@ -88,6 +97,7 @@ export function hapticSuccess(): void {
  * Vibration d'avertissement (confirmation de suppression, double-retour pour quitter).
  */
 export function hapticWarning(): void {
+  if (!isHapticsActive()) return
   if (Capacitor.isNativePlatform()) {
     void Haptics.notification({ type: NotificationType.Warning }).catch(() => {})
     return
@@ -99,6 +109,7 @@ export function hapticWarning(): void {
  * Vibration d'erreur (champ invalide, échec réseau ou action refusée).
  */
 export function hapticError(): void {
+  if (!isHapticsActive()) return
   if (Capacitor.isNativePlatform()) {
     void Haptics.notification({ type: NotificationType.Error }).catch(() => {})
     return

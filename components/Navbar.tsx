@@ -25,6 +25,7 @@ import {
   MihrabLockIcon,
   AdminSealIcon,
   PushMinaretIcon,
+  SettingsCompassIcon,
   SignOutPortalIcon,
 } from '@/components/icons/HajjNavIcons'
 import { useUI } from '@/lib/UIContext'
@@ -155,6 +156,7 @@ export default function Navbar() {
     ...(isDirection ? [{ name: 'État général', href: '/hajj/etat-general', icon: QiblaCompassStatsIcon }] : []),
     ...(canAccessCompta ? [{ name: 'Comptabilité', href: '/hajj/comptabilite', icon: TreasuryLedgerIcon }] : []),
     ...(canAccessCompta ? [{ name: 'Virements', href: '/hajj/virements', icon: FlightTransferIcon }] : []),
+    { name: 'Paramètres', href: '/hajj/parametres', icon: SettingsCompassIcon },
     { name: 'Quitter', href: '/', icon: ArchwayExitIcon },
   ]
 

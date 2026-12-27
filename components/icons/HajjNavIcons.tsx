@@ -295,6 +295,19 @@ export function PushMinaretIcon({ size = 18, className, strokeWidth }: HajjIconP
 }
 
 /**
+ * Paramètres — Rosace géométrique architecturale (engrenage sobre)
+ */
+export function SettingsCompassIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
+  return (
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
+      <circle cx="12" cy="12" r="3" fill="currentColor" fillOpacity={active ? 0.2 : 0} />
+      <path d="M12 3.2 V5.6 M12 18.4 V20.8 M3.2 12 H5.6 M18.4 12 H20.8 M5.8 5.8 L7.5 7.5 M16.5 16.5 L18.2 18.2 M18.2 5.8 L16.5 7.5 M7.5 16.5 L5.8 18.2" />
+      <circle cx="12" cy="12" r="6.4" />
+    </svg>
+  )
+}
+
+/**
  * Déconnexion — Sortie épurée assortie au trait architectural
  */
 export function SignOutPortalIcon({ size = 18, className, strokeWidth }: HajjIconProps) {

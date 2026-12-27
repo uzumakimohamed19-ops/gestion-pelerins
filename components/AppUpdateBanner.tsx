@@ -212,14 +212,19 @@ export default function AppUpdateBanner() {
     const onManualCheck = () => {
       void checkVersion(true)
     }
+    const onOpenWhatsNew = () => {
+      setWhatsNewOpen(true)
+    }
 
     document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('agencepro:check-update', onManualCheck)
+    window.addEventListener('agencepro:open-whats-new', onOpenWhatsNew)
 
     return () => {
       clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('agencepro:check-update', onManualCheck)
+      window.removeEventListener('agencepro:open-whats-new', onOpenWhatsNew)
     }
   }, [])
 

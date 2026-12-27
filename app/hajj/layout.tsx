@@ -4,8 +4,13 @@ import '../globals.css'
 import Navbar from '../../components/Navbar'
 import DesktopCommandPalette from '@/components/hajj/DesktopCommandPalette'
 import { YearProvider } from '@/lib/YearContext'
+import { useHajjPreferences } from '@/lib/hajjPreferences'
+import { useScreenWakeLock } from '@/lib/nativeWakeLock'
 
 export default function HajjLayout({ children }: { children: React.ReactNode }) {
+  const { prefs } = useHajjPreferences()
+  useScreenWakeLock(prefs.keepScreenAwake)
+
   return (
     <YearProvider scope="hajj">
       <div className="min-h-screen antialiased flex flex-col w-full bg-slate-50">
