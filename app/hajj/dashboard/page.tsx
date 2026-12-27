@@ -33,6 +33,8 @@ import {
 } from '@/lib/pelerinListPdf'
 import { useAgencyBranding } from '@/lib/useAgencyBranding'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
+import { useHajjAmountPrivacy } from '@/lib/hajjAmountPrivacy'
+import AmountPrivacyPinModal from '@/components/hajj/AmountPrivacyPinModal'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import { updateAppIconBadge } from '@/lib/nativeAppBadge'
 import { hapticTap } from '@/lib/nativeHaptics'
@@ -248,8 +250,17 @@ export default function Dashboard() {
   const [agenceFilter, setAgenceFilter] = useState('all')
   const [activeTab, setActiveTab] = useState('all')
   const [nusukPaymentFilter, setNusukPaymentFilter] = useState('all')
-  const [showAmount, setShowAmount] = useState(true)
-  const financialVisible = canViewAmounts && showAmount
+  const { amountsVisible, revealAmounts, hideAmounts } = useHajjAmountPrivacy()
+  const [amountPinOpen, setAmountPinOpen] = useState(false)
+  const financialVisible = canViewAmounts && amountsVisible
+  const handleToggleAmounts = () => {
+    hapticTap()
+    if (financialVisible) {
+      hideAmounts()
+    } else {
+      setAmountPinOpen(true)
+    }
+  }
   const [pdfConfirmOpen, setPdfConfirmOpen] = useState(false)
   const [pdfExportTarget, setPdfExportTarget] = useState<{ items: Pelerin[]; title: string } | null>(null)
   const [quickSearchOpen, setQuickSearchOpen] = useState(false)
@@ -266,10 +277,6 @@ export default function Dashboard() {
     onClose: () => setModal(null),
   })
   const dateDuJour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-
-  useEffect(() => {
-    if (!canViewAmounts) setShowAmount(false)
-  }, [canViewAmounts])
 
   // Pastille numérique sur l'icône d'accueil (dossiers sans document en attente)
   useEffect(() => {
@@ -721,10 +728,7 @@ export default function Dashboard() {
               {canViewAmounts && (
                 <button
                   type="button"
-                  onClick={() => {
-                    hapticTap()
-                    setShowAmount(!showAmount)
-                  }}
+                  onClick={handleToggleAmounts}
                   aria-label={financialVisible ? 'Masquer les montants' : 'Afficher les montants'}
                   className="w-6 h-6 rounded-full bg-white/15 border border-white/20 active:scale-90 transition-transform flex items-center justify-center shrink-0 cursor-pointer"
                 >
@@ -974,7 +978,7 @@ export default function Dashboard() {
                       {canViewAmounts && (
                         <button
                           type="button"
-                          onClick={() => setShowAmount(!showAmount)}
+                          onClick={handleToggleAmounts}
                           aria-label={financialVisible ? 'Masquer les montants' : 'Afficher les montants'}
                           title={financialVisible ? 'Masquer les montants' : 'Afficher les montants'}
                           className="w-5 h-5 rounded-full bg-white/15 hover:bg-white/25 text-blue-50 flex items-center justify-center transition cursor-pointer"
@@ -1563,6 +1567,15 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      <AmountPrivacyPinModal
+        open={amountPinOpen}
+        onClose={() => setAmountPinOpen(false)}
+        onVerified={() => {
+          revealAmounts()
+          setAmountPinOpen(false)
+        }}
+      />
     </div>
   )
 }

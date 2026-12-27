@@ -13,7 +13,7 @@ import {
   Search, Download, Plus, ChevronRight, Loader2, Calendar, Hash,
   Building2, Phone, X, FileText, FileSpreadsheet, CheckSquare, Square, Filter, Trash2,
   TrendingUp, AlertCircle, CheckCircle2, Clock, SlidersHorizontal,
-  ChevronDown, Eye, MessageCircle, Syringe, UserCheck, BookOpen, Globe,
+  ChevronDown, Eye, EyeOff, MessageCircle, Syringe, UserCheck, BookOpen, Globe,
   ArrowDown, ArrowUp, FolderArchive, Check, Copy, ArrowUpDown, ChevronLeft, FileCheck
 } from 'lucide-react'
 import { openDesktopCommandPalette } from '@/components/hajj/DesktopCommandPalette'
@@ -33,6 +33,8 @@ import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import SwipeablePelerinRow from '@/components/hajj/SwipeablePelerinRow'
 import VoiceMicButton from '@/components/VoiceMicButton'
 import { useScreenWakeLock } from '@/lib/nativeWakeLock'
+import { useHajjAmountPrivacy } from '@/lib/hajjAmountPrivacy'
+import AmountPrivacyPinModal from '@/components/hajj/AmountPrivacyPinModal'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { hapticError, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
@@ -134,6 +136,18 @@ export default function ListePelerins() {
   const { selectedYear } = useYear()
   const { setHideNavbar } = useUI()
   const { profile: workProfile, canViewAmounts } = useWorkProfile()
+  const { amountsVisible, revealAmounts, hideAmounts } = useHajjAmountPrivacy()
+  const [amountPinOpen, setAmountPinOpen] = useState(false)
+  const globalAmountsVisible = canViewAmounts && amountsVisible
+  const handleToggleGlobalAmounts = (e?: React.MouseEvent) => {
+    e?.stopPropagation()
+    hapticTap()
+    if (globalAmountsVisible) {
+      hideAmounts()
+    } else {
+      setAmountPinOpen(true)
+    }
+  }
   const db = usePowerSync()
   const router = useRouter()
 
@@ -1922,15 +1936,29 @@ export default function ListePelerins() {
                     <>
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-[10px] font-black uppercase tracking-wider text-white/65">
-                            Total encaissé
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-white/65">
+                              Total encaissé
+                            </p>
+                            {canViewAmounts && (
+                              <button
+                                type="button"
+                                onClick={handleToggleGlobalAmounts}
+                                aria-label={globalAmountsVisible ? 'Masquer les montants' : 'Afficher les montants'}
+                                className="w-5 h-5 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white/90 active:scale-90 transition-transform cursor-pointer"
+                              >
+                                {globalAmountsVisible ? <EyeOff size={11} /> : <Eye size={11} />}
+                              </button>
+                            )}
+                          </div>
                           <p className="text-[1.4rem] leading-tight font-black tabular-nums tracking-tight text-white mt-0.5 truncate">
-                            {singleCurrency
-                              ? formatHajjMoney(payeByCurrency[singleCurrency], singleCurrency, { compact: true })
-                              : (encaisseMulti[0] || '0 F')}
+                            {!globalAmountsVisible
+                              ? '•••••••'
+                              : singleCurrency
+                                ? formatHajjMoney(payeByCurrency[singleCurrency], singleCurrency, { compact: true })
+                                : (encaisseMulti[0] || '0 F')}
                           </p>
-                          {!singleCurrency && encaisseMulti.length > 1 && (
+                          {globalAmountsVisible && !singleCurrency && encaisseMulti.length > 1 && (
                             <p className="text-[10.5px] font-bold text-white/65 tabular-nums truncate">
                               {encaisseMulti.slice(1).join(' • ')}
                             </p>
@@ -1945,9 +1973,11 @@ export default function ListePelerins() {
                         <div className="min-w-0">
                           <p className="text-[9.5px] text-white/65 font-semibold">Reste dû</p>
                           <p className="text-[11px] font-black text-white tabular-nums mt-0.5 truncate">
-                            {singleCurrency
-                              ? formatHajjMoney(resteByCurrency[singleCurrency], singleCurrency, { compact: true })
-                              : (resteMulti[0] || '0 F')}
+                            {!globalAmountsVisible
+                              ? '••••••'
+                              : singleCurrency
+                                ? formatHajjMoney(resteByCurrency[singleCurrency], singleCurrency, { compact: true })
+                                : (resteMulti[0] || '0 F')}
                           </p>
                         </div>
                         <div className="min-w-0 border-l border-white/15 pl-2">
@@ -1962,7 +1992,9 @@ export default function ListePelerins() {
                           </p>
                           <p className="text-[11px] font-black text-white/90 tabular-nums mt-0.5 truncate">
                             {singleCurrency
-                              ? `${pctEncaisse ?? 0}% • ${formatHajjMoney(packageByCurrency[singleCurrency], singleCurrency, { compact: true })}`
+                              ? globalAmountsVisible
+                                ? `${pctEncaisse ?? 0}% • ${formatHajjMoney(packageByCurrency[singleCurrency], singleCurrency, { compact: true })}`
+                                : `${pctEncaisse ?? 0}% • ••••••`
                               : `${total} pèlerins`}
                           </p>
                         </div>
@@ -2793,13 +2825,18 @@ export default function ListePelerins() {
               return [
                 {
                   label: 'Total encaissé',
-                  value: singleCurrency
-                    ? formatHajjMoney(payeByCurrency[singleCurrency], singleCurrency, { compact: true })
-                    : (encaisseMulti[0] || '0 F'),
-                  extraLines: singleCurrency ? [] : encaisseMulti.slice(1),
-                  sub: singleCurrency
-                    ? `sur ${formatHajjMoney(packageByCurrency[singleCurrency], singleCurrency, { compact: true })}`
-                    : 'Séparé par devise',
+                  showPrivacyToggle: canViewAmounts,
+                  value: !globalAmountsVisible
+                    ? '••••••'
+                    : singleCurrency
+                      ? formatHajjMoney(payeByCurrency[singleCurrency], singleCurrency, { compact: true })
+                      : (encaisseMulti[0] || '0 F'),
+                  extraLines: !globalAmountsVisible || singleCurrency ? [] : encaisseMulti.slice(1),
+                  sub: !globalAmountsVisible
+                    ? (singleCurrency ? 'sur ••••••' : 'Montants masqués')
+                    : singleCurrency
+                      ? `sur ${formatHajjMoney(packageByCurrency[singleCurrency], singleCurrency, { compact: true })}`
+                      : 'Séparé par devise',
                   icon: <TrendingUp size={16} className="text-slate-700" />,
                   bar: singleCurrency && packageByCurrency[singleCurrency] > 0
                     ? (payeByCurrency[singleCurrency] / packageByCurrency[singleCurrency]) * 100
@@ -2807,16 +2844,20 @@ export default function ListePelerins() {
                 },
                 {
                   label: 'Reste à payer',
-                  value: singleCurrency
-                    ? formatHajjMoney(resteByCurrency[singleCurrency], singleCurrency, { compact: true })
-                    : (resteMulti[0] || '0 F'),
-                  extraLines: singleCurrency ? [] : resteMulti.slice(1),
+                  showPrivacyToggle: false,
+                  value: !globalAmountsVisible
+                    ? '••••••'
+                    : singleCurrency
+                      ? formatHajjMoney(resteByCurrency[singleCurrency], singleCurrency, { compact: true })
+                      : (resteMulti[0] || '0 F'),
+                  extraLines: !globalAmountsVisible || singleCurrency ? [] : resteMulti.slice(1),
                   sub: `${pelerinsFiltrés.filter(p => getPaiementStatut(p) !== 'complet').length} pèlerins`,
                   icon: <AlertCircle size={16} className="text-slate-700" />,
                   bar: null,
                 },
                 {
                   label: 'Paiements complets',
+                  showPrivacyToggle: false,
                   value: `${nbComplets}`,
                   extraLines: [],
                   sub: `${pelerinsFiltrés.length > 0 ? Math.round((nbComplets / pelerinsFiltrés.length) * 100) : 0}% du groupe`,
@@ -2825,6 +2866,7 @@ export default function ListePelerins() {
                 },
                 {
                   label: 'Plateforme Gouv',
+                  showPrivacyToggle: false,
                   value: `${nbGouv} / ${pelerinsFiltrés.length}`,
                   extraLines: [],
                   sub: `${pelerinsFiltrés.length > 0 ? Math.round((nbGouv / pelerinsFiltrés.length) * 100) : 0}% inscrits`,
@@ -2842,7 +2884,20 @@ export default function ListePelerins() {
                       ))}
                     </div>
                   </div>
-                  <p className="text-[10px] font-black uppercase text-slate-500 tracking-wider leading-tight">{stat.label}</p>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <p className="text-[10px] font-black uppercase text-slate-500 tracking-wider leading-tight">{stat.label}</p>
+                    {stat.showPrivacyToggle && (
+                      <button
+                        type="button"
+                        onClick={handleToggleGlobalAmounts}
+                        aria-label={globalAmountsVisible ? 'Masquer les montants' : 'Afficher les montants'}
+                        title={globalAmountsVisible ? 'Masquer les montants' : 'Afficher les montants'}
+                        className="w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-600 flex items-center justify-center transition cursor-pointer shrink-0"
+                      >
+                        {globalAmountsVisible ? <EyeOff size={12} /> : <Eye size={12} />}
+                      </button>
+                    )}
+                  </div>
                   <p className="text-[10px] font-bold text-slate-400 mt-0.5">{stat.sub}</p>
                   {stat.bar !== null && (
                     <div className="mt-2.5 w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
@@ -3935,6 +3990,15 @@ export default function ListePelerins() {
           </div>
         )}
       </div>
+
+      <AmountPrivacyPinModal
+        open={amountPinOpen}
+        onClose={() => setAmountPinOpen(false)}
+        onVerified={() => {
+          revealAmounts()
+          setAmountPinOpen(false)
+        }}
+      />
     </div>
   )
 }
