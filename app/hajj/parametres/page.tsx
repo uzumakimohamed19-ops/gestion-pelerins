@@ -44,9 +44,7 @@ import {
   Users,
   Vibrate,
   Volume2,
-  Wifi,
   WifiOff,
-  X,
 } from 'lucide-react'
 import { supabase, getUser } from '@/lib/supabase'
 import { performFullLogout } from '@/lib/sessionCleanup'
@@ -75,37 +73,37 @@ import { fetchPushStatus } from '@/lib/pushClient'
 import { useScrolledTopBar } from '@/lib/useScrolledTopBar'
 import PushNotificationSheet from '@/components/PushNotificationSheet'
 
-/* ── Petits composants de présentation (style Réglages natif sobre) ── */
+/* ── Primitives éditoriales plates (zéro empilement de cartes, zéro boîte grise) ── */
 
-function SettingsSection({
+function SectionGroup({
   title,
-  badge,
+  meta,
   children,
 }: {
   title: string
-  badge?: string
+  meta?: string
   children: React.ReactNode
 }) {
   return (
-    <section className="space-y-2">
-      <div className="flex items-center justify-between px-1">
-        <h2 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-500 dark:text-[#737D8F]">
+    <section className="pt-7 first:pt-2">
+      <div className="flex items-baseline justify-between pb-2.5 border-b border-slate-200/80 dark:border-[#222733]">
+        <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-400 dark:text-[#737D8F]">
           {title}
         </h2>
-        {badge && (
-          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-[#2563EB]/15 dark:text-[#60A5FA]">
-            {badge}
+        {meta && (
+          <span className="text-[10.5px] font-bold text-blue-600 dark:text-[#60A5FA]">
+            {meta}
           </span>
         )}
       </div>
-      <div className="bg-white dark:bg-[#161920] rounded-2xl border border-slate-200/80 dark:border-[#242935] divide-y divide-slate-100 dark:divide-[#222733] overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="divide-y divide-slate-100 dark:divide-[#1D212B]">
         {children}
       </div>
     </section>
   )
 }
 
-function ToggleSwitch({
+function Toggle({
   checked,
   onChange,
   disabled = false,
@@ -125,13 +123,11 @@ function ToggleSwitch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative w-11 h-6 rounded-full p-0.5 transition-colors duration-200 shrink-0 cursor-pointer disabled:opacity-50 ${
-        checked
-          ? 'bg-[#2563EB]'
-          : 'bg-slate-200 dark:bg-[#252A36]'
+        checked ? 'bg-[#2563EB]' : 'bg-slate-200 dark:bg-[#262C3A]'
       }`}
     >
       <span
-        className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+        className={`block w-5 h-5 rounded-full bg-white transition-transform duration-200 ${
           checked ? 'translate-x-5' : 'translate-x-0'
         }`}
       />
@@ -139,7 +135,7 @@ function ToggleSwitch({
   )
 }
 
-function SettingsRow({
+function FlatRow({
   icon: Icon,
   title,
   description,
@@ -148,7 +144,7 @@ function SettingsRow({
   danger = false,
   accent = false,
 }: {
-  icon: React.ComponentType<{ size?: number; className?: string }>
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>
   title: string
   description?: string
   right?: React.ReactNode
@@ -156,23 +152,23 @@ function SettingsRow({
   danger?: boolean
   accent?: boolean
 }) {
-  const content = (
-    <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-      <div className="flex items-center gap-3 min-w-0">
-        <div
-          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+  const inner = (
+    <div className="flex items-center justify-between gap-4 py-4">
+      <div className="flex items-start gap-3.5 min-w-0">
+        <Icon
+          size={19}
+          strokeWidth={1.65}
+          className={`mt-0.5 shrink-0 ${
             danger
-              ? 'bg-rose-50 text-rose-600 dark:bg-[#1E222B] dark:text-[#B4BDCE]'
+              ? 'text-rose-500 dark:text-[#9AA3B2]'
               : accent
-                ? 'bg-blue-50 text-blue-600 dark:bg-[#2563EB]/15 dark:text-[#60A5FA]'
-                : 'bg-slate-100 text-slate-600 dark:bg-[#1E222B] dark:text-[#9AA3B2]'
+                ? 'text-blue-600 dark:text-[#60A5FA]'
+                : 'text-slate-400 dark:text-[#737D8F]'
           }`}
-        >
-          <Icon size={18} />
-        </div>
+        />
         <div className="min-w-0">
           <p
-            className={`text-sm font-bold leading-snug truncate ${
+            className={`text-[14px] font-semibold leading-snug ${
               danger
                 ? 'text-rose-600 dark:text-[#F1F5F9]'
                 : 'text-slate-900 dark:text-[#F1F5F9]'
@@ -181,7 +177,7 @@ function SettingsRow({
             {title}
           </p>
           {description && (
-            <p className="text-[11.5px] font-medium text-slate-500 dark:text-[#737D8F] leading-snug mt-0.5">
+            <p className="text-[12px] font-normal text-slate-500 dark:text-[#737D8F] leading-relaxed mt-0.5">
               {description}
             </p>
           )}
@@ -196,17 +192,15 @@ function SettingsRow({
       <button
         type="button"
         onClick={onClick}
-        className="w-full text-left hover:bg-slate-50/80 dark:hover:bg-[#1C2029] active:bg-slate-100/70 transition-colors cursor-pointer"
+        className="w-full text-left active:opacity-70 transition-opacity cursor-pointer"
       >
-        {content}
+        {inner}
       </button>
     )
   }
 
-  return <div>{content}</div>
+  return <div>{inner}</div>
 }
-
-/* ── Page principale Paramètres Hajj ── */
 
 export default function HajjParametresPage() {
   const router = useRouter()
@@ -231,24 +225,21 @@ export default function HajjParametresPage() {
   const mobileTopScrolled = useScrolledTopBar(18)
 
   const isDark = theme === 'dark'
-  const isAdmin = (userRole || '').toLowerCase() === 'admin' || (userRole || '').toLowerCase() === 'super_admin'
+  const isAdmin =
+    (userRole || '').toLowerCase() === 'admin' ||
+    (userRole || '').toLowerCase() === 'super_admin'
 
-  // Utilisateur Supabase connecté
   const [userEmail, setUserEmail] = useState<string>('')
   const [userId, setUserId] = useState<string>('')
-
-  // État notifications Push
   const [pushEnabled, setPushEnabled] = useState<boolean | null>(null)
   const [pushSheetOpen, setPushSheetOpen] = useState(false)
 
-  // Panneaux dépliables (sans surcharger l'écran)
   const [agencyEditorOpen, setAgencyEditorOpen] = useState(false)
   const [pinEditorOpen, setPinEditorOpen] = useState(false)
   const [teamEditorOpen, setTeamEditorOpen] = useState(false)
   const [passwordEditorOpen, setPasswordEditorOpen] = useState(false)
   const [whatsappEditorOpen, setWhatsappEditorOpen] = useState(false)
 
-  // Formulaire Identité Agence (Direction)
   const [agencyNameInput, setAgencyNameInput] = useState('')
   const [agencyPhoneInput, setAgencyPhoneInput] = useState('')
   const [agencyAddressInput, setAgencyAddressInput] = useState('')
@@ -256,39 +247,32 @@ export default function HajjParametresPage() {
   const [savingAgency, setSavingAgency] = useState(false)
   const logoInputRef = useRef<HTMLInputElement | null>(null)
 
-  // Formulaire Changement PIN
   const [oldPin, setOldPin] = useState('')
   const [newPin, setNewPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
   const [savingPin, setSavingPin] = useState(false)
 
-  // Formulaire Création Profil Équipe (Direction)
   const [newProfileName, setNewProfileName] = useState('')
   const [newProfileType, setNewProfileType] = useState<WorkProfileType>('agent')
   const [newProfilePin, setNewProfilePin] = useState('')
   const [creatingProfile, setCreatingProfile] = useState(false)
 
-  // Formulaire Mot de passe Supabase
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [savingPassword, setSavingPassword] = useState(false)
 
-  // Formulaire Forfait par défaut & Préfixe reçu
   const [packagePriceDraft, setPackagePriceDraft] = useState('')
   const [receiptPrefixDraft, setReceiptPrefixDraft] = useState('REC')
   const [whatsappDraft, setWhatsappDraft] = useState('')
 
-  // Opérations locales en attente / Export secours / Cache
   const [exportingBackup, setExportingBackup] = useState(false)
   const [clearingCache, setClearingCache] = useState(false)
 
-  // Compteur d'opérations en attente d'envoi PowerSync (`ps_crud`)
   const { data: pendingCrudRows } = useQuery<{ total: number }>(
     'SELECT COUNT(*) as total FROM ps_crud'
   )
   const pendingUploadsCount = Number(pendingCrudRows?.[0]?.total || 0)
 
-  // Chargement initial utilisateur + statut push
   useEffect(() => {
     let active = true
     ;(async () => {
@@ -314,7 +298,6 @@ export default function HajjParametresPage() {
     }
   }, [])
 
-  // Synchroniser les champs formulaire depuis le branding & les préférences
   useEffect(() => {
     setAgencyNameInput(agencyBranding.nom_agence || '')
     setAgencyPhoneInput(agencyBranding.telephone_agence || '')
@@ -342,12 +325,12 @@ export default function HajjParametresPage() {
   const platformLabel = useMemo(() => {
     if (!Capacitor.isNativePlatform()) return 'Web / PWA'
     const p = Capacitor.getPlatform()
-    return p === 'android' ? 'Android natif' : p === 'ios' ? 'iOS natif' : p
+    return p === 'android' ? 'Android' : p === 'ios' ? 'iOS' : p
   }, [])
 
   const lastSyncedLabel = useMemo(() => {
     const dt = syncStatus?.lastSyncedAt
-    if (!dt) return 'En attente de première synchro'
+    if (!dt) return 'En attente'
     try {
       return new Date(dt).toLocaleTimeString('fr-FR', {
         hour: '2-digit',
@@ -362,8 +345,6 @@ export default function HajjParametresPage() {
     !isOffline &&
       (syncStatus?.dataFlowStatus?.uploading || syncStatus?.dataFlowStatus?.downloading)
   )
-
-  /* ── Handlers ── */
 
   const handleLock = () => {
     hapticNav()
@@ -466,8 +447,8 @@ export default function HajjParametresPage() {
   const handleUpdatePin = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!profile) return
-    if (!/^[0-9]{4,6}$/.test(newPin)) {
-      nativeToast('Le nouveau code PIN doit comporter 4 à 6 chiffres.', 'error')
+    if (!/^[0-9]{4}$/.test(newPin)) {
+      nativeToast('Le code PIN doit comporter exactement 4 chiffres.', 'error')
       return
     }
     if (newPin !== confirmPin) {
@@ -499,8 +480,8 @@ export default function HajjParametresPage() {
       nativeToast('Indiquez le nom du profil.', 'error')
       return
     }
-    if (!/^[0-9]{4,6}$/.test(newProfilePin)) {
-      nativeToast('Le code PIN doit comporter 4 à 6 chiffres.', 'error')
+    if (!/^[0-9]{4}$/.test(newProfilePin)) {
+      nativeToast('Le code PIN doit comporter 4 chiffres.', 'error')
       return
     }
 
@@ -539,7 +520,7 @@ export default function HajjParametresPage() {
       const { error } = await supabase.auth.updateUser({ password: newPassword })
       if (error) throw error
       hapticSuccess()
-      nativeToast('Mot de passe du compte mis à jour.', 'success')
+      nativeToast('Mot de passe mis à jour.', 'success')
       setNewPassword('')
       setConfirmPassword('')
       setPasswordEditorOpen(false)
@@ -612,8 +593,7 @@ export default function HajjParametresPage() {
       const wb = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(wb, ws, 'Pelerins')
       const stamp = new Date().toISOString().slice(0, 10)
-      const fileName = `Sauvegarde-Hajj-${selectedYear}-${stamp}.xlsx`
-      XLSX.writeFile(wb, fileName)
+      XLSX.writeFile(wb, `Sauvegarde-Hajj-${selectedYear}-${stamp}.xlsx`)
 
       hapticSuccess()
       nativeToast(`Sauvegarde exportée (${rows.length} pèlerins).`, 'success')
@@ -652,7 +632,7 @@ export default function HajjParametresPage() {
   const handleResetLocalPrefs = async () => {
     const ok = await nativeConfirm({
       title: 'Réinitialiser les préférences',
-      message: 'Rétablir tous les réglages locaux (sécurité, confort, alertes) par défaut ?',
+      message: 'Rétablir tous les réglages locaux par défaut ?',
       confirmLabel: 'Réinitialiser',
       danger: true,
     })
@@ -663,16 +643,16 @@ export default function HajjParametresPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0E1014] text-slate-900 dark:text-[#F1F5F9] pb-28 lg:pb-14">
+    <div className="min-h-screen bg-white dark:bg-[#0E1014] text-slate-900 dark:text-[#F1F5F9] pb-28 lg:pb-16">
       {/* 📱 EN-TÊTE FLOTTANT MOBILE */}
       <div
         className={`md:hidden px-5 sticky top-0 z-40 transition-all duration-200 ${
           mobileTopScrolled
             ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
-            : 'bg-white dark:bg-[#161920] border-b border-slate-100 dark:border-[#242935] pt-4 pb-3.5'
+            : 'bg-white/95 dark:bg-[#0E1014]/95 backdrop-blur-md border-b border-slate-100 dark:border-[#1D212B] pt-4 pb-3.5'
         }`}
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => {
@@ -683,10 +663,10 @@ export default function HajjParametresPage() {
             className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-90 transition-all shrink-0 pointer-events-auto cursor-pointer ${
               mobileTopScrolled
                 ? 'ap-float-icon'
-                : 'bg-slate-100 dark:bg-[#1E222B] text-slate-700 dark:text-[#F1F5F9]'
+                : 'text-slate-700 dark:text-[#F1F5F9] -ml-2'
             }`}
           >
-            <ArrowLeft size={18} />
+            <ArrowLeft size={20} strokeWidth={1.75} />
           </button>
 
           <div
@@ -696,227 +676,211 @@ export default function HajjParametresPage() {
                 : 'opacity-100 translate-y-0'
             }`}
           >
-            <h1 className="text-2xl font-black text-blue-600 dark:text-[#60A5FA] tracking-tight leading-none truncate">
+            <h1 className="text-2xl font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight leading-none">
               Paramètres
             </h1>
-            <p className="text-xs font-semibold text-slate-400 dark:text-[#737D8F] mt-1 truncate">
-              {agencyBranding.nom_agence} • Espace Hajj
-            </p>
           </div>
         </div>
       </div>
 
-      {/* CONTENU CENTRÉ */}
-      <div className="max-w-[860px] mx-auto px-4 sm:px-6 md:px-8 pt-5 md:pt-7 space-y-6">
+      {/* CONTENU ÉDITORIAL PLAT ET AÉRÉ */}
+      <div className="max-w-[760px] mx-auto px-5 sm:px-8 pt-4 md:pt-9">
         {/* 💻 EN-TÊTE PC */}
-        <div className="hidden md:flex items-center justify-between gap-4 pb-1">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-black text-slate-900 dark:text-[#F1F5F9] tracking-tight">
-              Paramètres Hajj
+        <div className="hidden md:flex items-end justify-between gap-4 pb-7 border-b border-slate-200/80 dark:border-[#222733]">
+          <div>
+            <h1 className="text-[28px] font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight leading-none">
+              Paramètres
             </h1>
-            <p className="text-xs font-semibold text-slate-500 dark:text-[#737D8F] mt-0.5 flex items-center gap-1.5">
-              <Building2 size={14} className="text-blue-600 dark:text-[#60A5FA]" />
-              <span>
-                {agencyBranding.nom_agence} • Profil {roleLabel}
-              </span>
+            <p className="text-xs font-medium text-slate-400 dark:text-[#737D8F] mt-2">
+              {agencyBranding.nom_agence} · Espace Hajj
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleLock}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#161920] border border-slate-200 dark:border-[#242935] text-xs font-bold text-slate-700 dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[#1E222B] transition-colors cursor-pointer"
+            className="text-xs font-bold text-blue-600 dark:text-[#60A5FA] hover:underline cursor-pointer"
           >
-            <Lock size={14} />
-            <span>Changer de profil</span>
+            Changer de profil
           </button>
         </div>
 
-        {/* ═══════════════════════════════════════════════════════════════
-            1. PROFIL & IDENTITÉ DE L'AGENCE
-        ═══════════════════════════════════════════════════════════════ */}
-        <SettingsSection title="Profil & Agence">
-          {/* Carte Profil actif */}
-          <div className="p-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3.5 min-w-0">
-              {agencyBranding.logo_url ? (
-                <img
-                  src={agencyBranding.logo_url}
-                  alt={agencyBranding.nom_agence}
-                  className="w-12 h-12 rounded-2xl object-cover border border-slate-200 dark:border-[#2A303E] shrink-0 bg-white"
-                />
-              ) : (
-                <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-lg flex items-center justify-center shrink-0">
-                  {(profile?.name || agencyBranding.nom_agence || 'A').charAt(0).toUpperCase()}
-                </div>
-              )}
-
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="text-base font-black text-slate-900 dark:text-[#F1F5F9] truncate">
-                    {profile?.name || 'Utilisateur'}
-                  </p>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-[#2563EB]/15 dark:text-[#60A5FA]">
-                    {roleLabel}
-                  </span>
-                </div>
-                <p className="text-xs font-semibold text-slate-500 dark:text-[#737D8F] truncate mt-0.5">
-                  {agencyBranding.nom_agence}
-                  {userEmail ? ` • ${userEmail}` : ''}
-                </p>
+        {/* BANDEAU PROFIL ÉPURÉ (sans boîte) */}
+        <div className="flex items-center justify-between gap-4 py-6 border-b border-slate-200/80 dark:border-[#222733]">
+          <div className="flex items-center gap-4 min-w-0">
+            {agencyBranding.logo_url ? (
+              <img
+                src={agencyBranding.logo_url}
+                alt={agencyBranding.nom_agence}
+                className="w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-[#2A303E] shrink-0 bg-white"
+              />
+            ) : (
+              <div className="w-12 h-12 rounded-full bg-slate-900 dark:bg-[#2563EB] text-white font-black text-base flex items-center justify-center shrink-0">
+                {(profile?.name || agencyBranding.nom_agence || 'A').charAt(0).toUpperCase()}
               </div>
-            </div>
+            )}
 
-            <button
-              type="button"
-              onClick={handleLock}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-xs font-bold text-slate-700 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-[#252A36] transition-colors shrink-0 cursor-pointer"
-            >
-              Verrouiller
-            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-base font-bold text-slate-900 dark:text-[#F8FAFC] truncate">
+                  {profile?.name || 'Utilisateur'}
+                </p>
+                <span className="text-[11px] font-bold text-blue-600 dark:text-[#60A5FA]">
+                  · {roleLabel}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-[#737D8F] truncate mt-0.5">
+                {agencyBranding.nom_agence}
+                {userEmail ? ` · ${userEmail}` : ''}
+              </p>
+            </div>
           </div>
 
-          {/* Édition Identité Agence (Direction uniquement) */}
-          {isDirection && (
-            <>
-              <SettingsRow
-                icon={Building2}
-                title="Identité & logo de l’agence"
-                description="Nom, téléphone, adresse et logo utilisés sur les reçus, PDF et badges"
-                accent
-                onClick={() => {
-                  hapticTap()
-                  setAgencyEditorOpen((v) => !v)
-                }}
-                right={
-                  <ChevronRight
-                    size={17}
-                    className={`text-slate-400 transition-transform ${
-                      agencyEditorOpen ? 'rotate-90' : ''
-                    }`}
-                  />
-                }
-              />
+          <button
+            type="button"
+            onClick={handleLock}
+            className="text-xs font-bold text-slate-600 dark:text-[#9AA3B2] hover:text-slate-900 dark:hover:text-white shrink-0 cursor-pointer"
+          >
+            Verrouiller
+          </button>
+        </div>
 
-              {agencyEditorOpen && (
-                <form
-                  onSubmit={handleSaveAgencyIdentity}
-                  className="p-4 bg-slate-50/70 dark:bg-[#12151C] space-y-4"
-                >
-                  {/* Upload Logo */}
-                  <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-2xl border border-slate-200 dark:border-[#2A303E] bg-white dark:bg-[#161920] flex items-center justify-center overflow-hidden shrink-0">
-                      {agencyLogoPreview ? (
-                        <img
-                          src={agencyLogoPreview}
-                          alt="Logo agence"
-                          className="w-full h-full object-contain p-1"
-                        />
-                      ) : (
-                        <Building2 size={24} className="text-slate-300" />
-                      )}
-                    </div>
+        {/* 1. IDENTITÉ AGENCE (Direction) */}
+        {isDirection && (
+          <SectionGroup title="Agence" meta="Direction">
+            <FlatRow
+              icon={Building2}
+              title="Identité & logo de l’agence"
+              description="Nom, téléphone, adresse et logo utilisés sur les reçus et documents PDF"
+              accent
+              onClick={() => {
+                hapticTap()
+                setAgencyEditorOpen((v) => !v)
+              }}
+              right={
+                <ChevronRight
+                  size={17}
+                  strokeWidth={1.6}
+                  className={`text-slate-400 transition-transform ${
+                    agencyEditorOpen ? 'rotate-90' : ''
+                  }`}
+                />
+              }
+            />
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        ref={logoInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={handleLogoFileChange}
-                        className="hidden"
+            {agencyEditorOpen && (
+              <form
+                onSubmit={handleSaveAgencyIdentity}
+                className="py-4 pl-4 ml-2 border-l-2 border-blue-600/35 space-y-4"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-full border border-slate-200 dark:border-[#2A303E] flex items-center justify-center overflow-hidden shrink-0">
+                    {agencyLogoPreview ? (
+                      <img
+                        src={agencyLogoPreview}
+                        alt="Logo agence"
+                        className="w-full h-full object-contain p-1"
                       />
-                      <button
-                        type="button"
-                        onClick={() => logoInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-[#1E222B] border border-slate-200 dark:border-[#2A303E] text-xs font-bold text-slate-700 dark:text-[#F1F5F9] cursor-pointer"
-                      >
-                        <Upload size={14} />
-                        <span>Changer le logo</span>
-                      </button>
-                      {agencyLogoPreview && (
-                        <button
-                          type="button"
-                          onClick={() => setAgencyLogoPreview(null)}
-                          className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-[#B4BDCE] hover:bg-rose-50 dark:hover:bg-[#1E222B] cursor-pointer"
-                        >
-                          <Trash2 size={14} />
-                          <span>Retirer</span>
-                        </button>
-                      )}
-                    </div>
+                    ) : (
+                      <Building2 size={20} strokeWidth={1.5} className="text-slate-300" />
+                    )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                        Nom de l’agence
-                      </label>
-                      <input
-                        type="text"
-                        value={agencyNameInput}
-                        onChange={(e) => setAgencyNameInput(e.target.value)}
-                        placeholder="Ex. Agence El-Hadj Voyage"
-                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:border-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                        Téléphone agence
-                      </label>
-                      <input
-                        type="tel"
-                        value={agencyPhoneInput}
-                        onChange={(e) => setAgencyPhoneInput(e.target.value)}
-                        placeholder="+223 70 00 00 00"
-                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:border-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                        Adresse / Ville
-                      </label>
-                      <input
-                        type="text"
-                        value={agencyAddressInput}
-                        onChange={(e) => setAgencyAddressInput(e.target.value)}
-                        placeholder="Bamako, Mali"
-                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:border-blue-500"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleLogoFileChange}
+                      className="hidden"
+                    />
                     <button
                       type="button"
-                      onClick={() => setAgencyEditorOpen(false)}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-200/50 cursor-pointer"
+                      onClick={() => logoInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-[#60A5FA] cursor-pointer"
                     >
-                      Annuler
+                      <Upload size={14} strokeWidth={1.7} />
+                      <span>Changer le logo</span>
                     </button>
-                    <button
-                      type="submit"
-                      disabled={savingAgency}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
-                    >
-                      {savingAgency ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                      <span>Enregistrer</span>
-                    </button>
+                    {agencyLogoPreview && (
+                      <button
+                        type="button"
+                        onClick={() => setAgencyLogoPreview(null)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 size={13} strokeWidth={1.7} />
+                        <span>Retirer</span>
+                      </button>
+                    )}
                   </div>
-                </form>
-              )}
-            </>
-          )}
-        </SettingsSection>
+                </div>
 
-        {/* ═══════════════════════════════════════════════════════════════
-            2. SÉCURITÉ & CONFIDENTIALITÉ
-        ═══════════════════════════════════════════════════════════════ */}
-        <SettingsSection title="Sécurité & Confidentialité">
-          {/* Changer mon code PIN */}
-          <SettingsRow
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                      Nom de l’agence
+                    </label>
+                    <input
+                      type="text"
+                      value={agencyNameInput}
+                      onChange={(e) => setAgencyNameInput(e.target.value)}
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-sm font-medium focus:outline-none focus:border-blue-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                      Téléphone
+                    </label>
+                    <input
+                      type="tel"
+                      value={agencyPhoneInput}
+                      onChange={(e) => setAgencyPhoneInput(e.target.value)}
+                      placeholder="+223 70 00 00 00"
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-sm font-medium focus:outline-none focus:border-blue-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                      Adresse / Ville
+                    </label>
+                    <input
+                      type="text"
+                      value={agencyAddressInput}
+                      onChange={(e) => setAgencyAddressInput(e.target.value)}
+                      placeholder="Bamako, Mali"
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-sm font-medium focus:outline-none focus:border-blue-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setAgencyEditorOpen(false)}
+                    className="text-xs font-semibold text-slate-400 cursor-pointer"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingAgency}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                  >
+                    {savingAgency ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                    <span>Enregistrer</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </SectionGroup>
+        )}
+
+        {/* 2. SÉCURITÉ & CONFIDENTIALITÉ */}
+        <SectionGroup title="Sécurité & Confidentialité">
+          <FlatRow
             icon={KeyRound}
             title="Modifier mon code PIN"
-            description={`Profil actif : ${profile?.name || '—'} (4 à 6 chiffres)`}
+            description={`Profil ${profile?.name || '—'} · 4 chiffres`}
             onClick={() => {
               hapticTap()
               setPinEditorOpen((v) => !v)
@@ -924,73 +888,72 @@ export default function HajjParametresPage() {
             right={
               <ChevronRight
                 size={17}
-                className={`text-slate-400 transition-transform ${
-                  pinEditorOpen ? 'rotate-90' : ''
-                }`}
+                strokeWidth={1.6}
+                className={`text-slate-400 transition-transform ${pinEditorOpen ? 'rotate-90' : ''}`}
               />
             }
           />
           {pinEditorOpen && (
             <form
               onSubmit={handleUpdatePin}
-              className="p-4 bg-slate-50/70 dark:bg-[#12151C] space-y-3"
+              className="py-4 pl-4 ml-2 border-l-2 border-blue-600/35 space-y-3.5"
             >
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-400 mb-1">
                     Ancien PIN
                   </label>
                   <input
                     type="password"
                     inputMode="numeric"
-                    maxLength={6}
+                    maxLength={4}
                     value={oldPin}
-                    onChange={(e) => setOldPin(e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => setOldPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="••••"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-bold tracking-widest focus:outline-none focus:border-blue-500"
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-sm font-bold tracking-[0.35em] focus:outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Nouveau PIN
+                  <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    Nouveau PIN (4 chiffres)
                   </label>
                   <input
                     type="password"
                     inputMode="numeric"
-                    maxLength={6}
+                    maxLength={4}
                     value={newPin}
-                    onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
-                    placeholder="4 à 6 chiffres"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-bold tracking-widest focus:outline-none focus:border-blue-500"
+                    onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="••••"
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-sm font-bold tracking-[0.35em] focus:outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Confirmer PIN
+                  <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    Confirmer
                   </label>
                   <input
                     type="password"
                     inputMode="numeric"
-                    maxLength={6}
+                    maxLength={4}
                     value={confirmPin}
-                    onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="••••"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-bold tracking-widest focus:outline-none focus:border-blue-500"
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-sm font-bold tracking-[0.35em] focus:outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setPinEditorOpen(false)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-500 cursor-pointer"
+                  className="text-xs font-semibold text-slate-400 cursor-pointer"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={savingPin}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
                 >
                   {savingPin ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
                   <span>Mettre à jour</span>
@@ -999,13 +962,12 @@ export default function HajjParametresPage() {
             </form>
           )}
 
-          {/* Gestion profils équipe (Direction uniquement) */}
           {isDirection && (
             <>
-              <SettingsRow
+              <FlatRow
                 icon={Users}
-                title="Profils de l’équipe & accès"
-                description={`${profiles.length} profil${profiles.length > 1 ? 's' : ''} configuré${profiles.length > 1 ? 's' : ''} (Direction, Intermédiaire, Agent)`}
+                title="Profils de l’équipe"
+                description={`${profiles.length} profil${profiles.length > 1 ? 's' : ''} actif${profiles.length > 1 ? 's' : ''}`}
                 onClick={() => {
                   hapticTap()
                   setTeamEditorOpen((v) => !v)
@@ -1013,78 +975,74 @@ export default function HajjParametresPage() {
                 right={
                   <ChevronRight
                     size={17}
-                    className={`text-slate-400 transition-transform ${
-                      teamEditorOpen ? 'rotate-90' : ''
-                    }`}
+                    strokeWidth={1.6}
+                    className={`text-slate-400 transition-transform ${teamEditorOpen ? 'rotate-90' : ''}`}
                   />
                 }
               />
 
               {teamEditorOpen && (
-                <div className="p-4 bg-slate-50/70 dark:bg-[#12151C] space-y-4">
-                  <div className="space-y-2">
+                <div className="py-4 pl-4 ml-2 border-l-2 border-blue-600/35 space-y-4">
+                  <div className="divide-y divide-slate-100 dark:divide-[#1D212B]">
                     {profiles.map((p) => (
-                      <div
-                        key={p.id}
-                        className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-white dark:bg-[#161920] border border-slate-200/80 dark:border-[#242935]"
-                      >
+                      <div key={p.id} className="flex items-center justify-between py-2.5 gap-3">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <UserCheck size={16} className="text-blue-600 dark:text-[#60A5FA] shrink-0" />
-                          <span className="text-xs font-bold text-slate-900 dark:text-[#F1F5F9] truncate">
+                          <UserCheck size={15} strokeWidth={1.6} className="text-blue-600 dark:text-[#60A5FA] shrink-0" />
+                          <span className="text-xs font-semibold text-slate-900 dark:text-[#F1F5F9] truncate">
                             {p.name}
                           </span>
                           {p.id === profile?.id && (
-                            <span className="text-[10px] font-bold text-blue-600 dark:text-[#60A5FA]">
-                              (Actif)
+                            <span className="text-[10.5px] font-bold text-blue-600 dark:text-[#60A5FA]">
+                              Actif
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#1E222B] text-slate-600 dark:text-[#9AA3B2]">
+                        <span className="text-[11px] font-medium capitalize text-slate-400 dark:text-[#737D8F]">
                           {p.profile_type}
                         </span>
                       </div>
                     ))}
                   </div>
 
-                  <form onSubmit={handleCreateWorkProfile} className="pt-2 border-t border-slate-200/70 dark:border-[#222733] space-y-3">
-                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                      Ajouter un profil de travail
+                  <form onSubmit={handleCreateWorkProfile} className="pt-2 space-y-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Nouveau profil
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <input
                         type="text"
                         value={newProfileName}
                         onChange={(e) => setNewProfileName(e.target.value)}
-                        placeholder="Nom (ex. Secrétaire)"
-                        className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-none focus:border-blue-500"
+                        placeholder="Nom"
+                        className="h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-xs font-medium focus:outline-none focus:border-blue-600"
                       />
                       <select
                         value={newProfileType}
                         onChange={(e) => setNewProfileType(e.target.value as WorkProfileType)}
-                        className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-none focus:border-blue-500"
+                        className="h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-xs font-medium focus:outline-none focus:border-blue-600"
                       >
-                        <option value="agent">Agent (sans montants)</option>
-                        <option value="intermediaire">Intermédiaire (compta limitée)</option>
-                        <option value="direction">Direction (accès complet)</option>
+                        <option value="agent">Agent</option>
+                        <option value="intermediaire">Intermédiaire</option>
+                        <option value="direction">Direction</option>
                       </select>
                       <input
                         type="password"
                         inputMode="numeric"
-                        maxLength={6}
+                        maxLength={4}
                         value={newProfilePin}
-                        onChange={(e) => setNewProfilePin(e.target.value.replace(/\D/g, ''))}
-                        placeholder="PIN (4-6 chiffres)"
-                        className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold tracking-widest focus:outline-none focus:border-blue-500"
+                        onChange={(e) => setNewProfilePin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        placeholder="PIN (4 chiffres)"
+                        className="h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-xs font-bold tracking-[0.3em] focus:outline-none focus:border-blue-600"
                       />
                     </div>
                     <div className="flex justify-end">
                       <button
                         type="submit"
                         disabled={creatingProfile}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
                       >
                         {creatingProfile ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                        <span>Créer le profil</span>
+                        <span>Créer</span>
                       </button>
                     </div>
                   </form>
@@ -1093,22 +1051,20 @@ export default function HajjParametresPage() {
             </>
           )}
 
-          {/* Verrouillage automatique par inactivité */}
-          <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-slate-600 dark:text-[#9AA3B2] flex items-center justify-center shrink-0">
-                <Lock size={18} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
+          {/* Verrouillage auto */}
+          <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <Lock size={19} strokeWidth={1.65} className="mt-0.5 text-slate-400 dark:text-[#737D8F] shrink-0" />
+              <div>
+                <p className="text-[14px] font-semibold text-slate-900 dark:text-[#F1F5F9]">
                   Verrouillage automatique
                 </p>
-                <p className="text-[11.5px] font-medium text-slate-500 dark:text-[#737D8F]">
-                  Retour sur l’écran PIN après inactivité
+                <p className="text-[12px] text-slate-500 dark:text-[#737D8F] mt-0.5">
+                  Délai d’inactivité avant retour au code PIN
                 </p>
               </div>
             </div>
-            <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1E222B] self-start sm:self-auto">
+            <div className="inline-flex items-center gap-1 pl-8 sm:pl-0">
               {([0, 5, 15, 30] as AutoLockMinutes[]).map((mins) => {
                 const active = prefs.autoLockMinutes === mins
                 return (
@@ -1119,26 +1075,25 @@ export default function HajjParametresPage() {
                       hapticTap()
                       update({ autoLockMinutes: mins })
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#2563EB] text-white shadow-xs'
-                        : 'text-slate-600 dark:text-[#9AA3B2]'
+                        ? 'bg-[#2563EB] text-white'
+                        : 'text-slate-500 dark:text-[#9AA3B2] hover:bg-slate-100 dark:hover:bg-[#1E222B]'
                     }`}
                   >
-                    {mins === 0 ? 'Jamais' : `${mins} min`}
+                    {mins === 0 ? 'Jamais' : `${mins}m`}
                   </button>
                 )
               })}
             </div>
           </div>
 
-          {/* Écran de confidentialité */}
-          <SettingsRow
+          <FlatRow
             icon={EyeOff}
             title="Écran de confidentialité"
-            description="Floute automatiquement l’écran quand vous quittez l’application"
+            description="Floute automatiquement l’écran lorsque vous quittez l’application"
             right={
-              <ToggleSwitch
+              <Toggle
                 label="Activer l'écran de confidentialité"
                 checked={prefs.privacyBlurEnabled}
                 onChange={(next) => {
@@ -1149,30 +1104,22 @@ export default function HajjParametresPage() {
             }
           />
 
-          {/* Biométrie */}
-          <SettingsRow
+          <FlatRow
             icon={Fingerprint}
-            title="Biométrie sur cet appareil"
+            title="Biométrie"
             description={
               isBiometricAvailable
-                ? 'Empreinte / Face ID disponible depuis l’écran de verrouillage'
-                : 'Non détectée sur ce navigateur — code PIN utilisé'
+                ? 'Empreinte / Face ID prête sur cet appareil'
+                : 'Non disponible sur ce navigateur — code PIN actif'
             }
             right={
-              <span
-                className={`text-[10.5px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-                  isBiometricAvailable
-                    ? 'bg-blue-50 text-blue-600 dark:bg-[#2563EB]/15 dark:text-[#60A5FA]'
-                    : 'bg-slate-100 text-slate-500 dark:bg-[#1E222B] dark:text-[#737D8F]'
-                }`}
-              >
-                {isBiometricAvailable ? 'Prête' : 'Indisponible'}
+              <span className="text-xs font-semibold text-slate-400 dark:text-[#737D8F]">
+                {isBiometricAvailable ? 'Prête' : 'PIN'}
               </span>
             }
           />
 
-          {/* Mot de passe compte */}
-          <SettingsRow
+          <FlatRow
             icon={Shield}
             title="Mot de passe du compte"
             description="Modifier le mot de passe principal de connexion"
@@ -1183,16 +1130,15 @@ export default function HajjParametresPage() {
             right={
               <ChevronRight
                 size={17}
-                className={`text-slate-400 transition-transform ${
-                  passwordEditorOpen ? 'rotate-90' : ''
-                }`}
+                strokeWidth={1.6}
+                className={`text-slate-400 transition-transform ${passwordEditorOpen ? 'rotate-90' : ''}`}
               />
             }
           />
           {passwordEditorOpen && (
             <form
               onSubmit={handleUpdatePassword}
-              className="p-4 bg-slate-50/70 dark:bg-[#12151C] space-y-3"
+              className="py-4 pl-4 ml-2 border-l-2 border-blue-600/35 space-y-3"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
@@ -1200,28 +1146,28 @@ export default function HajjParametresPage() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Nouveau mot de passe (min. 6 car.)"
-                  className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-none focus:border-blue-500"
+                  className="h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-xs font-medium focus:outline-none focus:border-blue-600"
                 />
                 <input
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirmer le mot de passe"
-                  className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-none focus:border-blue-500"
+                  placeholder="Confirmer"
+                  className="h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-xs font-medium focus:outline-none focus:border-blue-600"
                 />
               </div>
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setPasswordEditorOpen(false)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-500 cursor-pointer"
+                  className="text-xs font-semibold text-slate-400 cursor-pointer"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={savingPassword}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
                 >
                   {savingPassword ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
                   <span>Enregistrer</span>
@@ -1229,19 +1175,17 @@ export default function HajjParametresPage() {
               </div>
             </form>
           )}
-        </SettingsSection>
+        </SectionGroup>
 
-        {/* ═══════════════════════════════════════════════════════════════
-            3. APPARENCE & CONFORT
-        ═══════════════════════════════════════════════════════════════ */}
-        <SettingsSection title="Apparence & Confort">
-          <SettingsRow
+        {/* 3. APPARENCE & CONFORT */}
+        <SectionGroup title="Apparence & Confort">
+          <FlatRow
             icon={isDark ? Sun : Moon}
-            title={isDark ? 'Mode sombre activé' : 'Mode clair activé'}
-            description="Thème visuel de votre espace Hajj"
+            title="Mode sombre"
+            description="Thème visuel de l’espace Hajj"
             accent
             right={
-              <ToggleSwitch
+              <Toggle
                 label="Basculer le mode sombre"
                 checked={isDark}
                 onChange={() => {
@@ -1251,14 +1195,13 @@ export default function HajjParametresPage() {
               />
             }
           />
-
-          <SettingsRow
+          <FlatRow
             icon={Sparkles}
-            title="Animation d’ouverture"
-            description="Afficher l’animation progressive au lancement de l’application"
+            title="Animation au lancement"
+            description="Afficher l’animation progressive d’ouverture"
             right={
-              <ToggleSwitch
-                label="Activer l'animation d'ouverture"
+              <Toggle
+                label="Activer l'animation au lancement"
                 checked={prefs.splashAnimationEnabled}
                 onChange={(next) => {
                   hapticTap()
@@ -1267,14 +1210,13 @@ export default function HajjParametresPage() {
               />
             }
           />
-
-          <SettingsRow
+          <FlatRow
             icon={Vibrate}
-            title="Retours haptiques (vibrations)"
-            description="Micro-vibrations tactiles lors des clics et confirmations sur mobile"
+            title="Vibrations tactiles"
+            description="Retours haptiques discrets sur mobile"
             right={
-              <ToggleSwitch
-                label="Activer les vibrations haptiques"
+              <Toggle
+                label="Activer les vibrations"
                 checked={prefs.hapticsEnabled}
                 onChange={(next) => {
                   update({ hapticsEnabled: next })
@@ -1283,14 +1225,13 @@ export default function HajjParametresPage() {
               />
             }
           />
-
-          <SettingsRow
+          <FlatRow
             icon={Keyboard}
-            title="Clavier montants intégré (mobile)"
-            description="Pavé numérique rapide 0 ms pour la saisie des paiements et forfaits"
+            title="Clavier montants rapide"
+            description="Pavé numérique intégré pour les paiements sur mobile"
             right={
-              <ToggleSwitch
-                label="Activer le clavier montants intégré"
+              <Toggle
+                label="Activer le clavier montants"
                 checked={prefs.amountKeypadEnabled}
                 onChange={(next) => {
                   hapticTap()
@@ -1299,14 +1240,13 @@ export default function HajjParametresPage() {
               />
             }
           />
-
-          <SettingsRow
+          <FlatRow
             icon={Smartphone}
             title="Garder l’écran allumé"
-            description="Empêche la mise en veille pendant le scan de passeports ou les saisies"
+            description="Empêche la mise en veille pendant le scan de passeports"
             right={
-              <ToggleSwitch
-                label="Empêcher la mise en veille de l'écran"
+              <Toggle
+                label="Empêcher la mise en veille"
                 checked={prefs.keepScreenAwake}
                 onChange={(next) => {
                   hapticTap()
@@ -1315,27 +1255,19 @@ export default function HajjParametresPage() {
               />
             }
           />
-        </SettingsSection>
+        </SectionGroup>
 
-        {/* ═══════════════════════════════════════════════════════════════
-            4. MÉTIER HAJJ & COMPTABILITÉ (DIRECTION)
-        ═══════════════════════════════════════════════════════════════ */}
-        <SettingsSection
-          title="Métier Hajj & Comptabilité"
-          badge={isDirection ? 'Direction' : 'Lecture'}
-        >
-          {/* Campagne Hajj active */}
-          <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-[#2563EB]/15 text-blue-600 dark:text-[#60A5FA] flex items-center justify-center shrink-0">
-                <Calendar size={18} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
-                  Campagne Hajj active
+        {/* 4. HAJJ & COMPTABILITÉ */}
+        <SectionGroup title="Hajj & Comptabilité" meta={isDirection ? 'Direction' : undefined}>
+          <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <Calendar size={19} strokeWidth={1.65} className="mt-0.5 text-blue-600 dark:text-[#60A5FA] shrink-0" />
+              <div>
+                <p className="text-[14px] font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                  Campagne active
                 </p>
-                <p className="text-[11.5px] font-medium text-slate-500 dark:text-[#737D8F]">
-                  Année affichée par défaut sur le tableau de bord et la comptabilité
+                <p className="text-[12px] text-slate-500 dark:text-[#737D8F] mt-0.5">
+                  Année sélectionnée par défaut
                 </p>
               </div>
             </div>
@@ -1345,9 +1277,9 @@ export default function HajjParametresPage() {
                 hapticTap()
                 const v = e.target.value
                 setSelectedYear(v === 'all' ? 'all' : parseInt(v, 10))
-                nativeToast(`Campagne ${v === 'all' ? 'Toutes années' : v} sélectionnée`, 'success')
+                nativeToast(`Campagne ${v === 'all' ? 'Toutes' : v} active`, 'success')
               }}
-              className="h-9 px-3 rounded-xl border border-slate-200 dark:border-[#2E3444] bg-white dark:bg-[#1E222B] text-xs font-bold text-slate-900 dark:text-[#F1F5F9] self-start sm:self-auto cursor-pointer"
+              className="h-9 px-3 ml-8 sm:ml-0 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-xs font-bold text-slate-900 dark:text-[#F1F5F9] self-start sm:self-auto cursor-pointer"
             >
               <option value="all">Toutes les campagnes</option>
               {availableYears.map((y) => (
@@ -1360,22 +1292,19 @@ export default function HajjParametresPage() {
 
           {isDirection && (
             <>
-              {/* Devise par défaut */}
-              <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-slate-600 dark:text-[#9AA3B2] flex items-center justify-center shrink-0">
-                    <Coins size={18} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
+              <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <Coins size={19} strokeWidth={1.65} className="mt-0.5 text-slate-400 dark:text-[#737D8F] shrink-0" />
+                  <div>
+                    <p className="text-[14px] font-semibold text-slate-900 dark:text-[#F1F5F9]">
                       Devise par défaut
                     </p>
-                    <p className="text-[11.5px] font-medium text-slate-500 dark:text-[#737D8F]">
-                      Utilisée par défaut pour les nouveaux dossiers et encaissements
+                    <p className="text-[12px] text-slate-500 dark:text-[#737D8F] mt-0.5">
+                      Devise présélectionnée pour les nouveaux dossiers
                     </p>
                   </div>
                 </div>
-                <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1E222B] self-start sm:self-auto">
+                <div className="inline-flex items-center gap-1 pl-8 sm:pl-0">
                   {HAJJ_CURRENCIES.map((cur) => {
                     const active = prefs.defaultCurrency === cur.code
                     return (
@@ -1386,10 +1315,10 @@ export default function HajjParametresPage() {
                           hapticTap()
                           update({ defaultCurrency: cur.code as HajjCurrency })
                         }}
-                        className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#2563EB] text-white shadow-xs'
-                            : 'text-slate-600 dark:text-[#9AA3B2]'
+                            ? 'bg-[#2563EB] text-white'
+                            : 'text-slate-500 dark:text-[#9AA3B2] hover:bg-slate-100 dark:hover:bg-[#1E222B]'
                         }`}
                       >
                         {cur.shortLabel}
@@ -1399,12 +1328,11 @@ export default function HajjParametresPage() {
                 </div>
               </div>
 
-              {/* Tarif forfait & préfixe reçu */}
-              <div className="p-4 space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="py-4 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pl-8">
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                      Tarif forfait Hajj par défaut ({prefs.defaultCurrency})
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                      Forfait par défaut ({prefs.defaultCurrency})
                     </label>
                     <input
                       type="text"
@@ -1412,17 +1340,17 @@ export default function HajjParametresPage() {
                       value={packagePriceDraft}
                       onChange={(e) => setPackagePriceDraft(e.target.value.replace(/[^\d]/g, ''))}
                       placeholder="Ex. 4500000"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-bold focus:outline-none focus:border-blue-500"
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-sm font-semibold focus:outline-none focus:border-blue-600"
                     />
                     {Number(packagePriceDraft || 0) > 0 && (
-                      <p className="text-[10.5px] font-semibold text-blue-600 dark:text-[#60A5FA] mt-1">
-                        Aperçu : {formatHajjNumber(Number(packagePriceDraft))} {prefs.defaultCurrency}
+                      <p className="text-[11px] font-semibold text-blue-600 dark:text-[#60A5FA] mt-1">
+                        {formatHajjNumber(Number(packagePriceDraft))} {prefs.defaultCurrency}
                       </p>
                     )}
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                      Préfixe des numéros de reçus
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                      Préfixe reçus
                     </label>
                     <input
                       type="text"
@@ -1430,7 +1358,7 @@ export default function HajjParametresPage() {
                       value={receiptPrefixDraft}
                       onChange={(e) => setReceiptPrefixDraft(e.target.value.toUpperCase())}
                       placeholder="REC"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-bold uppercase focus:outline-none focus:border-blue-500"
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-sm font-semibold uppercase focus:outline-none focus:border-blue-600"
                     />
                   </div>
                 </div>
@@ -1438,30 +1366,27 @@ export default function HajjParametresPage() {
                   <button
                     type="button"
                     onClick={handleSaveBusinessDefaults}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold hover:bg-blue-700 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#2563EB] text-white text-xs font-bold cursor-pointer"
                   >
-                    <Save size={14} />
-                    <span>Enregistrer les valeurs</span>
+                    <Save size={13} />
+                    <span>Enregistrer</span>
                   </button>
                 </div>
               </div>
 
-              {/* Seuil alerte validité passeport */}
-              <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-slate-600 dark:text-[#9AA3B2] flex items-center justify-center shrink-0">
-                    <Shield size={18} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
-                      Alerte expiration passeport
+              <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <Shield size={19} strokeWidth={1.65} className="mt-0.5 text-slate-400 dark:text-[#737D8F] shrink-0" />
+                  <div>
+                    <p className="text-[14px] font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                      Alerte validité passeport
                     </p>
-                    <p className="text-[11.5px] font-medium text-slate-500 dark:text-[#737D8F]">
-                      Prévenir si un passeport expire avant ce délai
+                    <p className="text-[12px] text-slate-500 dark:text-[#737D8F] mt-0.5">
+                      Seuil d’alerte avant expiration
                     </p>
                   </div>
                 </div>
-                <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1E222B] self-start sm:self-auto">
+                <div className="inline-flex items-center gap-1 pl-8 sm:pl-0">
                   {([3, 6, 9, 12] as PassportAlertMonths[]).map((months) => {
                     const active = prefs.passportExpiryAlertMonths === months
                     return (
@@ -1472,24 +1397,23 @@ export default function HajjParametresPage() {
                           hapticTap()
                           update({ passportExpiryAlertMonths: months })
                         }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#2563EB] text-white shadow-xs'
-                            : 'text-slate-600 dark:text-[#9AA3B2]'
+                            ? 'bg-[#2563EB] text-white'
+                            : 'text-slate-500 dark:text-[#9AA3B2] hover:bg-slate-100 dark:hover:bg-[#1E222B]'
                         }`}
                       >
-                        {months} mois
+                        {months}m
                       </button>
                     )
                   })}
                 </div>
               </div>
 
-              {/* Modèle WhatsApp */}
-              <SettingsRow
+              <FlatRow
                 icon={MessageSquare}
-                title="Modèle de message WhatsApp"
-                description="Message pré-rempli pour les relances de solde et envois aux pèlerins"
+                title="Modèle WhatsApp"
+                description="Texte par défaut pour les relances et reçus"
                 onClick={() => {
                   hapticTap()
                   setWhatsappEditorOpen((v) => !v)
@@ -1497,40 +1421,36 @@ export default function HajjParametresPage() {
                 right={
                   <ChevronRight
                     size={17}
-                    className={`text-slate-400 transition-transform ${
-                      whatsappEditorOpen ? 'rotate-90' : ''
-                    }`}
+                    strokeWidth={1.6}
+                    className={`text-slate-400 transition-transform ${whatsappEditorOpen ? 'rotate-90' : ''}`}
                   />
                 }
               />
               {whatsappEditorOpen && (
-                <div className="p-4 bg-slate-50/70 dark:bg-[#12151C] space-y-3">
+                <div className="py-4 pl-4 ml-2 border-l-2 border-blue-600/35 space-y-3">
                   <textarea
                     rows={3}
                     value={whatsappDraft}
                     onChange={(e) => setWhatsappDraft(e.target.value)}
-                    className="w-full p-3 rounded-xl border border-slate-200 bg-white text-xs font-medium leading-relaxed focus:outline-none focus:border-blue-500"
+                    className="w-full p-3 rounded-lg border border-slate-200 dark:border-[#2A303E] bg-transparent text-xs leading-relaxed focus:outline-none focus:border-blue-600"
                   />
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-[#737D8F]">
-                    Variables disponibles : <code className="font-mono font-bold">{'{nom}'}</code>,{' '}
-                    <code className="font-mono font-bold">{'{agence}'}</code>,{' '}
-                    <code className="font-mono font-bold">{'{paye}'}</code>,{' '}
-                    <code className="font-mono font-bold">{'{reste}'}</code>
+                  <p className="text-[11px] text-slate-400">
+                    Variables : {'{nom}'}, {'{agence}'}, {'{paye}'}, {'{reste}'}
                   </p>
-                  <div className="flex justify-end gap-2">
+                  <div className="flex justify-end gap-3">
                     <button
                       type="button"
                       onClick={() => setWhatsappEditorOpen(false)}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-500 cursor-pointer"
+                      className="text-xs font-semibold text-slate-400 cursor-pointer"
                     >
                       Annuler
                     </button>
                     <button
                       type="button"
                       onClick={handleSaveWhatsappTemplate}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#2563EB] text-white text-xs font-bold cursor-pointer"
                     >
-                      <Save size={14} />
+                      <Save size={13} />
                       <span>Enregistrer</span>
                     </button>
                   </div>
@@ -1538,16 +1458,14 @@ export default function HajjParametresPage() {
               )}
             </>
           )}
-        </SettingsSection>
+        </SectionGroup>
 
-        {/* ═══════════════════════════════════════════════════════════════
-            5. NOTIFICATIONS & ALERTES
-        ═══════════════════════════════════════════════════════════════ */}
-        <SettingsSection title="Notifications & Alertes">
-          <SettingsRow
+        {/* 5. NOTIFICATIONS */}
+        <SectionGroup title="Notifications">
+          <FlatRow
             icon={Bell}
-            title="Notifications Push sur cet appareil"
-            description="Points matin/soir, alertes système et test d’envoi"
+            title="Notifications Push"
+            description="Points matin/soir et alertes sur cet appareil"
             accent
             onClick={() => {
               hapticTap()
@@ -1555,29 +1473,23 @@ export default function HajjParametresPage() {
             }}
             right={
               <>
-                <span
-                  className={`text-[10.5px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-                    pushEnabled
-                      ? 'bg-blue-50 text-blue-600 dark:bg-[#2563EB]/15 dark:text-[#60A5FA]'
-                      : 'bg-slate-100 text-slate-500 dark:bg-[#1E222B] dark:text-[#737D8F]'
-                  }`}
-                >
-                  {pushEnabled === null ? '…' : pushEnabled ? 'Activées' : 'Inactives'}
+                <span className="text-xs font-semibold text-blue-600 dark:text-[#60A5FA]">
+                  {pushEnabled === null ? '…' : pushEnabled ? 'Actives' : 'Inactives'}
                 </span>
-                <ChevronRight size={17} className="text-slate-400" />
+                <ChevronRight size={17} strokeWidth={1.6} className="text-slate-400" />
               </>
             }
           />
 
           {isDirection && (
             <>
-              <SettingsRow
+              <FlatRow
                 icon={Coins}
-                title="Alertes Direction — Encaissements"
-                description="Notification temps réel dès qu’un paiement est enregistré par l’équipe"
+                title="Alertes encaissements en direct"
+                description="Notification immédiate lors d’un nouveau paiement"
                 right={
-                  <ToggleSwitch
-                    label="Alertes temps réel encaissements"
+                  <Toggle
+                    label="Alertes encaissements"
                     checked={prefs.directorAlertPayments}
                     onChange={(next) => {
                       hapticTap()
@@ -1586,13 +1498,13 @@ export default function HajjParametresPage() {
                   />
                 }
               />
-              <SettingsRow
+              <FlatRow
                 icon={Users}
-                title="Alertes Direction — Nouveaux pèlerins"
-                description="Notification temps réel à chaque inscription d’un nouveau pèlerin"
+                title="Alertes nouveaux pèlerins"
+                description="Notification immédiate lors d’une nouvelle inscription"
                 right={
-                  <ToggleSwitch
-                    label="Alertes temps réel nouveaux pèlerins"
+                  <Toggle
+                    label="Alertes nouveaux pèlerins"
                     checked={prefs.directorAlertPilgrims}
                     onChange={(next) => {
                       hapticTap()
@@ -1601,13 +1513,13 @@ export default function HajjParametresPage() {
                   />
                 }
               />
-              <SettingsRow
+              <FlatRow
                 icon={Volume2}
-                title="Son discret des alertes Direction"
-                description="Jouer un carillon doux à l’arrivée d’une alerte en direct"
+                title="Son discret des alertes"
+                description="Carillon léger à la réception d’une alerte Direction"
                 right={
-                  <ToggleSwitch
-                    label="Son des alertes Direction"
+                  <Toggle
+                    label="Son des alertes"
                     checked={prefs.directorAlertSound}
                     onChange={(next) => {
                       hapticTap()
@@ -1621,30 +1533,28 @@ export default function HajjParametresPage() {
 
           {isAdmin && (
             <Link href="/hajj/admin/notifications" className="block">
-              <SettingsRow
+              <FlatRow
                 icon={Bell}
                 title="Centre Push Administrateur"
-                description="Gérer les diffusions globales et le suivi des abonnements"
-                right={<ChevronRight size={17} className="text-slate-400" />}
+                description="Diffusions globales et abonnements"
+                right={<ChevronRight size={17} strokeWidth={1.6} className="text-slate-400" />}
               />
             </Link>
           )}
-        </SettingsSection>
+        </SectionGroup>
 
-        {/* ═══════════════════════════════════════════════════════════════
-            6. DONNÉES, HORS-LIGNE & STOCKAGE
-        ═══════════════════════════════════════════════════════════════ */}
-        <SettingsSection title="Données, Hors-ligne & Stockage">
-          <SettingsRow
+        {/* 6. DONNÉES & SYNCHRONISATION */}
+        <SectionGroup title="Données & Synchronisation">
+          <FlatRow
             icon={isOffline ? CloudOff : Cloud}
             title={
               isOffline
-                ? 'Mode hors-ligne actif'
+                ? 'Hors-ligne'
                 : isSyncing
-                  ? 'Synchronisation en cours…'
-                  : 'Base locale synchronisée'
+                  ? 'Synchronisation…'
+                  : 'Synchronisé'
             }
-            description={`Dernière synchro : ${lastSyncedLabel} • ${pendingUploadsCount} modification${pendingUploadsCount > 1 ? 's' : ''} en attente`}
+            description={`Dernière synchro : ${lastSyncedLabel} · ${pendingUploadsCount} en attente`}
             accent={!isOffline}
             right={
               <button
@@ -1653,9 +1563,9 @@ export default function HajjParametresPage() {
                 onClick={() => {
                   hapticTap()
                   void recheckConnection()
-                  nativeToast('Vérification de la connexion lancée.', 'info')
+                  nativeToast('Vérification réseau lancée.', 'info')
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-xs font-bold text-slate-700 dark:text-[#F1F5F9] hover:bg-slate-200/70 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-[#60A5FA] disabled:opacity-50 cursor-pointer"
               >
                 {isOffline ? (
                   <WifiOff size={13} />
@@ -1667,106 +1577,90 @@ export default function HajjParametresPage() {
             }
           />
 
-          <SettingsRow
+          <FlatRow
             icon={FolderDown}
             title="Mes téléchargements"
-            description="Accéder à vos reçus PDF, exports Excel et archives ZIP"
+            description="Reçus PDF, tableaux Excel et archives ZIP"
             onClick={() => {
               hapticTap()
               openDownloadsDrawer()
             }}
-            right={<ChevronRight size={17} className="text-slate-400" />}
+            right={<ChevronRight size={17} strokeWidth={1.6} className="text-slate-400" />}
           />
 
           {isDirection && (
-            <SettingsRow
+            <FlatRow
               icon={FileSpreadsheet}
               title="Exporter une sauvegarde Excel"
-              description={`Copie complète des pèlerins de la campagne ${selectedYear === 'all' ? 'complète' : selectedYear}`}
+              description={`Campagne ${selectedYear === 'all' ? 'complète' : selectedYear}`}
               onClick={handleExportCampaignBackup}
               right={
                 exportingBackup ? (
                   <Loader2 size={16} className="animate-spin text-blue-600" />
                 ) : (
-                  <Download size={16} className="text-slate-400" />
+                  <Download size={16} strokeWidth={1.65} className="text-slate-400" />
                 )
               }
             />
           )}
 
-          <SettingsRow
+          <FlatRow
             icon={Database}
             title="Vider le cache d’affichage"
-            description="Nettoie les fichiers temporaires sans perdre vos données hors-ligne"
+            description="Nettoie les fichiers temporaires sans perdre vos données"
             onClick={handleClearDisplayCache}
             right={
               clearingCache ? (
                 <Loader2 size={16} className="animate-spin text-blue-600" />
               ) : (
-                <ChevronRight size={17} className="text-slate-400" />
+                <ChevronRight size={17} strokeWidth={1.6} className="text-slate-400" />
               )
             }
           />
 
-          <SettingsRow
+          <FlatRow
             icon={RotateCcw}
-            title="Réinitialiser mes préférences locales"
-            description="Remet les réglages de sécurité, confort et alertes par défaut"
+            title="Réinitialiser les préférences"
+            description="Rétablir tous les réglages locaux par défaut"
             onClick={handleResetLocalPrefs}
-            right={<ChevronRight size={17} className="text-slate-400" />}
+            right={<ChevronRight size={17} strokeWidth={1.6} className="text-slate-400" />}
           />
-        </SettingsSection>
+        </SectionGroup>
 
-        {/* ═══════════════════════════════════════════════════════════════
-            7. APPLICATION & À PROPOS
-        ═══════════════════════════════════════════════════════════════ */}
-        <SettingsSection title="Application & À propos">
-          <SettingsRow
+        {/* 7. APPLICATION */}
+        <SectionGroup title="Application">
+          <FlatRow
             icon={Info}
             title={`Agence Pro v${APP_RELEASE_VERSION}`}
-            description={`${platformLabel} • Développé par ${APP_DEV_NAME} (${APP_DEV_ROLE})`}
-            right={
-              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-500 dark:text-[#737D8F]">
-                <Wifi size={12} className={isOffline ? 'opacity-40' : 'text-blue-600 dark:text-[#60A5FA]'} />
-                <span>{isOffline ? 'Hors-ligne' : 'Connecté'}</span>
-              </span>
-            }
+            description={`${platformLabel} · ${APP_DEV_NAME} (${APP_DEV_ROLE})`}
           />
-
-          <SettingsRow
+          <FlatRow
             icon={RefreshCw}
             title="Vérifier les mises à jour"
-            description="Rechercher une nouvelle version d’Agence Pro"
             onClick={() => {
               hapticImpact('light')
               window.dispatchEvent(new Event('agencepro:check-update'))
             }}
-            right={<ChevronRight size={17} className="text-slate-400" />}
+            right={<ChevronRight size={17} strokeWidth={1.6} className="text-slate-400" />}
           />
-
-          <SettingsRow
+          <FlatRow
             icon={Sparkles}
             title="Nouveautés de cette version"
-            description="Afficher les notes de mise à jour de la version installée"
             onClick={() => {
               hapticTap()
               window.dispatchEvent(new Event('agencepro:open-whats-new'))
             }}
-            right={<ChevronRight size={17} className="text-slate-400" />}
+            right={<ChevronRight size={17} strokeWidth={1.6} className="text-slate-400" />}
           />
-
-          <SettingsRow
+          <FlatRow
             icon={LogOut}
             title="Se déconnecter"
-            description="Fermer complètement votre session sur cet appareil"
             danger
             onClick={handleLogout}
-            right={<ChevronRight size={17} className="text-slate-400" />}
           />
-        </SettingsSection>
+        </SectionGroup>
       </div>
 
-      {/* Feuille de configuration Push existante */}
       <PushNotificationSheet
         open={pushSheetOpen}
         onClose={() => setPushSheetOpen(false)}

@@ -542,24 +542,24 @@ export default function Navbar() {
           }}
         />
 
-        {/* TIROIR MOBILE — Compact sans scroll, 60 FPS GPU */}
+        {/* TIROIR MOBILE — Aéré et équilibré sans scroll, 60 FPS GPU */}
         <div
           ref={mobileDrawerRef}
           {...mobileDrawerSwipe}
-          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.25rem] border-t px-5 pt-1 max-h-[92dvh] overflow-y-auto no-scrollbar overscroll-contain transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]
+          className={`fixed bottom-0 left-0 right-0 z-[88] rounded-t-[2.25rem] border-t px-6 pt-1.5 max-h-[92dvh] overflow-y-auto no-scrollbar overscroll-contain transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]
             ${isDark ? 'bg-[#161920] border-[#242935]' : 'bg-white border-slate-100 shadow-2xl'}
             ${isMenuOpen ? 'translate-y-0' : 'translate-y-full pointer-events-none'}`}
           style={{
-            paddingBottom: 'calc(5.2rem + env(safe-area-inset-bottom))',
+            paddingBottom: 'calc(5.6rem + env(safe-area-inset-bottom))',
             willChange: 'transform',
           }}
         >
-          <NativeSheetGrabber grabberRef={mobileGrabberRef} className="mb-1.5" />
+          <NativeSheetGrabber grabberRef={mobileGrabberRef} className="mb-2" />
 
-          {/* En-tête compact */}
-          <div className={`flex items-center gap-2.5 pb-2.5 mb-3.5 border-b ${isDark ? 'border-[#222733]' : 'border-slate-100'}`}>
+          {/* En-tête aéré */}
+          <div className={`flex items-center gap-3 pb-3.5 mb-5 border-b ${isDark ? 'border-[#222733]' : 'border-slate-100'}`}>
             <HajjBrandMarkIcon
-              size={22}
+              size={24}
               strokeWidth={1.6}
               className={isDark ? 'text-[#60A5FA] shrink-0' : 'text-slate-900 shrink-0'}
             />
@@ -567,14 +567,14 @@ export default function Navbar() {
               <p className={`text-sm font-black tracking-tight truncate leading-tight ${isDark ? 'text-[#F1F5F9]' : 'text-slate-900'}`}>
                 {nomAgence}
               </p>
-              <p className={`text-[9.5px] font-bold uppercase tracking-widest ${isDark ? 'text-[#737D8F]' : 'text-slate-400'}`}>
+              <p className={`text-[10px] font-bold uppercase tracking-widest mt-0.5 ${isDark ? 'text-[#737D8F]' : 'text-slate-400'}`}>
                 Navigation Hajj
               </p>
             </div>
           </div>
 
-          {/* Grille 3 colonnes compacte — tout s'affiche sans scroll */}
-          <div className="grid grid-cols-3 gap-x-2.5 gap-y-3.5">
+          {/* Grille 3 colonnes aérée */}
+          <div className="grid grid-cols-3 gap-x-3.5 gap-y-5">
             {role === 'admin' && (
               <Link
                 href="/hajj/admin"
@@ -582,11 +582,11 @@ export default function Navbar() {
                   hapticNav()
                   setIsMenuOpen(false)
                 }}
-                className="flex flex-col items-center justify-start gap-1.5 py-1 active:scale-90 transition-transform duration-150"
+                className="flex flex-col items-center justify-start gap-2 py-1.5 active:scale-90 transition-transform duration-150"
               >
                 <AdminSealIcon
-                  size={27}
-                  strokeWidth={1.52}
+                  size={29}
+                  strokeWidth={1.5}
                   className={
                     pathname === '/hajj/admin'
                       ? isDark ? 'text-[#60A5FA]' : 'text-[#2563EB]'
@@ -594,7 +594,7 @@ export default function Navbar() {
                   }
                 />
                 <span
-                  className={`text-[10.5px] leading-tight text-center tracking-tight truncate max-w-full ${
+                  className={`text-[11px] leading-tight text-center tracking-tight truncate max-w-full ${
                     pathname === '/hajj/admin'
                       ? isDark ? 'text-[#60A5FA] font-extrabold' : 'text-[#2563EB] font-extrabold'
                       : isDark ? 'text-[#9AA3B2] font-semibold' : 'text-slate-600 font-semibold'
@@ -618,11 +618,11 @@ export default function Navbar() {
                     hapticNav()
                     setIsMenuOpen(false)
                   }}
-                  className="flex flex-col items-center justify-start gap-1.5 py-1 active:scale-90 transition-transform duration-150"
+                  className="flex flex-col items-center justify-start gap-2 py-1.5 active:scale-90 transition-transform duration-150"
                 >
                   <item.icon
-                    size={27}
-                    strokeWidth={1.52}
+                    size={29}
+                    strokeWidth={1.5}
                     active={isActive}
                     className={
                       isActive
@@ -631,7 +631,7 @@ export default function Navbar() {
                     }
                   />
                   <span
-                    className={`text-[10.5px] leading-tight text-center tracking-tight truncate max-w-full px-0.5 ${
+                    className={`text-[11px] leading-tight text-center tracking-tight truncate max-w-full px-0.5 ${
                       isActive
                         ? isDark ? 'text-[#60A5FA] font-extrabold' : 'text-[#2563EB] font-extrabold'
                         : isDark ? 'text-[#9AA3B2] font-semibold' : 'text-slate-600 font-semibold'
@@ -647,8 +647,8 @@ export default function Navbar() {
             })}
           </div>
 
-          {/* Pied du tiroir compact en paires (sans scroll) */}
-          <div className={`mt-4 pt-2 border-t ${isDark ? 'border-[#222733]' : 'border-slate-100'}`}>
+          {/* Pied du tiroir aéré en paires équilibrées */}
+          <div className={`mt-5 pt-3 border-t ${isDark ? 'border-[#222733]' : 'border-slate-100'}`}>
             {/* Ligne 1 : Mode sombre / clair  |  Quitter */}
             <div className="grid grid-cols-2">
               <button
@@ -657,14 +657,14 @@ export default function Navbar() {
                   hapticImpact('light')
                   toggleTheme()
                 }}
-                className={`flex items-center justify-center gap-2 py-2.5 active:scale-95 transition-transform cursor-pointer border-r ${
+                className={`flex items-center justify-center gap-2.5 py-3 active:scale-95 transition-transform cursor-pointer border-r ${
                   isDark ? 'border-[#222733] text-[#E2E8F0]' : 'border-slate-100 text-slate-800'
                 }`}
               >
                 {isDark ? (
-                  <Sun size={18} strokeWidth={1.7} className="text-[#60A5FA]" />
+                  <Sun size={18} strokeWidth={1.65} className="text-[#60A5FA]" />
                 ) : (
-                  <Moon size={18} strokeWidth={1.7} className="text-slate-700" />
+                  <Moon size={18} strokeWidth={1.65} className="text-slate-700" />
                 )}
                 <span className="text-xs font-bold tracking-tight">
                   {isDark ? 'Mode clair' : 'Mode sombre'}
@@ -677,11 +677,11 @@ export default function Navbar() {
                   hapticNav()
                   setIsMenuOpen(false)
                 }}
-                className={`flex items-center justify-center gap-2 py-2.5 active:scale-95 transition-transform ${
+                className={`flex items-center justify-center gap-2.5 py-3 active:scale-95 transition-transform ${
                   isDark ? 'text-[#C4CCD9]' : 'text-slate-700'
                 }`}
               >
-                <ArchwayExitIcon size={18} strokeWidth={1.7} />
+                <ArchwayExitIcon size={18} strokeWidth={1.65} />
                 <span className="text-xs font-bold tracking-tight">Quitter</span>
               </Link>
             </div>
@@ -699,13 +699,13 @@ export default function Navbar() {
                   setIsMenuOpen(false)
                   openDownloadsDrawer()
                 }}
-                className={`flex items-center justify-center gap-2 py-2.5 active:scale-95 transition-transform cursor-pointer ${
+                className={`flex items-center justify-center gap-2.5 py-3 active:scale-95 transition-transform cursor-pointer ${
                   role === 'admin' || Capacitor.isNativePlatform()
                     ? isDark ? 'border-r border-[#222733]' : 'border-r border-slate-100'
                     : ''
                 } ${isDark ? 'text-[#E2E8F0]' : 'text-slate-800'}`}
               >
-                <FolderDown size={17} strokeWidth={1.7} className={isDark ? 'text-[#60A5FA]' : 'text-slate-700'} />
+                <FolderDown size={18} strokeWidth={1.65} className={isDark ? 'text-[#60A5FA]' : 'text-slate-700'} />
                 <span className="text-xs font-bold tracking-tight">Téléchargements</span>
               </button>
 
@@ -716,11 +716,11 @@ export default function Navbar() {
                     hapticNav()
                     setIsMenuOpen(false)
                   }}
-                  className={`flex items-center justify-center gap-2 py-2.5 active:scale-95 transition-transform ${
+                  className={`flex items-center justify-center gap-2.5 py-3 active:scale-95 transition-transform ${
                     isDark ? 'text-[#D1D8E4]' : 'text-slate-800'
                   }`}
                 >
-                  <PushMinaretIcon size={17} strokeWidth={1.7} className={isDark ? 'text-[#60A5FA]' : 'text-slate-700'} />
+                  <PushMinaretIcon size={18} strokeWidth={1.65} className={isDark ? 'text-[#60A5FA]' : 'text-slate-700'} />
                   <span className="text-xs font-bold tracking-tight">Centre Push</span>
                 </Link>
               ) : Capacitor.isNativePlatform() ? (
@@ -731,11 +731,11 @@ export default function Navbar() {
                     setIsMenuOpen(false)
                     window.dispatchEvent(new Event('agencepro:check-update'))
                   }}
-                  className={`flex items-center justify-center gap-2 py-2.5 active:scale-95 transition-transform cursor-pointer ${
+                  className={`flex items-center justify-center gap-2.5 py-3 active:scale-95 transition-transform cursor-pointer ${
                     isDark ? 'text-[#E2E8F0]' : 'text-slate-800'
                   }`}
                 >
-                  <RefreshCw size={16} strokeWidth={1.7} className={isDark ? 'text-[#60A5FA]' : 'text-slate-700'} />
+                  <RefreshCw size={17} strokeWidth={1.65} className={isDark ? 'text-[#60A5FA]' : 'text-slate-700'} />
                   <span className="text-xs font-bold tracking-tight">v{APP_RELEASE_VERSION}</span>
                 </button>
               ) : null}
@@ -749,11 +749,11 @@ export default function Navbar() {
                   hapticNav()
                   handleLock()
                 }}
-                className={`flex items-center justify-center gap-2 py-2.5 active:scale-95 transition-transform cursor-pointer border-r ${
+                className={`flex items-center justify-center gap-2.5 py-3 active:scale-95 transition-transform cursor-pointer border-r ${
                   isDark ? 'border-[#222733] text-[#C4CCD9]' : 'border-slate-100 text-slate-700'
                 }`}
               >
-                <MihrabLockIcon size={18} strokeWidth={1.7} />
+                <MihrabLockIcon size={18} strokeWidth={1.65} />
                 <span className="text-xs font-bold tracking-tight">Verrouiller</span>
               </button>
 
@@ -764,11 +764,11 @@ export default function Navbar() {
                   setIsMenuOpen(false)
                   handleLogout()
                 }}
-                className={`flex items-center justify-center gap-2 py-2.5 active:scale-95 transition-transform cursor-pointer ${
+                className={`flex items-center justify-center gap-2.5 py-3 active:scale-95 transition-transform cursor-pointer ${
                   isDark ? 'text-[#9AA3B2]' : 'text-slate-500'
                 }`}
               >
-                <SignOutPortalIcon size={18} strokeWidth={1.7} />
+                <SignOutPortalIcon size={18} strokeWidth={1.65} />
                 <span className="text-xs font-bold tracking-tight">Déconnexion</span>
               </button>
             </div>

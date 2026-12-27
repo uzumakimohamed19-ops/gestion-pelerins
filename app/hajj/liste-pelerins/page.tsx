@@ -35,6 +35,22 @@ import VoiceMicButton from '@/components/VoiceMicButton'
 import { useScreenWakeLock } from '@/lib/nativeWakeLock'
 import { useHajjAmountPrivacy } from '@/lib/hajjAmountPrivacy'
 import AmountPrivacyPinModal from '@/components/hajj/AmountPrivacyPinModal'
+import { PassportAddIcon } from '@/components/icons/HajjNavIcons'
+import {
+  MultiSelectIcon,
+  ExportTrayIcon,
+  SearchLensIcon,
+  FilterLinesIcon,
+  TreasuryVaultIcon,
+  BalanceDueIcon,
+  SealVerifiedIcon,
+  GovDomeIcon,
+  DocPdfIcon,
+  DocExcelIcon,
+  DocArchiveIcon,
+  QuickPeekIcon,
+  PassportScanIcon,
+} from '@/components/icons/HajjPilgrimsIcons'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { hapticError, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
@@ -1817,7 +1833,7 @@ export default function ListePelerins() {
                         : 'bg-slate-100 text-slate-700'
                   }`}
                 >
-                  <CheckSquare size={17} />
+                  <MultiSelectIcon size={18} />
                 </button>
 
                 <button
@@ -1828,7 +1844,7 @@ export default function ListePelerins() {
                     mobileTopScrolled ? 'ap-float-icon' : 'bg-slate-100 text-slate-700'
                   }`}
                 >
-                  <Download size={17} />
+                  <ExportTrayIcon size={18} />
                 </button>
 
                 <Link
@@ -1840,7 +1856,7 @@ export default function ListePelerins() {
                       : 'bg-slate-900 text-white shadow-sm'
                   }`}
                 >
-                  <Plus size={19} strokeWidth={2.5} />
+                  <PassportAddIcon size={18} strokeWidth={1.7} />
                 </Link>
               </div>
             </div>
@@ -2035,7 +2051,7 @@ export default function ListePelerins() {
                           {isDownloadingZip ? (
                             <Loader2 size={14} className="animate-spin" />
                           ) : (
-                            <FolderArchive size={14} />
+                            <DocArchiveIcon size={15} />
                           )}
                           <span className="text-[10px] font-black leading-none">Docs/Photos</span>
                         </button>
@@ -2048,7 +2064,7 @@ export default function ListePelerins() {
                           }}
                           className="h-11 px-2 rounded-xl bg-white/14 active:bg-white/25 border border-white/15 text-white flex flex-col items-center justify-center gap-0.5 transition cursor-pointer"
                         >
-                          <FileText size={14} />
+                          <DocPdfIcon size={15} />
                           <span className="text-[10px] font-black leading-none">Liste PDF</span>
                         </button>
 
@@ -2060,7 +2076,7 @@ export default function ListePelerins() {
                           }}
                           className="h-11 px-2 rounded-xl bg-white/14 active:bg-white/25 border border-white/15 text-white flex flex-col items-center justify-center gap-0.5 transition cursor-pointer"
                         >
-                          <FileSpreadsheet size={14} />
+                          <DocExcelIcon size={15} />
                           <span className="text-[10px] font-black leading-none">Excel</span>
                         </button>
                       </div>
@@ -2208,8 +2224,8 @@ export default function ListePelerins() {
             {/* Recherche neutre + Bouton Filtres avancés (style État Général) */}
             <div className="flex items-center gap-2.5">
               <div className="relative flex-1 min-w-0">
-                <Search
-                  size={17}
+                <SearchLensIcon
+                  size={18}
                   className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
                 />
                 <input
@@ -2242,7 +2258,7 @@ export default function ListePelerins() {
                     : 'bg-white text-slate-700 border-slate-200/80'
                 }`}
               >
-                <SlidersHorizontal size={17} />
+                <FilterLinesIcon size={18} />
                 {activeFilterCount > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center shadow-xs">
                     {activeFilterCount}
@@ -2729,7 +2745,7 @@ export default function ListePelerins() {
                     showExportMenu ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  <Download size={16} />
+                  <ExportTrayIcon size={16} />
                   <span className="hidden sm:inline">Exporter</span>
                   <ChevronDown size={13} className={`transition-transform duration-200 ${showExportMenu ? 'rotate-180' : ''}`} />
                 </button>
@@ -2751,9 +2767,7 @@ export default function ListePelerins() {
                         onClick={() => { exporterExcel(); setShowExportMenu(false) }}
                         className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 transition text-left cursor-pointer"
                       >
-                        <div className="w-9 h-9 bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-center shrink-0">
-                          <FileSpreadsheet size={18} className="text-emerald-600" />
-                        </div>
+                        <DocExcelIcon size={20} className="text-emerald-600 shrink-0" />
                         <div className="flex-1 min-w-0">
                           <p className="font-black text-slate-900 text-xs sm:text-sm">Tableur Excel</p>
                           <p className="text-[10px] text-slate-400 font-medium">Format standard .xlsx</p>
@@ -2764,9 +2778,7 @@ export default function ListePelerins() {
                         onClick={() => { setShowPdfModal(true); setShowExportMenu(false) }}
                         className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 transition text-left cursor-pointer"
                       >
-                        <div className="w-9 h-9 bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-center shrink-0">
-                          <FileText size={18} className="text-blue-600" />
-                        </div>
+                        <DocPdfIcon size={20} className="text-blue-600 shrink-0" />
                         <div className="flex-1 min-w-0">
                           <p className="font-black text-slate-900 text-xs sm:text-sm">Document PDF ({agencyBranding.nom_agence || nomAgenceLocale || 'Agence'})</p>
                           <p className="text-[10px] text-slate-400 font-medium">Canevas officiel personnalisable</p>
@@ -2779,9 +2791,7 @@ export default function ListePelerins() {
                         disabled={isDownloadingZip}
                         className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/60 transition text-left cursor-pointer border-t border-slate-100 disabled:opacity-50"
                       >
-                        <div className="w-9 h-9 bg-blue-100 border border-blue-200 rounded-xl flex items-center justify-center shrink-0">
-                          <FolderArchive size={18} className="text-blue-700" />
-                        </div>
+                        <DocArchiveIcon size={20} className="text-blue-700 shrink-0" />
                         <div className="flex-1 min-w-0">
                           <p className="font-black text-slate-900 text-xs sm:text-sm">Photos &amp; Passeports</p>
                           <p className="text-[10px] text-slate-500 font-medium">ZIP ou dossier direct • avec/sans photos ID</p>
@@ -2796,7 +2806,7 @@ export default function ListePelerins() {
                 href="/hajj/ajouter-pelerin"
                 className="flex items-center gap-1.5 sm:gap-2 bg-blue-600 text-white hover:bg-blue-700 px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-xl font-black text-xs sm:text-sm shadow-sm transition"
               >
-                <Plus size={16} /> <span className="hidden sm:inline">Nouveau</span>
+                <PassportAddIcon size={17} strokeWidth={1.7} /> <span className="hidden sm:inline">Nouveau</span>
               </Link>
             </div>
           </div>
@@ -2837,7 +2847,7 @@ export default function ListePelerins() {
                     : singleCurrency
                       ? `sur ${formatHajjMoney(packageByCurrency[singleCurrency], singleCurrency, { compact: true })}`
                       : 'Séparé par devise',
-                  icon: <TrendingUp size={16} className="text-slate-700" />,
+                  icon: <TreasuryVaultIcon size={20} className="text-blue-600" />,
                   bar: singleCurrency && packageByCurrency[singleCurrency] > 0
                     ? (payeByCurrency[singleCurrency] / packageByCurrency[singleCurrency]) * 100
                     : null,
@@ -2852,7 +2862,7 @@ export default function ListePelerins() {
                       : (resteMulti[0] || '0 F'),
                   extraLines: !globalAmountsVisible || singleCurrency ? [] : resteMulti.slice(1),
                   sub: `${pelerinsFiltrés.filter(p => getPaiementStatut(p) !== 'complet').length} pèlerins`,
-                  icon: <AlertCircle size={16} className="text-slate-700" />,
+                  icon: <BalanceDueIcon size={20} className="text-slate-600" />,
                   bar: null,
                 },
                 {
@@ -2861,7 +2871,7 @@ export default function ListePelerins() {
                   value: `${nbComplets}`,
                   extraLines: [],
                   sub: `${pelerinsFiltrés.length > 0 ? Math.round((nbComplets / pelerinsFiltrés.length) * 100) : 0}% du groupe`,
-                  icon: <CheckCircle2 size={16} className="text-slate-700" />,
+                  icon: <SealVerifiedIcon size={20} className="text-blue-600" />,
                   bar: pelerinsFiltrés.length > 0 ? (nbComplets / pelerinsFiltrés.length) * 100 : 0,
                 },
                 {
@@ -2870,13 +2880,13 @@ export default function ListePelerins() {
                   value: `${nbGouv} / ${pelerinsFiltrés.length}`,
                   extraLines: [],
                   sub: `${pelerinsFiltrés.length > 0 ? Math.round((nbGouv / pelerinsFiltrés.length) * 100) : 0}% inscrits`,
-                  icon: <Clock size={16} className="text-slate-700" />,
+                  icon: <GovDomeIcon size={20} className="text-slate-600" />,
                   bar: pelerinsFiltrés.length > 0 ? (nbGouv / pelerinsFiltrés.length) * 100 : 0,
                 },
               ].map((stat, i) => (
                 <div key={i} className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-3.5 sm:p-4 shadow-xs">
-                  <div className="flex items-start justify-between gap-2 mb-1.5">
-                    <span className="p-1.5 rounded-lg bg-slate-100 border border-slate-200/80 shrink-0">{stat.icon}</span>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <span className="shrink-0">{stat.icon}</span>
                     <div className="text-right min-w-0">
                       <span className="block font-black text-sm sm:text-base text-slate-900 tabular-nums truncate">{stat.value}</span>
                       {stat.extraLines.map((line, idx) => (
@@ -2920,7 +2930,7 @@ export default function ListePelerins() {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 sm:pl-12 pr-28 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl border border-slate-200 bg-white text-slate-900 font-bold text-sm sm:text-base focus:border-blue-600 focus:ring-0 outline-none transition shadow-xs"
           />
-          <Search className="absolute left-3.5 sm:left-4 top-3.5 text-slate-400 group-focus-within:text-blue-600 transition" size={18} />
+          <SearchLensIcon className="absolute left-3.5 sm:left-4 top-3.5 text-slate-400 group-focus-within:text-blue-600 transition" size={18} />
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
             {searchTerm && (
               <button onClick={() => setSearchTerm('')} className="p-1 text-slate-400 hover:text-slate-600 transition cursor-pointer">
@@ -3549,7 +3559,7 @@ export default function ListePelerins() {
                                     title="Aperçu rapide du passeport"
                                     className="p-2 bg-blue-50/70 hover:bg-blue-100 text-blue-700 border border-blue-200/80 rounded-xl transition cursor-pointer"
                                   >
-                                    <FileCheck size={14} />
+                                    <PassportScanIcon size={15} />
                                   </button>
                                 )}
 
@@ -3559,7 +3569,7 @@ export default function ListePelerins() {
                                   title="Tiroir Aperçu rapide"
                                   className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl transition cursor-pointer"
                                 >
-                                  <Eye size={14} />
+                                  <QuickPeekIcon size={15} />
                                 </button>
 
                                 <Link
@@ -3683,23 +3693,21 @@ export default function ListePelerins() {
                 </div>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="divide-y divide-slate-100">
                 <button
                   type="button"
                   onClick={() => {
                     setMobileExportSheetOpen(false)
                     exporterExcel()
                   }}
-                  className="w-full min-h-[64px] p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5 text-left active:scale-[0.98] transition cursor-pointer"
+                  className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition cursor-pointer"
                 >
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center shrink-0">
-                    <FileSpreadsheet size={20} />
-                  </div>
+                  <DocExcelIcon size={22} className="text-emerald-600 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-black text-slate-900">Tableur Excel</p>
+                    <p className="text-sm font-bold text-slate-900">Tableur Excel</p>
                     <p className="text-xs font-medium text-slate-500">Format standard .xlsx</p>
                   </div>
-                  <ChevronRight size={18} className="text-slate-400 shrink-0" />
+                  <ChevronRight size={17} className="text-slate-400 shrink-0" />
                 </button>
 
                 <button
@@ -3708,36 +3716,32 @@ export default function ListePelerins() {
                     setMobileExportSheetOpen(false)
                     setShowPdfModal(true)
                   }}
-                  className="w-full min-h-[64px] p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5 text-left active:scale-[0.98] transition cursor-pointer"
+                  className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition cursor-pointer"
                 >
-                  <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 border border-blue-200/80 flex items-center justify-center shrink-0">
-                    <FileText size={20} />
-                  </div>
+                  <DocPdfIcon size={22} className="text-blue-600 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-black text-slate-900">Document PDF</p>
+                    <p className="text-sm font-bold text-slate-900">Document PDF</p>
                     <p className="text-xs font-medium text-slate-500 truncate">
                       Répertoire officiel ({nomAgenceLocale || 'Agence'})
                     </p>
                   </div>
-                  <ChevronRight size={18} className="text-slate-400 shrink-0" />
+                  <ChevronRight size={17} className="text-slate-400 shrink-0" />
                 </button>
 
                 <button
                   type="button"
                   disabled={isDownloadingZip}
                   onClick={openDocsExportModal}
-                  className="w-full min-h-[64px] p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5 text-left active:scale-[0.98] transition disabled:opacity-50 cursor-pointer"
+                  className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition disabled:opacity-50 cursor-pointer"
                 >
-                  <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0">
-                    <FolderArchive size={20} />
-                  </div>
+                  <DocArchiveIcon size={22} className="text-slate-900 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-black text-slate-900">Photos &amp; Passeports</p>
+                    <p className="text-sm font-bold text-slate-900">Photos &amp; Passeports</p>
                     <p className="text-xs font-medium text-slate-500 truncate">
                       ZIP ou direct • dossiers personnalisables
                     </p>
                   </div>
-                  <ChevronRight size={18} className="text-slate-400 shrink-0" />
+                  <ChevronRight size={17} className="text-slate-400 shrink-0" />
                 </button>
               </div>
 
