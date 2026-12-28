@@ -1861,9 +1861,7 @@ export default function ComptabiliteHajj() {
           onClick={() => setDetailId(r.d.id)}
           className="w-full p-3.5 flex items-center gap-3 text-left active:bg-slate-50 cursor-pointer"
         >
-          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-            <Icon size={16} />
-          </div>
+          <Icon size={18} strokeWidth={1.65} className="text-slate-500 shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">{r.d.libelle}</p>
@@ -2593,7 +2591,7 @@ export default function ComptabiliteHajj() {
                         </span>
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
                         {group.rows.map(r => {
                           const meta = TYPE_META[r.d.type_cible] ?? TYPE_META.global
                           const Icon = LIBELLE_ICON[r.d.libelle] ?? meta.icon
@@ -2602,20 +2600,18 @@ export default function ComptabiliteHajj() {
                               key={r.d.id}
                               type="button"
                               onClick={() => setDetailId(r.d.id)}
-                              className="w-full bg-white rounded-2xl border border-blue-950/15 shadow-[0_3px_10px_-4px_rgba(15,23,42,0.09),0_1px_2px_rgba(15,23,42,0.05)] px-3.5 py-3 flex items-center gap-3 text-left active:scale-[0.99] transition cursor-pointer"
+                              className="w-full px-4 py-3 flex items-center gap-3.5 text-left active:bg-slate-50 transition cursor-pointer"
                             >
-                              <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                                <Icon size={17} />
-                              </div>
+                              <Icon size={18} strokeWidth={1.6} className="text-slate-500 shrink-0" />
 
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
-                                  <p className="font-black text-slate-900 text-[14px] leading-snug truncate">
+                                  <p className="font-bold text-slate-900 text-[14px] leading-snug truncate">
                                     {r.d.libelle}
                                   </p>
                                   {r.dyn && (
-                                    <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 shrink-0">
-                                      Auto
+                                    <span className="text-[10px] font-bold text-blue-600 shrink-0">
+                                      · Auto
                                     </span>
                                   )}
                                 </div>
@@ -2654,7 +2650,7 @@ export default function ComptabiliteHajj() {
                     return (
                       <div
                         key={g.libelle}
-                        className="bg-white rounded-2xl border border-blue-950/15 shadow-[0_3px_10px_-4px_rgba(15,23,42,0.09)] overflow-hidden"
+                        className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden"
                       >
                         <button
                           type="button"
@@ -2666,9 +2662,7 @@ export default function ComptabiliteHajj() {
                           className="w-full p-3.5 text-left active:bg-slate-50 transition cursor-pointer"
                         >
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                              <CatIcon size={16} />
-                            </div>
+                            <CatIcon size={18} strokeWidth={1.6} className="text-slate-600 shrink-0" />
                             <div className="min-w-0 flex-1">
                               <p className="font-black text-slate-900 text-sm truncate">{g.libelle}</p>
                               <p className="text-[11px] text-slate-400 font-semibold">
@@ -2950,10 +2944,10 @@ export default function ComptabiliteHajj() {
                   {/* KPI 2 : Total encaissé */}
                   <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between min-h-[132px]">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                         Total encaissé
                       </span>
-                      <span className="text-[11px] font-black text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full tabular-nums">
+                      <span className="text-xs font-extrabold text-slate-600 tabular-nums">
                         {tauxRecouvrement}%
                       </span>
                     </div>
@@ -2980,12 +2974,10 @@ export default function ComptabiliteHajj() {
                     className="text-left bg-white hover:border-rose-200 rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between min-h-[132px] transition cursor-pointer group"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                         Total dépenses
                       </span>
-                      <span className="p-1.5 rounded-lg bg-rose-50 text-rose-600">
-                        <Receipt size={14} />
-                      </span>
+                      <Receipt size={17} strokeWidth={1.6} className="text-rose-600 shrink-0" />
                     </div>
                     <div className="mt-3">
                       <p className="text-2xl font-black text-rose-600 tabular-nums tracking-tight leading-none">
@@ -3000,12 +2992,10 @@ export default function ComptabiliteHajj() {
                   {/* KPI 4 : Reste à recouvrer (sobre ardoise) */}
                   <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between min-h-[132px]">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                         Reste à recouvrer
                       </span>
-                      <span className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
-                        <CreditCard size={14} />
-                      </span>
+                      <CreditCard size={17} strokeWidth={1.6} className="text-slate-500 shrink-0" />
                     </div>
                     <div className="mt-3">
                       <p className="text-2xl font-black text-slate-900 tabular-nums tracking-tight leading-none">
@@ -3313,9 +3303,7 @@ export default function ComptabiliteHajj() {
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-                              <CatIcon size={16} />
-                            </span>
+                            <CatIcon size={18} strokeWidth={1.6} className="text-slate-500 shrink-0" />
                             <div className="min-w-0">
                               <p className="font-bold text-slate-900 text-sm truncate">{g.libelle}</p>
                               <p className="text-[11px] text-slate-400 font-medium">{g.rows.length} écriture{g.rows.length > 1 ? 's' : ''} · {pct}% du total</p>

@@ -2428,7 +2428,7 @@ export default function AjouterPelerin() {
                 </button>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="divide-y divide-slate-100">
                 <button
                   type="button"
                   disabled={isTwainScanning}
@@ -2436,16 +2436,14 @@ export default function AjouterPelerin() {
                     setMobileScannerSheetOpen(false)
                     triggerTwainScan()
                   }}
-                  className="w-full min-h-[60px] p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5 text-left active:scale-[0.98] transition disabled:opacity-50 cursor-pointer"
+                  className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition disabled:opacity-50 cursor-pointer"
                 >
-                  <div className="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0">
-                    <Printer size={20} />
-                  </div>
+                  <Printer size={21} strokeWidth={1.6} className="text-blue-600 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-black text-slate-900">Numériser (Scanner à plat)</p>
+                    <p className="text-sm font-bold text-slate-900">Numériser (Scanner à plat)</p>
                     <p className="text-xs font-medium text-slate-500">Scanner USB / TWAIN</p>
                   </div>
-                  <ChevronRight size={18} className="text-slate-400 shrink-0" />
+                  <ChevronRight size={17} className="text-slate-400 shrink-0" />
                 </button>
 
                 <button
@@ -2454,24 +2452,22 @@ export default function AjouterPelerin() {
                     setMobileScannerSheetOpen(false)
                     toggleFullPageScanner()
                   }}
-                  className="w-full min-h-[60px] p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5 text-left active:scale-[0.98] transition cursor-pointer"
+                  className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition cursor-pointer"
                 >
-                  <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                      isFullPageListening
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                  <Radio
+                    size={21}
+                    strokeWidth={1.6}
+                    className={`shrink-0 ${
+                      isFullPageListening ? 'text-emerald-600 animate-pulse' : 'text-slate-600'
                     }`}
-                  >
-                    <Radio size={20} className={isFullPageListening ? 'animate-pulse' : ''} />
-                  </div>
+                  />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-black text-slate-900">
+                    <p className="text-sm font-bold text-slate-900">
                       Pleine Page {isFullPageListening ? '(Actif)' : ''}
                     </p>
                     <p className="text-xs font-medium text-slate-500">Lecteur vitre USB</p>
                   </div>
-                  <ChevronRight size={18} className="text-slate-400 shrink-0" />
+                  <ChevronRight size={17} className="text-slate-400 shrink-0" />
                 </button>
 
                 <button
@@ -2480,18 +2476,16 @@ export default function AjouterPelerin() {
                     setMobileScannerSheetOpen(false)
                     setShowPhysicalScannerInput(true)
                   }}
-                  className="w-full min-h-[60px] p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5 text-left active:scale-[0.98] transition cursor-pointer"
+                  className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition cursor-pointer"
                 >
-                  <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0">
-                    <Keyboard size={20} />
-                  </div>
+                  <Keyboard size={21} strokeWidth={1.6} className="text-slate-700 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-black text-slate-900">Douchette MRZ</p>
+                    <p className="text-sm font-bold text-slate-900">Douchette MRZ</p>
                     <p className="text-xs font-medium text-slate-500">
                       Lecteur code passeport USB
                     </p>
                   </div>
-                  <ChevronRight size={18} className="text-slate-400 shrink-0" />
+                  <ChevronRight size={17} className="text-slate-400 shrink-0" />
                 </button>
               </div>
 
@@ -2599,27 +2593,22 @@ export default function AjouterPelerin() {
 
               {/* Zone héroïque Importer & Scanner (clic, Glisser-Déposer ou Ctrl+V) */}
               <label
-                className={`group flex flex-col items-center justify-center text-center px-5 py-6 rounded-2xl border-2 border-dashed transition-all cursor-pointer ${
+                className={`group flex flex-col items-center justify-center text-center px-5 py-6 rounded-2xl border border-dashed transition-all cursor-pointer ${
                   isDragOver
-                    ? 'border-blue-600 bg-blue-50'
-                    : 'border-blue-200/90 bg-blue-50/35 hover:bg-blue-50/70 hover:border-blue-400'
+                    ? 'border-blue-600 bg-blue-50/70'
+                    : 'border-slate-300 bg-slate-50/50 hover:bg-blue-50/40 hover:border-blue-400'
                 } ${isScanning ? 'opacity-70 pointer-events-none' : ''}`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-blue-600 group-hover:bg-blue-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 mb-3 transition-transform group-hover:scale-105">
-                  {isScanning ? (
-                    <Loader2 size={22} className="animate-spin" />
-                  ) : (
-                    <Upload size={22} />
-                  )}
-                </div>
-                <span className="text-sm font-black text-slate-900">
+                {isScanning ? (
+                  <Loader2 size={26} strokeWidth={1.6} className="animate-spin text-blue-600 mb-2.5" />
+                ) : (
+                  <Upload size={26} strokeWidth={1.6} className="text-blue-600 mb-2.5 transition-transform group-hover:-translate-y-0.5" />
+                )}
+                <span className="text-sm font-bold text-slate-900">
                   {isScanning ? scanStageText || 'Lecture rapide en cours…' : 'Importer & Scanner un passeport'}
                 </span>
                 <span className="text-xs font-medium text-slate-500 mt-1">
-                  Cliquez ici, glissez le fichier ou faites <strong className="text-blue-700">Ctrl + V</strong>
-                </span>
-                <span className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-blue-200/70 text-[10.5px] font-bold text-slate-600">
-                  Compatible WhatsApp Web · JPG, PNG
+                  Cliquez, glissez un fichier ou faites <strong className="text-blue-600">Ctrl + V</strong> · JPG, PNG
                 </span>
                 <input
                   type="file"

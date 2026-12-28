@@ -1280,13 +1280,11 @@ export default function VirementsBancairesPage() {
                             setFilterBanque(acc.banque)
                             setTab('operations')
                           }}
-                          className="w-full text-left bg-white rounded-2xl border border-blue-950/15 shadow-[0_3px_10px_-4px_rgba(15,23,42,0.08)] p-3.5 space-y-2.5 active:scale-[0.99] transition cursor-pointer"
+                          className="w-full text-left bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5 active:bg-slate-50 transition cursor-pointer"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                                <Landmark size={16} />
-                              </div>
+                            <div className="flex items-center gap-3 min-w-0">
+                              <Landmark size={19} strokeWidth={1.6} className="text-blue-600 shrink-0" />
                               <div className="min-w-0">
                                 <p className="text-sm font-black text-slate-900 truncate">{acc.banque}</p>
                                 <p className="text-xs text-slate-500 font-medium truncate">
@@ -2544,9 +2542,7 @@ export default function VirementsBancairesPage() {
                             className="w-14 h-14 rounded-xl object-cover shrink-0"
                           />
                         ) : (
-                          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                            <FileText size={20} />
-                          </div>
+                          <FileText size={24} strokeWidth={1.55} className="text-blue-600 shrink-0" />
                         )}
                         <div className="min-w-0">
                           <p className="text-xs font-black text-slate-900 truncate">

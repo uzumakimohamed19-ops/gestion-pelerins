@@ -746,11 +746,9 @@ export default function PageDocuments() {
                     >
                       <div
                         onClick={() => openPublicFile(doc.url_stockage)}
-                        className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
+                        className="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer"
                       >
-                        <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
-                          <FolderLock size={17} />
-                        </div>
+                        <FolderLock size={19} strokeWidth={1.6} className="text-blue-600 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-bold text-slate-900 truncate">
                             {doc.nom_fichier}
@@ -766,22 +764,22 @@ export default function PageDocuments() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => openPublicFile(doc.url_stockage)}
                           aria-label="Ouvrir"
-                          className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 flex items-center justify-center active:scale-90 transition cursor-pointer"
+                          className="p-2 rounded-lg hover:bg-blue-50 text-slate-600 hover:text-blue-600 flex items-center justify-center active:scale-90 transition cursor-pointer"
                         >
-                          <ExternalLink size={15} />
+                          <ExternalLink size={16} strokeWidth={1.65} />
                         </button>
                         <button
                           type="button"
                           onClick={() => deleteInternalDoc(doc.id, doc.url_stockage)}
                           aria-label="Supprimer"
-                          className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 flex items-center justify-center active:scale-90 transition cursor-pointer"
+                          className="p-2 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center active:scale-90 transition cursor-pointer"
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={16} strokeWidth={1.65} />
                         </button>
                       </div>
                     </div>

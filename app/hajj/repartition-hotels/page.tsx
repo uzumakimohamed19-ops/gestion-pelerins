@@ -2637,7 +2637,7 @@ export default function RepartitionHotelsPage() {
               </button>
             </div>
 
-            <div className="space-y-2.5 pt-1">
+            <div className="divide-y divide-slate-100 pt-1">
               <button
                 type="button"
                 onClick={() => {
@@ -2645,18 +2645,16 @@ export default function RepartitionHotelsPage() {
                   setModalError(null)
                   setShowAddHotelModal(true)
                 }}
-                className="w-full min-h-[64px] p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5 text-left active:scale-[0.98] transition cursor-pointer"
+                className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition cursor-pointer"
               >
-                <div className="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/20">
-                  <Building2 size={20} />
-                </div>
+                <Building2 size={21} strokeWidth={1.6} className="text-blue-600 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-black text-slate-900">Ajouter un Hôtel</p>
+                  <p className="text-sm font-bold text-slate-900">Ajouter un Hôtel</p>
                   <p className="text-xs font-medium text-slate-500 truncate">
                     Nouvel hôtel à {villeActive}
                   </p>
                 </div>
-                <ChevronRight size={18} className="text-slate-400 shrink-0" />
+                <ChevronRight size={17} className="text-slate-400 shrink-0" />
               </button>
 
               <button
@@ -2672,20 +2670,18 @@ export default function RepartitionHotelsPage() {
                   setChambreTargetHotelId(targetHotel)
                   setShowAddChambreModal(true)
                 }}
-                className="w-full min-h-[64px] p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5 text-left active:scale-[0.98] transition disabled:opacity-45 cursor-pointer"
+                className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition disabled:opacity-45 cursor-pointer"
               >
-                <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-600/20">
-                  <BedDouble size={20} />
-                </div>
+                <BedDouble size={21} strokeWidth={1.6} className="text-emerald-600 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-black text-slate-900">Ajouter des Chambres</p>
+                  <p className="text-sm font-bold text-slate-900">Ajouter des Chambres</p>
                   <p className="text-xs font-medium text-slate-500 truncate">
                     {hotelsVilleActive.length === 0
                       ? `Ajoutez d'abord un hôtel à ${villeActive}`
                       : 'Création rapide simple ou en lot'}
                   </p>
                 </div>
-                <ChevronRight size={18} className="text-slate-400 shrink-0" />
+                <ChevronRight size={17} className="text-slate-400 shrink-0" />
               </button>
 
               <button
@@ -2695,20 +2691,18 @@ export default function RepartitionHotelsPage() {
                   setMobileActionSheetOpen(false)
                   exportPdfHotelComplet()
                 }}
-                className="w-full min-h-[64px] p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5 text-left active:scale-[0.98] transition disabled:opacity-45 cursor-pointer"
+                className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition disabled:opacity-45 cursor-pointer"
               >
-                <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
-                  <FileDown size={20} />
-                </div>
+                <FileDown size={21} strokeWidth={1.6} className="text-slate-700 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-black text-slate-900">
+                  <p className="text-sm font-bold text-slate-900">
                     {isExporting ? 'Génération du PDF…' : 'Exporter le PDF complet'}
                   </p>
                   <p className="text-xs font-medium text-slate-500 truncate">
                     Fiches de toutes les chambres affichées ({chambresFiltrees.length})
                   </p>
                 </div>
-                <ChevronRight size={18} className="text-slate-400 shrink-0" />
+                <ChevronRight size={17} className="text-slate-400 shrink-0" />
               </button>
             </div>
 
@@ -2741,12 +2735,10 @@ export default function RepartitionHotelsPage() {
             <NativeSheetGrabber grabberRef={filterSheetSwipe.grabberRef} />
             <div data-sheet-handle="true" className="px-4 pt-1 pb-3 border-b border-slate-100 shrink-0">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                    <SlidersHorizontal size={18} />
-                  </div>
+                <div className="flex items-center gap-2.5">
+                  <SlidersHorizontal size={18} strokeWidth={1.6} className="text-blue-600 shrink-0" />
                   <div>
-                    <h3 className="text-base font-black text-slate-900">Filtres & Tri</h3>
+                    <h3 className="text-base font-bold text-slate-900">Filtres & Tri</h3>
                     <p className="text-[11px] font-semibold text-slate-500">
                       {pelerinsEnAttenteFiltres.length} pèlerin{pelerinsEnAttenteFiltres.length > 1 ? 's' : ''} correspondant{pelerinsEnAttenteFiltres.length > 1 ? 's' : ''}
                     </p>

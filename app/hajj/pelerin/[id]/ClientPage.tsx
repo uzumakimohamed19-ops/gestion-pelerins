@@ -1510,9 +1510,7 @@ export default function DetailsPelerin() {
                     className="px-5 py-4 flex items-center justify-between gap-3 active:bg-slate-50 cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                        <Syringe size={16} />
-                      </div>
+                      <Syringe size={18} strokeWidth={1.65} className="text-emerald-600 shrink-0" />
                       <span className="text-sm font-bold text-slate-800">Carnet de Vaccination</span>
                     </div>
                     <ToggleSwitch checked={!!p.vacciné} activeColor="bg-emerald-500" />
@@ -1523,9 +1521,7 @@ export default function DetailsPelerin() {
                     className="px-5 py-4 flex items-center justify-between gap-3 active:bg-slate-50 cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                        <UserCheck size={16} />
-                      </div>
+                      <UserCheck size={18} strokeWidth={1.65} className="text-emerald-600 shrink-0" />
                       <span className="text-sm font-bold text-slate-800">Visite Médicale</span>
                     </div>
                     <ToggleSwitch checked={!!p.visite_medicale} activeColor="bg-emerald-500" />
@@ -1536,9 +1532,7 @@ export default function DetailsPelerin() {
                     className="px-5 py-4 flex items-center justify-between gap-3 active:bg-slate-50 cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                        <BookOpen size={16} />
-                      </div>
+                      <BookOpen size={18} strokeWidth={1.65} className="text-amber-600 shrink-0" />
                       <span className="text-sm font-bold text-slate-800">Formation suivie</span>
                     </div>
                     <ToggleSwitch checked={!!p.formation_suivie} activeColor="bg-orange-500" />
@@ -2590,9 +2584,7 @@ export default function DetailsPelerin() {
                           className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition cursor-pointer"
                         >
                           <div className="flex items-center gap-3">
-                            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                              <Syringe size={15} />
-                            </span>
+                            <Syringe size={17} strokeWidth={1.65} className="text-emerald-600 shrink-0" />
                             <span className="text-sm font-bold text-slate-800">Carnet de Vaccination</span>
                           </div>
                           <ToggleSwitch checked={!!p.vacciné} activeColor="bg-emerald-500" />
@@ -2603,9 +2595,7 @@ export default function DetailsPelerin() {
                           className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition cursor-pointer"
                         >
                           <div className="flex items-center gap-3">
-                            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                              <UserCheck size={15} />
-                            </span>
+                            <UserCheck size={17} strokeWidth={1.65} className="text-emerald-600 shrink-0" />
                             <span className="text-sm font-bold text-slate-800">Certificat Visite Médicale</span>
                           </div>
                           <ToggleSwitch checked={!!p.visite_medicale} activeColor="bg-emerald-500" />
@@ -2616,9 +2606,7 @@ export default function DetailsPelerin() {
                           className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition cursor-pointer"
                         >
                           <div className="flex items-center gap-3">
-                            <span className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                              <BookOpen size={15} />
-                            </span>
+                            <BookOpen size={17} strokeWidth={1.65} className="text-blue-600 shrink-0" />
                             <span className="text-sm font-bold text-slate-800">Formation aux rituels suivie</span>
                           </div>
                           <ToggleSwitch checked={!!p.formation_suivie} activeColor="bg-blue-600" />
