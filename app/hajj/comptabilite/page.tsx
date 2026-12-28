@@ -1652,12 +1652,10 @@ export default function ComptabiliteHajj() {
     const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
     const csv = '\uFEFF' + [header, ...lines].map(l => l.map(esc).join(';')).join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `depenses_hajj_${selectedYear}_${selectedDevise}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    const fileName = `depenses_hajj_${selectedYear}_${selectedDevise}.csv`
+    void import('@/lib/nativeShare').then(({ saveBlobToDevice }) =>
+      saveBlobToDevice({ blob, fileName, mimeType: 'text/csv;charset=utf-8;' })
+    )
   }
 
   const goNature = (lib: string) => {

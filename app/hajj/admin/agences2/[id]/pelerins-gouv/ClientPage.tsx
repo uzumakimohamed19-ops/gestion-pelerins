@@ -210,7 +210,11 @@ export default function AgencePelerinsGouvPage() {
       )
     }
 
-    doc.save(`Pelerins_GOUV_${agence.nom_agence || 'Agence'}.pdf`)
+    const pdfBlob = doc.output('blob')
+    const fileName = `Pelerins_GOUV_${agence.nom_agence || 'Agence'}.pdf`
+    void import('@/lib/nativeShare').then(({ saveBlobToDevice }) =>
+      saveBlobToDevice({ blob: pdfBlob, fileName, mimeType: 'application/pdf' })
+    )
   }
 
   if (loading) {

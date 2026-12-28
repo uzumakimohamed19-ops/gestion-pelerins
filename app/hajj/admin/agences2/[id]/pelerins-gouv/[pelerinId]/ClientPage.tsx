@@ -265,7 +265,11 @@ export default function PelerinProfilPage() {
       doc.text(agence?.nom_agence || 'Hajj Management', 196, 287, { align: 'right' })
     }
 
-    doc.save(`Fiche_Pelerin_${pelerin.nom_complet || 'Export'}.pdf`)
+    const pdfBlob = doc.output('blob')
+    const fileName = `Fiche_Pelerin_${pelerin.nom_complet || 'Export'}.pdf`
+    void import('@/lib/nativeShare').then(({ saveBlobToDevice }) =>
+      saveBlobToDevice({ blob: pdfBlob, fileName, mimeType: 'application/pdf' })
+    )
   }
 
   if (loading) {

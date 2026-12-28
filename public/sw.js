@@ -1,5 +1,5 @@
 // Fichier public/sw.js
-const CACHE_NAME = 'hajj-v10'; // Web Share Target + pré-cache HTML/chunks optimisé
+const CACHE_NAME = 'hajj-v11'; // Lecteur PDF natif hors-ligne + pré-cache HTML/chunks optimisé
 const MEDIA_CACHE_NAME = 'hajj-media-v1';
 const SHARE_TARGET_CACHE = 'agencepro-share-target';
 const MAX_MEDIA_ENTRIES = 260;
@@ -12,6 +12,7 @@ const CORE_PRECACHE_ASSETS = [
   '/manifest.webmanifest',
   '/manifest.json',
   '/offline.html',
+  '/pdf.worker.min.mjs',
 ];
 
 async function fetchWithTimeout(request, timeoutMs) {

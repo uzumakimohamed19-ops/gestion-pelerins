@@ -46,6 +46,7 @@ import {
   SearchLensIcon,
 } from '@/components/icons/HajjPilgrimsIcons'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
+import { saveBlobToDevice } from '@/lib/nativeShare'
 
 type Pelerin = {
   id: string
@@ -953,7 +954,12 @@ export default function RepartitionHotelsPage() {
       const filenameNum = chambre.numero_chambre && chambre.numero_chambre.trim() !== ''
         ? `Chambre_${chambre.numero_chambre}`
         : `Chambre_${chambre.capacite}lits`
-      doc.save(`${filenameNum}_${chambre.hotel_nom}.pdf`)
+      const fileName = `${filenameNum}_${chambre.hotel_nom}.pdf`
+      await saveBlobToDevice({
+        blob: doc.output('blob'),
+        fileName,
+        mimeType: 'application/pdf',
+      })
     } catch (err) {
       console.error(err)
     } finally {
@@ -1128,7 +1134,12 @@ export default function RepartitionHotelsPage() {
         currentY += 4
       }
 
-      doc.save(`Recapitulatif_${nomAgenceAffichee}_${villeActive}.pdf`)
+      const fileName = `Recapitulatif_${nomAgenceAffichee}_${villeActive}.pdf`
+      await saveBlobToDevice({
+        blob: doc.output('blob'),
+        fileName,
+        mimeType: 'application/pdf',
+      })
     } catch (e) {
       console.error(e)
     } finally {

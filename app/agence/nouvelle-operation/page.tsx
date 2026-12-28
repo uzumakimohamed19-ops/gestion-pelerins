@@ -546,13 +546,13 @@ function ModalRecu({
           }
         }
 
-        // 2. Secours immédiat : téléchargement du fichier image + ouverture conversation WhatsApp du client
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `recu-${refOp}.png`
-        a.click()
-        URL.revokeObjectURL(url)
+        // 2. Secours immédiat : enregistrement in-app (zéro popup Chrome en PWA) + ouverture WhatsApp
+        const { saveBlobToDevice } = await import('@/lib/nativeShare')
+        await saveBlobToDevice({
+          blob,
+          fileName: `recu-${refOp}.png`,
+          mimeType: 'image/png',
+        })
 
         setTimeout(() => {
           const encodedMsg = encodeURIComponent(messageText)

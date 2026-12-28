@@ -608,7 +608,17 @@ export default function HajjParametresPage() {
       const wb = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(wb, ws, 'Pelerins')
       const stamp = new Date().toISOString().slice(0, 10)
-      XLSX.writeFile(wb, `Sauvegarde-Hajj-${selectedYear}-${stamp}.xlsx`)
+      const fileName = `Sauvegarde-Hajj-${selectedYear}-${stamp}.xlsx`
+      const xlsxArray = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
+      const xlsxBlob = new Blob([xlsxArray], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      const { saveBlobToDevice } = await import('@/lib/nativeShare')
+      await saveBlobToDevice({
+        blob: xlsxBlob,
+        fileName,
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
 
       hapticSuccess()
       nativeToast(`Sauvegarde exportée (${rows.length} pèlerins).`, 'success')

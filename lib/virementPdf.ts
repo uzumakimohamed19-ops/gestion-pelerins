@@ -5,6 +5,7 @@ import {
   formatHajjMoneyPdf,
   type HajjCurrency,
 } from '@/lib/hajjCurrency'
+import { saveBlobToDevice } from '@/lib/nativeShare'
 
 export type VirementSens = 'emis' | 'recu'
 export type VirementStatut = 'execute' | 'en_attente' | 'annule'
@@ -40,7 +41,7 @@ const fmtDateFr = (iso?: string | null) => {
   return d.toLocaleDateString('fr-FR')
 }
 
-export function generateVirementsRecapPdf(params: {
+export async function generateVirementsRecapPdf(params: {
   items: VirementPdfItem[]
   scope: 'all' | 'emis' | 'recu'
   devise: HajjCurrency
@@ -226,10 +227,12 @@ export function generateVirementsRecapPdf(params: {
 
   const suffix = scope === 'all' ? 'Tous' : scope === 'emis' ? 'Emis' : 'Recus'
   const dateFile = new Date().toISOString().slice(0, 10)
-  doc.save(`Releve_Virements_${suffix}_${devise}_${dateFile}.pdf`)
+  const fileName = `Releve_Virements_${suffix}_${devise}_${dateFile}.pdf`
+  const pdfBlob = doc.output('blob')
+  await saveBlobToDevice({ blob: pdfBlob, fileName, mimeType: 'application/pdf' })
 }
 
-export function generateSingleVirementPdf(params: {
+export async function generateSingleVirementPdf(params: {
   v: VirementPdfItem
   agenceName?: string | null
 }) {
@@ -305,5 +308,7 @@ export function generateSingleVirementPdf(params: {
     },
   })
 
-  doc.save(`Fiche_Virement_${v.sens}_${v.date_virement}.pdf`)
+  const fileName = `Fiche_Virement_${v.sens}_${v.date_virement}.pdf`
+  const pdfBlob = doc.output('blob')
+  await saveBlobToDevice({ blob: pdfBlob, fileName, mimeType: 'application/pdf' })
 }

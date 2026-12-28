@@ -232,27 +232,21 @@ export default function TopBarContainer() {
       root.style.setProperty('--page-body-bg', resolved.bodyBg)
       root.style.colorScheme = resolved.appDark ? 'dark' : 'light'
 
-      // 🍎 FIX iOS 26 LIQUID GLASS / SAFARI PWA (SANS DOUBLE FOND BLEU EN BAS) :
-      // - html garde statusColor pour que la barre de statut et Liquid Glass en haut
-      //   restent parfaitement assortis à l'en-tête.
-      // - body utilise bodyBg comme fond principal, et uniquement sur la bande haute
-      //   (0..110px) statusColor sur iOS lorsque le header est coloré, afin qu'aucune
-      //   bande bleue ne transparaisse jamais derrière la barre de navigation du bas.
+      // 🍎 FIX iOS 26 LIQUID GLASS / SAFARI PWA :
+      // iOS 26 lit directement `background-color` sur html ET body (pas linear-gradient)
+      // pour harmoniser la barre de statut avec l'en-tête de la page courante.
+      // Comme le padding-bottom mobile est désormais porté par `.hajj-main-content` / `main`
+      // (fond uni #F8F9FB / #0E1014) et non plus par `body`, aucune bande colorée ne
+      // peut réapparaître en bas derrière la barre de navigation.
       root.style.setProperty('background-color', resolved.statusColor, 'important')
-      document.body.style.setProperty('background-color', resolved.bodyBg, 'important')
-      if (resolved.isIOS && resolved.statusColor !== resolved.bodyBg) {
-        document.body.style.setProperty(
-          'background-image',
-          `linear-gradient(to bottom, ${resolved.statusColor} 0px, ${resolved.statusColor} 110px, ${resolved.bodyBg} 110px, ${resolved.bodyBg} 100%)`,
-          'important'
-        )
-        document.body.style.setProperty('background-repeat', 'no-repeat', 'important')
-        document.body.style.setProperty('background-attachment', 'scroll', 'important')
-      } else {
-        document.body.style.removeProperty('background-image')
-        document.body.style.removeProperty('background-repeat')
-        document.body.style.removeProperty('background-attachment')
-      }
+      document.body.style.removeProperty('background-image')
+      document.body.style.removeProperty('background-repeat')
+      document.body.style.removeProperty('background-attachment')
+      document.body.style.setProperty(
+        'background-color',
+        resolved.isIOS ? resolved.statusColor : resolved.bodyBg,
+        'important'
+      )
 
       // Remplacement propre du nœud <meta name="theme-color">
       replaceThemeColorMeta(resolved.statusColor)
@@ -347,14 +341,25 @@ export default function TopBarContainer() {
   }, [pathname])
 
   return (
-    <div
-      data-status-bar-guard="true"
-      aria-hidden="true"
-      className="fixed top-0 left-0 right-0 z-[9998] pointer-events-none lg:hidden"
-      style={{
-        height: 'env(safe-area-inset-top)',
-        backgroundColor: 'var(--status-bar-bg, #ffffff)',
-      }}
-    />
+    <>
+      <div
+        data-status-bar-guard="true"
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 z-[9998] pointer-events-none lg:hidden"
+        style={{
+          height: 'env(safe-area-inset-top)',
+          backgroundColor: 'var(--status-bar-bg, #ffffff)',
+        }}
+      />
+      <div
+        data-bottom-safe-guard="true"
+        aria-hidden="true"
+        className="fixed bottom-0 left-0 right-0 z-[80] pointer-events-none lg:hidden"
+        style={{
+          height: 'env(safe-area-inset-bottom)',
+          backgroundColor: 'var(--page-body-bg, #f8f9fb)',
+        }}
+      />
+    </>
   )
 }

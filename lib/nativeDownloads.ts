@@ -22,13 +22,33 @@ export interface ActiveDownloadTask {
   error?: string
 }
 
+interface StoredFilePayload {
+  buffer: ArrayBuffer
+  mimeType: string
+}
+
 const INDEX_KEY = 'agencepro_downloads_index_v1'
 const BLOB_PREFIX = 'agencepro_download_blob_'
-const MAX_STORED_FILES = 15
-const MAX_IDB_BLOB_BYTES = 28 * 1024 * 1024 // 28 Mo max par fichier en cache IndexedDB PWA
+const MAX_STORED_FILES = 20
+const MAX_IDB_BLOB_BYTES = 30 * 1024 * 1024 // 30 Mo max par fichier en cache IndexedDB PWA
 
 export const DOWNLOAD_EVENT_NAME = 'agencepro:download-state'
 export const OPEN_DOWNLOADS_DRAWER_EVENT = 'agencepro:open-downloads-drawer'
+
+function inferMimeType(fileName: string, fallback?: string): string {
+  if (fallback && fallback !== 'application/octet-stream') return fallback
+  const lower = (fileName || '').toLowerCase()
+  if (lower.endsWith('.pdf')) return 'application/pdf'
+  if (lower.endsWith('.xlsx')) {
+    return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  }
+  if (lower.endsWith('.csv')) return 'text/csv;charset=utf-8'
+  if (lower.endsWith('.zip')) return 'application/zip'
+  if (lower.endsWith('.png')) return 'image/png'
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg'
+  if (lower.endsWith('.webp')) return 'image/webp'
+  return fallback || 'application/octet-stream'
+}
 
 function emitDownloadEvent(task: ActiveDownloadTask) {
   if (typeof window === 'undefined') return
@@ -67,6 +87,7 @@ export function notifyDownloadError(id: string, label: string, error: string): v
 
 /**
  * Enregistre le fichier téléchargé dans l'historique local de l'app (Capacitor & PWA)
+ * en ArrayBuffer (100 % fiable sur iOS Safari PWA + Android Chrome PWA)
  * et affiche immédiatement la pilule native « Ouvrir / Partager ».
  */
 export async function recordCompletedDownload(params: {
@@ -79,10 +100,11 @@ export async function recordCompletedDownload(params: {
   nativeUri?: string
 }): Promise<DownloadedFileRecord> {
   const id = params.id || `dl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+  const resolvedMime = inferMimeType(params.fileName, params.mimeType || params.blob?.type)
   const record: DownloadedFileRecord = {
     id,
     fileName: params.fileName,
-    mimeType: params.mimeType || params.blob?.type || 'application/octet-stream',
+    mimeType: resolvedMime,
     sizeBytes: params.sizeBytes ?? params.blob?.size ?? 0,
     createdAt: new Date().toISOString(),
     displayPath: params.displayPath,
@@ -90,10 +112,11 @@ export async function recordCompletedDownload(params: {
   }
 
   try {
-    // Mettre en cache le Blob dans IndexedDB (permet d'ouvrir/repartager instantanément
-    // en PWA & Capacitor même hors-ligne sans jamais passer par Chrome)
     if (params.blob && params.blob.size <= MAX_IDB_BLOB_BYTES) {
-      await idbSet(`${BLOB_PREFIX}${id}`, params.blob)
+      // Stocker en ArrayBuffer + mimeType évite les bugs de sérialisation Blob sur iOS Safari PWA
+      const buffer = await params.blob.arrayBuffer()
+      const payload: StoredFilePayload = { buffer, mimeType: resolvedMime }
+      await idbSet(`${BLOB_PREFIX}${id}`, payload)
     }
 
     const existing = (await idbGet<DownloadedFileRecord[]>(INDEX_KEY)) || []
@@ -103,7 +126,6 @@ export async function recordCompletedDownload(params: {
 
     await idbSet(INDEX_KEY, kept)
 
-    // Nettoyage des anciens blobs évincés
     for (const old of evicted) {
       void idbSet(`${BLOB_PREFIX}${old.id}`, undefined).catch(() => {})
     }
@@ -115,7 +137,7 @@ export async function recordCompletedDownload(params: {
     id,
     label: params.fileName,
     percent: 100,
-    detail: params.displayPath || 'Enregistré dans vos fichiers',
+    detail: params.displayPath || 'Enregistré dans Mes téléchargements',
     status: 'done',
     record,
   })
@@ -131,10 +153,33 @@ export async function listDownloadedFiles(): Promise<DownloadedFileRecord[]> {
   }
 }
 
-export async function getDownloadedFileBlob(id: string): Promise<Blob | null> {
+export async function getDownloadedFileBlob(
+  id: string,
+  fallbackMime?: string,
+  fileName?: string
+): Promise<Blob | null> {
   try {
-    const blob = await idbGet<Blob | undefined>(`${BLOB_PREFIX}${id}`)
-    return blob instanceof Blob ? blob : null
+    const stored = await idbGet<StoredFilePayload | Blob | ArrayBuffer | undefined>(
+      `${BLOB_PREFIX}${id}`
+    )
+    if (!stored) return null
+
+    if (stored instanceof Blob) {
+      const mime = inferMimeType(fileName || '', stored.type || fallbackMime)
+      return stored.type === mime ? stored : new Blob([stored], { type: mime })
+    }
+
+    if (stored instanceof ArrayBuffer) {
+      const mime = inferMimeType(fileName || '', fallbackMime)
+      return new Blob([stored], { type: mime })
+    }
+
+    if (typeof stored === 'object' && 'buffer' in stored && stored.buffer instanceof ArrayBuffer) {
+      const mime = inferMimeType(fileName || '', stored.mimeType || fallbackMime)
+      return new Blob([stored.buffer], { type: mime })
+    }
+
+    return null
   } catch {
     return null
   }

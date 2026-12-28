@@ -202,7 +202,7 @@ export default function NavbarAgence() {
       <style jsx global>{`
         @media (max-width: 767px) {
           main {
-            padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important;
+            padding-bottom: calc(4.85rem + env(safe-area-inset-bottom)) !important;
           }
         }
       `}</style>
@@ -377,14 +377,14 @@ export default function NavbarAgence() {
         {/* BARRE DE NAVIGATION FIXE EN BAS */}
         <div 
           data-mobile-bottom-nav="true"
-          className={`fixed bottom-0 left-0 right-0 backdrop-blur-md border-t rounded-t-[2.2rem] z-[90] flex items-center justify-between px-4 pt-1 transition-all duration-200 ${
+          className={`fixed bottom-0 left-0 right-0 backdrop-blur-md border-t rounded-t-[1.75rem] z-[90] flex items-center justify-between px-3 pt-1 transition-all duration-200 ${
             isDark 
-              ? 'bg-[#1C1C1E]/95 border-[#2C2C2E] shadow-[0_-10px_30px_rgba(0,0,0,0.5)]' 
-              : 'bg-white/85 border-slate-100 shadow-[0_-10px_30px_rgba(0,0,0,0.04)]'
+              ? 'bg-[#1C1C1E]/95 border-[#2C2C2E] shadow-[0_-8px_24px_rgba(0,0,0,0.45)]' 
+              : 'bg-white/92 border-slate-100 shadow-[0_-8px_24px_rgba(0,0,0,0.04)]'
           }`}
           style={{
-            minHeight: 'calc(4.75rem + env(safe-area-inset-bottom))',
-            paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
+            minHeight: 'calc(3.55rem + env(safe-area-inset-bottom))',
+            paddingBottom: 'max(0.3rem, calc(env(safe-area-inset-bottom) * 0.55))',
           }}
         >
           {/* Éléments de gauche */}
@@ -395,30 +395,30 @@ export default function NavbarAgence() {
                 href={item.href}
                 onTouchStart={() => router.prefetch(item.href)}
                 onClick={() => hapticNav()}
-                className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${
+                className={`flex flex-col items-center justify-center gap-0.5 w-14 h-12 active:scale-90 transition-transform duration-150 ${
                   isDark ? 'text-[#8E8E93]' : 'text-slate-400'
                 }`}
               >
-                <item.icon size={22} className={isDark ? 'text-[#8E8E93]' : 'text-slate-400'} />
-                <span className={`text-[10px] font-medium truncate max-w-[65px] ${isDark ? 'text-[#8E8E93]' : 'text-slate-400'}`}>{item.name}</span>
+                <item.icon size={21} className={isDark ? 'text-[#8E8E93]' : 'text-slate-400'} />
+                <span className={`text-[10px] font-medium leading-none truncate max-w-[65px] ${isDark ? 'text-[#8E8E93]' : 'text-slate-400'}`}>{item.name}</span>
               </Link>
             ))}
           </div>
 
           {/* Bouton central émeraude */}
-          <div className="relative w-16 h-16 flex items-center justify-center shrink-0 -translate-y-4">
+          <div className="relative w-14 h-14 flex items-center justify-center shrink-0 -translate-y-3">
             <button
               onClick={() => {
                 hapticImpact('light')
                 setIsMenuOpen(!isMenuOpen)
               }}
-              className={`w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg transition-all duration-300 active:scale-95 border-4 cursor-pointer
+              className={`w-14 h-14 rounded-full flex items-center justify-center text-white shadow-lg transition-all duration-300 active:scale-95 border-4 cursor-pointer
                 ${isDark ? 'border-[#1C1C1E]' : 'border-white'}
                 ${isMenuOpen 
                   ? 'bg-rose-500 rotate-45 shadow-rose-300' 
                   : (isDark ? 'bg-[#34C759] text-black shadow-[#34C759]/20' : 'bg-emerald-600 shadow-emerald-200')}`}
             >
-              <Plus size={28} className="transition-transform duration-200" />
+              <Plus size={25} className="transition-transform duration-200" />
             </button>
           </div>
 
@@ -430,12 +430,12 @@ export default function NavbarAgence() {
                 href={item.href}
                 onTouchStart={() => router.prefetch(item.href)}
                 onClick={() => hapticNav()}
-                className={`flex flex-col items-center justify-center gap-1 w-14 h-14 active:scale-90 transition-transform duration-150 ${
+                className={`flex flex-col items-center justify-center gap-0.5 w-14 h-12 active:scale-90 transition-transform duration-150 ${
                   isDark ? 'text-[#8E8E93]' : 'text-slate-400'
                 }`}
               >
-                <item.icon size={22} className={isDark ? 'text-[#8E8E93]' : 'text-slate-400'} />
-                <span className={`text-[10px] font-medium truncate max-w-[65px] ${isDark ? 'text-[#8E8E93]' : 'text-slate-400'}`}>{item.name}</span>
+                <item.icon size={21} className={isDark ? 'text-[#8E8E93]' : 'text-slate-400'} />
+                <span className={`text-[10px] font-medium leading-none truncate max-w-[65px] ${isDark ? 'text-[#8E8E93]' : 'text-slate-400'}`}>{item.name}</span>
               </Link>
             ))}
           </div>

@@ -469,7 +469,17 @@ export default function Dashboard() {
         ? [{ wch: 18 }, { wch: 25 }, { wch: 16 }, { wch: 22 }, { wch: 10 }, { wch: 18 }, { wch: 15 }, { wch: 15 }, { wch: 15 }]
         : [{ wch: 18 }, { wch: 25 }, { wch: 16 }, { wch: 22 }, { wch: 15 }, { wch: 15 }, { wch: 15 }]
       const suffixDevise = selectedDevise === 'ALL' ? 'ToutesDevises' : selectedDevise
-      XLSX.writeFile(workbook, `${filename.replace(/\s/g, '_')}_${suffixDevise}_${new Date().toISOString().split('T')[0]}.xlsx`)
+      const fileName = `${filename.replace(/\s/g, '_')}_${suffixDevise}_${new Date().toISOString().split('T')[0]}.xlsx`
+      const xlsxArray = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' })
+      const xlsxBlob = new Blob([xlsxArray], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      const { saveBlobToDevice } = await import('@/lib/nativeShare')
+      await saveBlobToDevice({
+        blob: xlsxBlob,
+        fileName,
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
     } catch (err) {
       console.error("Erreur durant l'export Excel:", err)
     }

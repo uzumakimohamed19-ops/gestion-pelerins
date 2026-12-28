@@ -1027,12 +1027,12 @@ export default function DetailsPelerin() {
         }
       }
 
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `recu-${ref}.png`
-      a.click()
-      URL.revokeObjectURL(url)
+      const { saveBlobToDevice } = await import('@/lib/nativeShare')
+      await saveBlobToDevice({
+        blob,
+        fileName: `recu-${ref}.png`,
+        mimeType: 'image/png',
+      })
 
       setTimeout(() => {
         const targetUrl = waNumber ? `https://wa.me/${waNumber}?text=${encodeURIComponent(messageText)}` : `https://wa.me/?text=${encodeURIComponent(messageText)}`

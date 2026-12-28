@@ -854,12 +854,10 @@ export default function VirementsBancairesPage() {
     const esc = (val: string | number) => `"${String(val).replace(/"/g, '""')}"`
     const csv = '\uFEFF' + [header, ...lines].map(l => l.map(esc).join(';')).join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `virements_bancaires_${selectedYear}_${selectedDevise}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    const fileName = `virements_bancaires_${selectedYear}_${selectedDevise}.csv`
+    void import('@/lib/nativeShare').then(({ saveBlobToDevice }) =>
+      saveBlobToDevice({ blob, fileName, mimeType: 'text/csv;charset=utf-8;' })
+    )
   }
 
   const handleGenerateRecapPdf = () => {
