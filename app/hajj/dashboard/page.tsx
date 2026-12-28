@@ -559,7 +559,7 @@ export default function Dashboard() {
   ]
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 select-none">
+    <div className="w-full min-h-screen bg-[#F8F9FB] dark:bg-[#0E1014] overflow-x-hidden select-none">
       <MobilePullToRefresh
         onRefresh={async () => {
           router.refresh()

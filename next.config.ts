@@ -31,11 +31,13 @@ const nextConfig: NextConfig = {
     : {}),
 
   distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
+  poweredByHeader: false,
+  compress: true,
 
   serverExternalPackages: ["web-push"],
 
   experimental: {
-    optimizePackageImports: ["lucide-react"],
+    optimizePackageImports: ["lucide-react", "@supabase/supabase-js"],
   },
 
   allowedDevOrigins: ["192.168.1.6"],

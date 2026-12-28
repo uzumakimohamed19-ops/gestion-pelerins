@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Capacitor } from '@capacitor/core'
 import { usePowerSync, useQuery, useStatus } from '@powersync/react'
-import * as XLSX from 'xlsx'
 import {
   ArrowLeft,
   Bell,
@@ -604,6 +603,7 @@ export default function HajjParametresPage() {
         'Référence': p.reference || '',
       }))
 
+      const XLSX = await import('xlsx')
       const ws = XLSX.utils.json_to_sheet(sheetData)
       const wb = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(wb, ws, 'Pelerins')

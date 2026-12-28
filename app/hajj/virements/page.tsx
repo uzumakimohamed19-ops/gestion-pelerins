@@ -25,11 +25,9 @@ import {
   isPdfReceipt,
   uploadVirementReceipt,
 } from '@/lib/virementStorage'
-import {
-  generateSingleVirementPdf,
-  generateVirementsRecapPdf,
-  type VirementSens,
-  type VirementStatut,
+import type {
+  VirementSens,
+  VirementStatut,
 } from '@/lib/virementPdf'
 import {
   ArrowDownLeft,
@@ -880,13 +878,15 @@ export default function VirementsBancairesPage() {
         ? `Période : ${pdfFromDate || '...'} au ${pdfToDate || '...'}`
         : undefined
 
-    generateVirementsRecapPdf({
-      items: pool,
-      scope: pdfScope,
-      devise: selectedDevise,
-      agenceName,
-      campagneLabel: selectedYear === 'all' ? 'Toutes campagnes' : `Campagne ${selectedYear}`,
-      periodLabel,
+    void import('@/lib/virementPdf').then(({ generateVirementsRecapPdf }) => {
+      generateVirementsRecapPdf({
+        items: pool,
+        scope: pdfScope,
+        devise: selectedDevise,
+        agenceName,
+        campagneLabel: selectedYear === 'all' ? 'Toutes campagnes' : `Campagne ${selectedYear}`,
+        periodLabel,
+      })
     })
     setShowPdfSheet(false)
     showToast('Relevé PDF téléchargé')
@@ -2140,7 +2140,11 @@ export default function VirementsBancairesPage() {
                             )}
                             <button
                               type="button"
-                              onClick={() => generateSingleVirementPdf({ v, agenceName })}
+                              onClick={() => {
+                                void import('@/lib/virementPdf').then(({ generateSingleVirementPdf }) =>
+                                  generateSingleVirementPdf({ v, agenceName })
+                                )
+                              }}
                               className="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <DocPdfIcon size={13} /> Fiche PDF
@@ -2862,7 +2866,11 @@ export default function VirementsBancairesPage() {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => generateSingleVirementPdf({ v: detailRow, agenceName })}
+                onClick={() => {
+                  void import('@/lib/virementPdf').then(({ generateSingleVirementPdf }) =>
+                    generateSingleVirementPdf({ v: detailRow, agenceName })
+                  )
+                }}
                 className="h-11 rounded-2xl bg-blue-600 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <DocPdfIcon size={14} /> Fiche PDF

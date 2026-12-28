@@ -198,10 +198,10 @@ export default function NavbarAgence() {
 
   return (
     <>
-      {/* 🧬 INJECTION CSS LOCALISÉE */}
+      {/* 🧬 INJECTION CSS LOCALISÉE (sur main pour éviter toute fuite du fond body sur iOS) */}
       <style jsx global>{`
         @media (max-width: 767px) {
-          body {
+          main {
             padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important;
           }
         }

@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
-import { supabase, getUser } from '@/lib/supabase'
+import { useEffect, useState, useMemo, useCallback } from 'react'
+import { supabase, getUser, getPersistedSupabaseUserId } from '@/lib/supabase'
 import { performFullLogout } from '@/lib/sessionCleanup'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -68,8 +68,22 @@ export default function Navbar() {
     onClose: () => setIsMenuOpen(false),
   })
 
-  // 1. Détection immédiate du compte connecté
+  // 1. Détection immédiate 0ms depuis le jeton persisté + confirmation async
   useEffect(() => {
+    const persistedUid = getPersistedSupabaseUserId()
+    if (persistedUid) {
+      setCurrentUserId(persistedUid)
+      try {
+        const cachedAgence = localStorage.getItem(`cached_nom_agence_${persistedUid}`)
+        const cachedName = localStorage.getItem(`cached_user_name_${persistedUid}`)
+        const cachedRole = localStorage.getItem(`cached_user_role_${persistedUid}`)
+        if (cachedAgence) setNomAgence(cachedAgence)
+        if (cachedName) setUserName(cachedName)
+        if (cachedRole) setRole(cachedRole)
+      } catch {}
+      return
+    }
+
     async function loadCurrentUser() {
       try {
         const { data } = await supabase.auth.getSession()
@@ -130,35 +144,38 @@ export default function Navbar() {
     }
   }, [profileData, currentUserId])
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     clearProfile()
     setIsMenuOpen(false)
     await performFullLogout({ scope: 'local' })
     router.replace('/login')
     router.refresh()
-  }
+  }, [clearProfile, router])
 
-  const handleLock = () => {
+  const handleLock = useCallback(() => {
     clearProfile()
     setIsMenuOpen(false)
     router.replace('/profile-selection')
-  }
+  }, [clearProfile, router])
 
   // ⚖️ Gestion des permissions Hajj :
   const canAccessCompta = isDirection || isIntermediaire || canViewAmounts
 
-  const navItems = [
-    { name: 'Tableau de bord', href: '/hajj/dashboard', icon: KaabaDashboardIcon },
-    { name: 'Pèlerins', href: '/hajj/liste-pelerins', icon: PilgrimsGroupIcon },
-    { name: 'Ajouter', href: '/hajj/ajouter-pelerin', icon: PassportAddIcon },
-    { name: 'Hôtels & Chambres', href: '/hajj/repartition-hotels', icon: MedinaHotelIcon },
-    { name: 'Documents', href: '/hajj/documents', icon: VisaPassportOpenIcon },
-    ...(isDirection ? [{ name: 'État général', href: '/hajj/etat-general', icon: QiblaCompassStatsIcon }] : []),
-    ...(canAccessCompta ? [{ name: 'Comptabilité', href: '/hajj/comptabilite', icon: TreasuryLedgerIcon }] : []),
-    ...(canAccessCompta ? [{ name: 'Virements', href: '/hajj/virements', icon: FlightTransferIcon }] : []),
-    { name: 'Paramètres', href: '/hajj/parametres', icon: SettingsCompassIcon },
-    { name: 'Quitter', href: '/', icon: ArchwayExitIcon },
-  ]
+  const navItems = useMemo(
+    () => [
+      { name: 'Tableau de bord', href: '/hajj/dashboard', icon: KaabaDashboardIcon },
+      { name: 'Pèlerins', href: '/hajj/liste-pelerins', icon: PilgrimsGroupIcon },
+      { name: 'Ajouter', href: '/hajj/ajouter-pelerin', icon: PassportAddIcon },
+      { name: 'Hôtels & Chambres', href: '/hajj/repartition-hotels', icon: MedinaHotelIcon },
+      { name: 'Documents', href: '/hajj/documents', icon: VisaPassportOpenIcon },
+      ...(isDirection ? [{ name: 'État général', href: '/hajj/etat-general', icon: QiblaCompassStatsIcon }] : []),
+      ...(canAccessCompta ? [{ name: 'Comptabilité', href: '/hajj/comptabilite', icon: TreasuryLedgerIcon }] : []),
+      ...(canAccessCompta ? [{ name: 'Virements', href: '/hajj/virements', icon: FlightTransferIcon }] : []),
+      { name: 'Paramètres', href: '/hajj/parametres', icon: SettingsCompassIcon },
+      { name: 'Quitter', href: '/', icon: ArchwayExitIcon },
+    ],
+    [isDirection, canAccessCompta]
+  )
 
   const mobileGridItems = useMemo(
     () => navItems.filter((item) => item.href !== '/'),
@@ -188,10 +205,10 @@ export default function Navbar() {
 
   return (
     <>
-      {/* 🧬 INJECTION COMMANDE CSS DYNAMIQUE */}
+      {/* 🧬 INJECTION COMMANDE CSS DYNAMIQUE (sur main pour éviter toute fuite du fond body sur iOS) */}
       <style jsx global>{`
         @media (max-width: 1023px) {
-          body {
+          .hajj-main-content {
             padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important;
           }
         }

@@ -9,7 +9,6 @@ import { useUI } from '@/lib/UIContext'
 import { nativeConfirm, nativeToast } from '@/lib/nativeFeedback'
 import { useScreenWakeLock } from '@/lib/nativeWakeLock'
 import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeBottomSheet'
-import jsPDF from 'jspdf'
 import {
   ArrowLeft,
   Building2,
@@ -797,6 +796,7 @@ export default function RepartitionHotelsPage() {
   const exportPdfChambreUnique = async (chambre: Chambre) => {
     try {
       setIsExporting(true)
+      const { default: jsPDF } = await import('jspdf')
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
 
       const occupants = pelerins.filter((p) =>
@@ -965,6 +965,7 @@ export default function RepartitionHotelsPage() {
   const exportPdfHotelComplet = async () => {
     try {
       setIsExporting(true)
+      const { default: jsPDF } = await import('jspdf')
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
 
       const nomHotelLabel =

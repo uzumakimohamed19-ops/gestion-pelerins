@@ -130,7 +130,7 @@ function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
       statusColor = appDark ? '#000000' : '#fbfbfb'
     }
   } else if (clean.startsWith('/hajj')) {
-    bodyBg = appDark ? '#0e1014' : '#f8fafc'
+    bodyBg = appDark ? '#0e1014' : '#f8f9fb'
     if (clean === '/hajj' || clean === '/hajj/dashboard' || clean === '/hajj/dash') {
       statusColor = isMobile ? '#2563eb' : appDark ? '#0e1014' : '#ffffff'
     } else if (clean === '/hajj/repartition-hotels') {
@@ -232,17 +232,27 @@ export default function TopBarContainer() {
       root.style.setProperty('--page-body-bg', resolved.bodyBg)
       root.style.colorScheme = resolved.appDark ? 'dark' : 'light'
 
-      // 🍎 FIX iOS 26 LIQUID GLASS / SAFARI PWA :
-      // Sur iOS, WebKit échantillonne à la fois html ET body au bord supérieur pour
-      // colorer la barre de statut et l'effet Liquid Glass. Aligner html + body sur
-      // statusColor élimine totalement le voile/flou blanc au-dessus du header bleu !
-      // (Les pages elles-mêmes ont leur fond min-h-screen bg-slate-50, donc aucun bleu en bas.)
+      // 🍎 FIX iOS 26 LIQUID GLASS / SAFARI PWA (SANS DOUBLE FOND BLEU EN BAS) :
+      // - html garde statusColor pour que la barre de statut et Liquid Glass en haut
+      //   restent parfaitement assortis à l'en-tête.
+      // - body utilise bodyBg comme fond principal, et uniquement sur la bande haute
+      //   (0..110px) statusColor sur iOS lorsque le header est coloré, afin qu'aucune
+      //   bande bleue ne transparaisse jamais derrière la barre de navigation du bas.
       root.style.setProperty('background-color', resolved.statusColor, 'important')
-      document.body.style.setProperty(
-        'background-color',
-        resolved.isIOS ? resolved.statusColor : resolved.bodyBg,
-        'important'
-      )
+      document.body.style.setProperty('background-color', resolved.bodyBg, 'important')
+      if (resolved.isIOS && resolved.statusColor !== resolved.bodyBg) {
+        document.body.style.setProperty(
+          'background-image',
+          `linear-gradient(to bottom, ${resolved.statusColor} 0px, ${resolved.statusColor} 110px, ${resolved.bodyBg} 110px, ${resolved.bodyBg} 100%)`,
+          'important'
+        )
+        document.body.style.setProperty('background-repeat', 'no-repeat', 'important')
+        document.body.style.setProperty('background-attachment', 'scroll', 'important')
+      } else {
+        document.body.style.removeProperty('background-image')
+        document.body.style.removeProperty('background-repeat')
+        document.body.style.removeProperty('background-attachment')
+      }
 
       // Remplacement propre du nœud <meta name="theme-color">
       replaceThemeColorMeta(resolved.statusColor)

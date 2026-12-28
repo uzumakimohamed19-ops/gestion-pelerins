@@ -39,7 +39,6 @@ import {
   TreasuryVaultIcon,
   TrendPaymentsIcon,
 } from '@/components/icons/HajjPilgrimsIcons'
-import ExcelJS from 'exceljs'
 
 interface Pelerin {
   id: string
@@ -439,6 +438,7 @@ export default function EtatGeneralHajj() {
     setExportingExcel(true)
     hapticTap()
     try {
+      const { default: ExcelJS } = await import('exceljs')
       const workbook = new ExcelJS.Workbook()
       const worksheet = workbook.addWorksheet(`Rentabilite ${selectedYear} ${selectedDevise}`)
 
