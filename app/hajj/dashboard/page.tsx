@@ -35,6 +35,25 @@ import { useAgencyBranding } from '@/lib/useAgencyBranding'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { useHajjAmountPrivacy } from '@/lib/hajjAmountPrivacy'
 import AmountPrivacyPinModal from '@/components/hajj/AmountPrivacyPinModal'
+import {
+  PilgrimsGroupIcon,
+  VisaPassportOpenIcon,
+  PassportAddIcon,
+} from '@/components/icons/HajjNavIcons'
+import {
+  SearchLensIcon,
+  TreasuryVaultIcon,
+  BalanceDueIcon,
+  SealVerifiedIcon,
+  GovDomeIcon,
+  DocPdfIcon,
+  DocExcelIcon,
+  FileWarningArchIcon,
+  NusukPortalIcon,
+  TrendPaymentsIcon,
+  CalendarFluxIcon,
+  AttentionTriangleIcon,
+} from '@/components/icons/HajjPilgrimsIcons'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import { updateAppIconBadge } from '@/lib/nativeAppBadge'
 import { hapticTap } from '@/lib/nativeHaptics'
@@ -124,20 +143,18 @@ function PelerinThumb({ p, size = 'md' }: { p: Pelerin; size?: 'sm' | 'md' }) {
   )
 }
 
-// ─── Stat Card PC — Sobre, monochrome ardoise + bleu signature ───────────────
+// ─── Stat Card PC — Plat, sobre, icône architecturale nue sans contour ───────
 function Tile({ card, loading, onClick }: { card: TileCard; loading: boolean; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       disabled={loading}
-      className="text-left rounded-2xl p-4 dashboard-tile bg-white border border-slate-200/80 shadow-xs hover:border-blue-300/80 hover:shadow-sm transition-all duration-150 flex flex-col justify-between w-full min-h-[120px] cursor-pointer"
+      className="text-left rounded-2xl p-4 dashboard-tile bg-white border border-slate-200/80 hover:border-blue-300/80 transition-colors duration-150 flex flex-col justify-between w-full min-h-[120px] cursor-pointer"
     >
       <div className="flex items-start justify-between w-full mb-3">
-        <div className={`p-2 rounded-xl ${card.light} border border-slate-200/60`}>
-          <card.icon size={17} className={card.textColor} />
-        </div>
+        <card.icon size={21} className={card.textColor} />
         {card.tag && (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-slate-100 text-slate-600">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             {card.tag}
           </span>
         )}
@@ -476,30 +493,30 @@ export default function Dashboard() {
   // ─── PALETTE SOBRE MULTINATIONALE : Blanc / Ardoise + 1 accent Bleu #2563EB
   const mainCards = [
     {
-      label: 'Total inscrits', value: stats.total, icon: Users,
+      label: 'Total inscrits', value: stats.total, icon: PilgrimsGroupIcon,
       light: 'bg-blue-50', textColor: 'text-blue-600', borderColor: 'border-slate-200/80',
       bgMobile: 'bg-white border-slate-200/80 text-slate-900', progress: 100, progressColor: 'bg-blue-600'
     },
     {
-      label: 'Dossiers complets', value: stats.avecDoc, icon: FileCheck,
+      label: 'Dossiers complets', value: stats.avecDoc, icon: VisaPassportOpenIcon,
       light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
       bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${stats.tauxCompletion}% Validés`,
       progress: stats.tauxCompletion, progressColor: 'bg-blue-600'
     },
     {
-      label: 'Dossiers incomplets', value: stats.sansDoc, icon: FileWarning,
+      label: 'Dossiers incomplets', value: stats.sansDoc, icon: FileWarningArchIcon,
       light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
       bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${100 - stats.tauxCompletion}% Restants`,
       progress: 100 - stats.tauxCompletion, progressColor: 'bg-slate-400'
     },
     {
-      label: 'Plateforme Gouv', value: stats.totalGouv, icon: ShieldCheck,
+      label: 'Plateforme Gouv', value: stats.totalGouv, icon: GovDomeIcon,
       light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
       bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${stats.tauxGouv}% Synchro`,
       progress: stats.tauxGouv, progressColor: 'bg-blue-600'
     },
     {
-      label: 'Portail Nusuk', value: stats.totalNusuk, icon: Globe,
+      label: 'Portail Nusuk', value: stats.totalNusuk, icon: NusukPortalIcon,
       light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
       bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${stats.tauxNusuk}% Synchro`,
       progress: stats.tauxNusuk, progressColor: 'bg-blue-600'
@@ -513,7 +530,7 @@ export default function Dashboard() {
           : activeCurrenciesInView.length > 0
             ? activeCurrenciesInView.map(c => formatHajjMoney(recettesByCurrency[c.code], c.code, { compact: true })).join(' · ')
             : '0 FCFA',
-      icon: Wallet,
+      icon: TreasuryVaultIcon,
       light: 'bg-blue-50', textColor: 'text-blue-600', borderColor: 'border-slate-200/80',
       bgMobile: 'bg-white border-slate-200/80 text-slate-900',
       subtext: singleActiveCurrency
@@ -522,19 +539,19 @@ export default function Dashboard() {
       tag: singleActiveCurrency ? singleActiveCurrency : 'Multi-devises'
     },
     {
-      label: 'Versements Reçus', value: stats.avecPaiement, icon: TrendingUp,
+      label: 'Versements Reçus', value: stats.avecPaiement, icon: TrendPaymentsIcon,
       light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
       bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${stats.tauxPaiement}% à jour`,
       progress: stats.tauxPaiement, progressColor: 'bg-blue-600', tag: 'Finance'
     },
     {
-      label: 'En attente paiement', value: stats.sansPaiement, icon: AlertCircle,
+      label: 'En attente paiement', value: stats.sansPaiement, icon: BalanceDueIcon,
       light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
       bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `${100 - stats.tauxPaiement}% Restant`,
       progress: 100 - stats.tauxPaiement, progressColor: 'bg-slate-400', tag: 'Attente'
     },
     {
-      label: 'Éligibles Nusuk', value: stats.eligiblesNusuk, icon: CheckCircle2,
+      label: 'Éligibles Nusuk', value: stats.eligiblesNusuk, icon: SealVerifiedIcon,
       light: 'bg-slate-100', textColor: 'text-slate-700', borderColor: 'border-slate-200/80',
       bgMobile: 'bg-white border-slate-200/80 text-slate-900', subtext: `Prêts à inscrire`,
       progress: stats.total > 0 ? Math.round((stats.eligiblesNusuk / stats.total) * 100) : 0, progressColor: 'bg-blue-600', tag: 'Nusuk'
@@ -704,14 +721,14 @@ export default function Dashboard() {
                 aria-label="Recherche rapide"
                 className="w-8 h-8 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center active:scale-90 transition-transform cursor-pointer"
               >
-                <Search size={14} />
+                <SearchLensIcon size={15} />
               </button>
               <Link
                 href="/hajj/ajouter-pelerin"
                 onTouchStart={() => router.prefetch('/hajj/ajouter-pelerin')}
                 className="bg-white text-blue-700 dark:!bg-[#0E1014] dark:!text-[#F1F5F9] dark:border dark:border-white/15 h-8 px-3 rounded-full font-extrabold text-[11px] flex items-center gap-1 shadow-xs dark:shadow-none active:scale-95 transition-transform shrink-0"
               >
-                <UserPlus size={12} />
+                <PassportAddIcon size={13} strokeWidth={1.7} />
                 <span>Ajouter</span>
               </Link>
             </div>
@@ -816,9 +833,7 @@ export default function Dashboard() {
                     className={`w-full text-left border rounded-2xl p-4 shadow-sm active:scale-[0.97] transition-transform flex flex-col justify-between h-[125px] ${card.bgMobile}`}
                   >
                     <div className="flex items-center justify-between w-full">
-                      <div className={`p-2 rounded-xl ${card.light} border border-slate-200/60`}>
-                        <card.icon size={16} className={card.textColor} />
-                      </div>
+                      <card.icon size={20} className={card.textColor} />
                     </div>
                     <div className="mt-2 w-full min-w-0">
                       <p className="text-lg font-black tracking-tight leading-none truncate tabular-nums">
@@ -902,9 +917,9 @@ export default function Dashboard() {
                       </div>
                       <div className="shrink-0">
                         {(p.total_paye ?? 0) > 0 ? (
-                          <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Payé</span>
+                          <span className="text-[11px] font-bold text-emerald-600">Payé</span>
                         ) : (
-                          <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">Attente</span>
+                          <span className="text-[11px] font-semibold text-slate-400">Attente</span>
                         )}
                       </div>
                     </Link>
@@ -920,7 +935,7 @@ export default function Dashboard() {
               disabled={loading}
               className="flex-1 flex items-center justify-center gap-2 p-3.5 bg-slate-900 text-white rounded-2xl text-xs font-bold shadow-md active:bg-slate-800 transition-colors"
             >
-              <FileSpreadsheet size={15} className="text-slate-300" />
+              <DocExcelIcon size={15} className="text-slate-300" />
               Exporter (.XLSX)
             </button>
             <button
@@ -928,7 +943,7 @@ export default function Dashboard() {
               disabled={loading}
               className="flex-1 flex items-center justify-center gap-2 p-3.5 bg-blue-600 text-white rounded-2xl text-xs font-bold shadow-md active:bg-blue-700 transition-colors"
             >
-              <FileText size={15} className="text-blue-100" />
+              <DocPdfIcon size={15} className="text-blue-100" />
               Exporter (.PDF)
             </button>
           </div>
@@ -969,7 +984,7 @@ export default function Dashboard() {
             <div className="flex items-center gap-3 flex-wrap">
               {!loading && (
                 <div className="flex items-center gap-2.5 bg-white/15 border border-white/20 rounded-2xl px-4 py-2.5">
-                  <Wallet size={15} className="text-emerald-300 shrink-0" />
+                  <TreasuryVaultIcon size={17} className="text-emerald-300 shrink-0" />
                   <div>
                     <div className="flex items-center gap-1.5">
                       <p className="text-[9px] text-blue-100 font-bold uppercase tracking-wider">
@@ -1009,7 +1024,7 @@ export default function Dashboard() {
 
               {!loading && (
                 <div className="flex items-center gap-2.5 bg-white/15 border border-white/20 rounded-2xl px-4 py-2.5">
-                  <Users size={15} className="text-blue-100 shrink-0" />
+                  <PilgrimsGroupIcon size={17} className="text-blue-100 shrink-0" />
                   <div>
                     <p className="text-[9px] text-blue-100 font-bold uppercase tracking-wider">Inscrits</p>
                     <p className="text-sm font-black text-white tabular-nums leading-none">{stats.total}</p>
@@ -1025,7 +1040,7 @@ export default function Dashboard() {
                 href="/hajj/ajouter-pelerin"
                 className="inline-flex items-center gap-2 bg-white text-blue-600 dark:!bg-[#0E1014] dark:!text-[#F1F5F9] dark:border dark:border-white/15 text-xs font-black px-4 py-2.5 rounded-2xl hover:bg-blue-50 dark:hover:!bg-[#161920] transition-all shadow-xs dark:shadow-none"
               >
-                <UserPlus size={14} />
+                <PassportAddIcon size={15} strokeWidth={1.7} />
                 Nouveau pèlerin
               </Link>
             </div>
@@ -1054,7 +1069,7 @@ export default function Dashboard() {
                 onClick={openDesktopCommandPalette}
                 className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800 hover:border-slate-300 text-xs font-semibold shadow-2xs transition cursor-pointer"
               >
-                <Search size={13} className="text-slate-400" />
+                <SearchLensIcon size={14} className="text-slate-400" />
                 <span>Recherche rapide…</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-500">
                   Ctrl K
@@ -1085,9 +1100,7 @@ export default function Dashboard() {
                 <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
                   <div className="px-5 py-3.5 border-b border-slate-100 flex justify-between items-center bg-white">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
-                        <CheckCircle2 size={16} />
-                      </div>
+                      <SealVerifiedIcon size={20} className="text-blue-600 shrink-0" />
                       <div>
                         <p className="text-sm font-black text-slate-900 tracking-tight">Éligibles Nusuk</p>
                         <p className="text-[10.5px] text-slate-500 font-medium">
@@ -1140,11 +1153,11 @@ export default function Dashboard() {
                           </div>
                           <div className="shrink-0 flex items-center gap-2">
                             {(p.total_paye ?? 0) > 0 ? (
-                              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl shadow-xs tabular-nums">
+                              <span className="text-xs font-bold text-emerald-600 tabular-nums">
                                 {financialVisible ? formatHajjMoney(p.total_paye, p.devise) : '••••••'}
                               </span>
                             ) : (
-                              <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl shadow-xs">
+                              <span className="text-xs font-semibold text-amber-600">
                                 Impayé
                               </span>
                             )}
@@ -1182,16 +1195,14 @@ export default function Dashboard() {
                 <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
                   <div className="px-5 py-3.5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
                     <div className="flex items-center gap-2.5">
-                      <div className="p-1.5 rounded-lg bg-slate-100">
-                        <Calendar size={14} className="text-slate-600" />
-                      </div>
+                      <CalendarFluxIcon size={17} className="text-slate-500 shrink-0" />
                       <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Flux récent</p>
                     </div>
                     <Link
                       href="/hajj/liste-pelerins"
-                      className="text-xs text-blue-600 font-black hover:text-blue-800 flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 border border-blue-100 px-3 py-1.5 rounded-xl transition-all"
+                      className="text-xs text-blue-600 font-bold hover:text-blue-800 flex items-center gap-1 transition-all"
                     >
-                      Voir tout <ArrowRight size={11} />
+                      Voir tout <ArrowRight size={12} />
                     </Link>
                   </div>
 
@@ -1207,27 +1218,27 @@ export default function Dashboard() {
                             <PelerinThumb p={p} size="sm" />
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-bold text-slate-800 group-hover:text-blue-700 transition-colors truncate">{p.prenom} {p.nom_complet}</p>
-                              <div className="flex gap-1.5 mt-0.5 flex-wrap items-center">
+                              <div className="flex gap-2 mt-0.5 flex-wrap items-center text-[10.5px]">
                                 {p.agences?.nom_agence && (
-                                  <span className="text-[9px] text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md font-semibold">
+                                  <span className="text-slate-400 font-medium">
                                     {p.agences.nom_agence}
                                   </span>
                                 )}
                                 {p.document_url ? (
-                                  <span className="text-[9px] text-emerald-700 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded-md font-bold">✓ Dossier</span>
+                                  <span className="text-emerald-600 font-semibold">· Dossier complet</span>
                                 ) : (
-                                  <span className="text-[9px] text-amber-700 bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded-md font-bold">✗ Incomplet</span>
+                                  <span className="text-amber-600 font-semibold">· Incomplet</span>
                                 )}
                               </div>
                             </div>
                           </div>
                           <div className="text-right shrink-0 flex items-center gap-2">
                             {(p.total_paye ?? 0) > 0 ? (
-                              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl shadow-xs tabular-nums">
+                              <span className="text-xs font-bold text-emerald-600 tabular-nums">
                                 {financialVisible ? formatHajjMoney(p.total_paye, p.devise) : '••••••'}
                               </span>
                             ) : (
-                              <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl shadow-xs">
+                              <span className="text-xs font-semibold text-amber-600">
                                 Impayé
                               </span>
                             )}
@@ -1242,16 +1253,16 @@ export default function Dashboard() {
                     <button
                       onClick={() => !loading && exportToExcel(allData, 'Global_Hajj_2026')}
                       disabled={loading}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all shadow-xs"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
                     >
-                      <FileSpreadsheet size={12} className="text-slate-600" /> Excel
+                      <DocExcelIcon size={13} className="text-slate-600" /> Excel
                     </button>
                     <button
                       onClick={() => !loading && triggerPdfExport(allData, 'Tous les pèlerins')}
                       disabled={loading}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all shadow-xs"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all cursor-pointer"
                     >
-                      <FileText size={12} /> PDF
+                      <DocPdfIcon size={13} /> PDF
                     </button>
                   </div>
                 </div>
@@ -1263,15 +1274,13 @@ export default function Dashboard() {
 
               {/* Anomalies */}
               {!loading && alerts.length > 0 && (
-                <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
+                <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
                   <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                     <div className="flex items-center gap-2.5">
-                      <div className="p-1.5 rounded-lg bg-slate-100">
-                        <AlertTriangle size={13} className="text-slate-600" />
-                      </div>
+                      <AttentionTriangleIcon size={16} className="text-slate-500 shrink-0" />
                       <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Points d'attention</p>
                     </div>
-                    <span className="text-[10px] font-black bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-black text-slate-500 tabular-nums">
                       {alerts.length}
                     </span>
                   </div>

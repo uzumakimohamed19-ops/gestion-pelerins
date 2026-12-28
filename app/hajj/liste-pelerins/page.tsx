@@ -3246,8 +3246,10 @@ export default function ListePelerins() {
                             </div>
                           </div>
 
-                          <span className={`text-[9px] font-black px-2 py-1 rounded-md border shrink-0 ${badgeColor}`}>
-                            {statut === 'complet' ? '✓ COMPLET' : statut === 'partiel' ? '◑ PARTIEL' : '✗ NON PAYÉ'}
+                          <span className={`text-[10px] font-extrabold uppercase tracking-wider shrink-0 ${
+                            statut === 'complet' ? 'text-emerald-600' : statut === 'partiel' ? 'text-amber-600' : 'text-rose-600'
+                          }`}>
+                            {statut === 'complet' ? 'Complet' : statut === 'partiel' ? 'Partiel' : 'Non payé'}
                           </span>
                         </div>
                       </div>
@@ -3257,8 +3259,8 @@ export default function ListePelerins() {
                           <div className="flex justify-between items-center text-[10px] font-black uppercase mb-1.5">
                             <span className="text-slate-500 flex items-center gap-1.5">
                               Paiement
-                              <span className={`px-1.5 py-0.5 rounded border text-[9px] font-black ${HAJJ_CURRENCY_MAP[p.devise].badgeClass}`}>
-                                {p.devise}
+                              <span className={`text-[10px] font-extrabold tracking-wider ${HAJJ_CURRENCY_MAP[p.devise].badgeClass}`}>
+                                · {p.devise}
                               </span>
                             </span>
                             <span className="font-black text-blue-600">{Math.round((p.total_paye / (p.prix_package || 1)) * 100) || 0}%</span>
@@ -3492,7 +3494,7 @@ export default function ListePelerins() {
                                   type="button"
                                   onClick={() => void handleCopyText(p.num_passeport, `pp-${p.id}`, 'Passeport')}
                                   title="Cliquer pour copier le passeport"
-                                  className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1 rounded-lg font-mono font-bold text-slate-700 uppercase text-xs border border-slate-200 transition cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 font-mono font-bold text-slate-700 hover:text-blue-600 uppercase text-xs transition cursor-pointer"
                                 >
                                   <span>{p.num_passeport}</span>
                                   {copiedCellKey === `pp-${p.id}` ? (
@@ -3508,10 +3510,10 @@ export default function ListePelerins() {
 
                             <td className={`px-5 ${rowPy}`}>
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                                className={`inline-flex items-center gap-1.5 text-xs font-bold ${
                                   p.sur_plateforme_nusuk
-                                    ? 'bg-blue-50 text-blue-700 border border-blue-200/70'
-                                    : 'bg-slate-50 text-slate-400 border border-slate-200/70'
+                                    ? 'text-blue-600'
+                                    : 'text-slate-400'
                                 }`}
                               >
                                 <span className={`w-1.5 h-1.5 rounded-full ${p.sur_plateforme_nusuk ? 'bg-blue-600' : 'bg-slate-300'}`} />
@@ -3526,7 +3528,7 @@ export default function ListePelerins() {
                                 <div className="w-40">
                                   <div className="flex justify-between items-center text-[10px] font-black uppercase mb-1">
                                     <span className={pctPaye >= 100 ? 'text-emerald-600' : 'text-blue-600'}>{pctPaye}%</span>
-                                    <span className={`px-1.5 py-0.5 rounded border text-[9px] font-black ${HAJJ_CURRENCY_MAP[p.devise].badgeClass}`}>
+                                    <span className={`text-[10px] font-extrabold tracking-wider ${HAJJ_CURRENCY_MAP[p.devise].badgeClass}`}>
                                       {p.devise}
                                     </span>
                                   </div>
@@ -3557,9 +3559,9 @@ export default function ListePelerins() {
                                       })
                                     }
                                     title="Aperçu rapide du passeport"
-                                    className="p-2 bg-blue-50/70 hover:bg-blue-100 text-blue-700 border border-blue-200/80 rounded-xl transition cursor-pointer"
+                                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
                                   >
-                                    <PassportScanIcon size={15} />
+                                    <PassportScanIcon size={17} />
                                   </button>
                                 )}
 
@@ -3567,9 +3569,9 @@ export default function ListePelerins() {
                                   type="button"
                                   onClick={() => setQuickViewPelerin(p)}
                                   title="Tiroir Aperçu rapide"
-                                  className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl transition cursor-pointer"
+                                  className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition cursor-pointer"
                                 >
-                                  <QuickPeekIcon size={15} />
+                                  <QuickPeekIcon size={17} />
                                 </button>
 
                                 <Link

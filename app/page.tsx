@@ -2,10 +2,12 @@
 
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { BarChart3, Settings, Globe, ArrowUpRight, CheckCircle2, Moon, Sun } from 'lucide-react'
+import { BarChart3, Settings, CheckCircle2, Moon, Sun } from 'lucide-react'
 import { useQuery } from '@powersync/react'
 import { supabase, getUser } from '@/lib/supabase'
 import { useUI } from '@/lib/UIContext'
+import { HajjBrandMarkIcon } from '@/components/icons/HajjNavIcons'
+import { AgencyGlobeIcon } from '@/components/icons/HajjPilgrimsIcons'
 
 // 🕋 Kaaba monumentale, nette et stylisée (dorée en clair, bleu monochrome en sombre)
 function KaabaIcon({ className = 'w-16 h-16', isDark = false }: { className?: string; isDark?: boolean }) {
@@ -243,15 +245,11 @@ export default function PageSelectionModule() {
               onClick={(e) => handleLaunchModule(e, '/hajj/dashboard', 'bg-blue-600')}
               className="group relative flex flex-col items-center w-full focus:outline-none cursor-pointer"
             >
-              <div className="relative w-32 h-32 sm:w-56 sm:h-56 lg:w-68 lg:h-68 rounded-full bg-white border-2 sm:border-4 border-gray-100/90 shadow-xl shadow-blue-600/5 dark:shadow-none group-hover:shadow-2xl group-hover:shadow-blue-600/25 dark:group-hover:shadow-none group-hover:border-blue-500 group-hover:-translate-y-2 active:scale-90 active:border-blue-500 active:shadow-blue-600/30 flex flex-col items-center justify-center transition-all duration-300 text-slate-800 group-hover:text-blue-600 active:text-blue-600">
-                
-                <div className="w-16 h-16 sm:w-26 sm:h-26 lg:w-34 lg:h-34 rounded-full bg-blue-50/70 group-hover:bg-blue-600/10 active:bg-blue-600/15 flex items-center justify-center transition-colors">
-                  <KaabaIcon isDark={isDark} className="w-12 h-12 sm:w-18 sm:h-18 lg:w-26 lg:h-26 transition-transform duration-300 group-hover:scale-110 active:scale-110" />
-                </div>
-
-                <div className="absolute top-2 right-2 sm:top-4 sm:right-4 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-white shadow-md dark:shadow-none border border-gray-100 flex items-center justify-center text-gray-400 group-hover:bg-blue-600 group-hover:text-white active:bg-blue-600 active:text-white transition-all hidden sm:flex">
-                  <ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
+              <div className="relative w-32 h-32 sm:w-56 sm:h-56 lg:w-64 lg:h-64 rounded-full bg-white border border-slate-200/90 group-hover:border-blue-500 group-hover:-translate-y-1.5 active:scale-92 active:border-blue-500 flex flex-col items-center justify-center transition-all duration-300 text-slate-800 group-hover:text-blue-600 active:text-blue-600">
+                <HajjBrandMarkIcon
+                  strokeWidth={1.35}
+                  className="w-16 h-16 sm:w-24 sm:h-24 lg:w-28 lg:h-28 text-blue-600 dark:text-[#60A5FA] transition-transform duration-300 group-hover:scale-108 active:scale-108"
+                />
               </div>
 
               <div className="mt-3 sm:mt-5 text-center">
@@ -264,10 +262,10 @@ export default function PageSelectionModule() {
 
                 <div className="hidden sm:flex flex-col items-center gap-1.5 mt-2.5 text-xs lg:text-sm text-gray-500">
                   <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-blue-500" /> Gestion Nusuk & Quotas
+                    <CheckCircle2 className="w-4 h-4 text-blue-500" strokeWidth={1.65} /> Gestion Nusuk & Quotas
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-blue-500" /> Visas, Groupes & Pèlerins
+                    <CheckCircle2 className="w-4 h-4 text-blue-500" strokeWidth={1.65} /> Visas, Groupes & Pèlerins
                   </span>
                 </div>
               </div>
@@ -281,15 +279,11 @@ export default function PageSelectionModule() {
               onClick={(e) => handleLaunchModule(e, '/agence/dashboard', isDark ? 'bg-blue-600' : 'bg-emerald-600')}
               className="group relative flex flex-col items-center w-full focus:outline-none cursor-pointer"
             >
-              <div className="relative w-32 h-32 sm:w-56 sm:h-56 lg:w-68 lg:h-68 rounded-full bg-white border-2 sm:border-4 border-gray-100/90 shadow-xl shadow-emerald-600/5 dark:shadow-none group-hover:shadow-2xl group-hover:shadow-emerald-600/25 dark:group-hover:shadow-none group-hover:border-emerald-500 group-hover:-translate-y-2 active:scale-90 active:border-emerald-500 active:shadow-emerald-600/30 flex flex-col items-center justify-center transition-all duration-300 text-slate-800 group-hover:text-emerald-600 active:text-emerald-600">
-                
-                <div className="w-16 h-16 sm:w-26 sm:h-26 lg:w-34 lg:h-34 rounded-full bg-emerald-50/70 dark:!bg-[#2563EB]/14 group-hover:bg-emerald-600/10 active:bg-emerald-600/15 flex items-center justify-center transition-colors">
-                  <Globe className="w-11 h-11 sm:w-16 sm:h-16 lg:w-22 lg:h-22 stroke-[1.6] dark:text-[#60A5FA] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12 active:scale-110 active:rotate-12" />
-                </div>
-
-                <div className="absolute top-2 right-2 sm:top-4 sm:right-4 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-white shadow-md dark:shadow-none border border-gray-100 flex items-center justify-center text-gray-400 group-hover:bg-emerald-600 group-hover:text-white active:bg-emerald-600 active:text-white transition-all hidden sm:flex">
-                  <ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
+              <div className="relative w-32 h-32 sm:w-56 sm:h-56 lg:w-64 lg:h-64 rounded-full bg-white border border-slate-200/90 group-hover:border-emerald-500 group-hover:-translate-y-1.5 active:scale-92 active:border-emerald-500 flex flex-col items-center justify-center transition-all duration-300 text-slate-800 group-hover:text-emerald-600 active:text-emerald-600">
+                <AgencyGlobeIcon
+                  strokeWidth={1.35}
+                  className="w-16 h-16 sm:w-24 sm:h-24 lg:w-28 lg:h-28 text-emerald-600 dark:text-[#60A5FA] transition-transform duration-300 group-hover:scale-108 active:scale-108"
+                />
               </div>
 
               <div className="mt-3 sm:mt-5 text-center">
@@ -302,10 +296,10 @@ export default function PageSelectionModule() {
 
                 <div className="hidden sm:flex flex-col items-center gap-1.5 mt-2.5 text-xs lg:text-sm text-gray-500">
                   <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Billetterie, Vols & Hôtels
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" strokeWidth={1.65} /> Billetterie, Vols & Hôtels
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Visas, Transferts & Finances
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" strokeWidth={1.65} /> Visas, Transferts & Finances
                   </span>
                 </div>
               </div>

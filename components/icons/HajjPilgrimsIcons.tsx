@@ -167,3 +167,71 @@ export function PassportScanIcon({ size = 15, className, strokeWidth }: PilgrimI
     </svg>
   )
 }
+
+/** Dossiers incomplets — feuillet ouvert avec point d'attention */
+export function FileWarningArchIcon({ size = 18, className, strokeWidth }: PilgrimIconProps) {
+  return (
+    <svg {...svgProps(size, className, strokeWidth)}>
+      <path d="M7 3.5 H13.5 L18 8 V19 C18 19.8 17.3 20.5 16.5 20.5 H7 C6.2 20.5 5.5 19.8 5.5 19 V5 C5.5 4.2 6.2 3.5 7 3.5 Z" fill="currentColor" fillOpacity="0.07" />
+      <path d="M13.5 3.5 V8 H18" />
+      <path d="M11.8 11.2 V14.6" />
+      <circle cx="11.8" cy="17.2" r="0.7" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** Portail Nusuk — globe méridien fin */
+export function NusukPortalIcon({ size = 18, className, strokeWidth }: PilgrimIconProps) {
+  return (
+    <svg {...svgProps(size, className, strokeWidth)}>
+      <circle cx="12" cy="12" r="8.4" fill="currentColor" fillOpacity="0.07" />
+      <ellipse cx="12" cy="12" rx="3.8" ry="8.4" />
+      <path d="M4.2 9.2 H19.8 M4.2 14.8 H19.8" opacity="0.65" />
+    </svg>
+  )
+}
+
+/** Versements reçus — courbe ascendante géométrique */
+export function TrendPaymentsIcon({ size = 18, className, strokeWidth }: PilgrimIconProps) {
+  return (
+    <svg {...svgProps(size, className, strokeWidth)}>
+      <path d="M4 17 L9.2 11.8 L13 15.2 L19.8 7.8" />
+      <path d="M15.4 7.8 H19.8 V12.2" />
+      <path d="M4 20 H20" opacity="0.35" />
+    </svg>
+  )
+}
+
+/** Flux récent — calendrier architectural fin */
+export function CalendarFluxIcon({ size = 17, className, strokeWidth }: PilgrimIconProps) {
+  return (
+    <svg {...svgProps(size, className, strokeWidth)}>
+      <rect x="4" y="5.5" width="16" height="14.5" rx="2.6" fill="currentColor" fillOpacity="0.07" />
+      <path d="M8.5 3.5 V7 M15.5 3.5 V7 M4 10.2 H20" />
+      <path d="M8.5 14.5 H12.5" />
+    </svg>
+  )
+}
+
+/** Points d'attention — losange / triangle fin */
+export function AttentionTriangleIcon({ size = 17, className, strokeWidth }: PilgrimIconProps) {
+  return (
+    <svg {...svgProps(size, className, strokeWidth)}>
+      <path d="M12 4 L20.2 18.6 C20.6 19.3 20.1 20 19.3 20 H4.7 C3.9 20 3.4 19.3 3.8 18.6 L12 4 Z" fill="currentColor" fillOpacity="0.08" />
+      <path d="M12 10.2 V14.2" />
+      <circle cx="12" cy="16.8" r="0.75" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** Module Services Agence — globe & arc de vol assorti à HajjBrandMarkIcon */
+export function AgencyGlobeIcon({ size = 48, className, strokeWidth = 1.45 }: PilgrimIconProps) {
+  return (
+    <svg {...svgProps(size, className, strokeWidth)}>
+      <circle cx="12" cy="12" r="7.8" fill="currentColor" fillOpacity="0.09" />
+      <ellipse cx="12" cy="12" rx="3.6" ry="7.8" />
+      <path d="M4.8 9.2 H19.2 M4.8 14.8 H19.2" opacity="0.6" />
+      <path d="M4.2 17.4 C8.2 21 15.8 21 19.8 17.4" opacity="0.7" />
+    </svg>
+  )
+}

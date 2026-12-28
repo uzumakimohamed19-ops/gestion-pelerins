@@ -1625,10 +1625,10 @@ export default function VirementsBancairesPage() {
         {/* Header PC */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
           <div className="min-w-0">
-            <h1 className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight flex items-baseline gap-2.5 flex-wrap">
               <span>Virements Bancaires</span>
-              <span className={`text-xs px-2.5 py-1 rounded-xl border font-black uppercase ${HAJJ_CURRENCY_MAP[selectedDevise].badgeClass}`}>
-                {HAJJ_CURRENCY_MAP[selectedDevise].label}
+              <span className={`text-xs font-extrabold uppercase tracking-wider ${HAJJ_CURRENCY_MAP[selectedDevise].badgeClass}`}>
+                · {HAJJ_CURRENCY_MAP[selectedDevise].label}
               </span>
             </h1>
             <p className="text-xs lg:text-sm text-slate-500 font-medium mt-0.5">

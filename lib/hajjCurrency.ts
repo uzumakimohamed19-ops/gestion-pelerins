@@ -18,7 +18,7 @@ export const HAJJ_CURRENCIES: HajjCurrencyMeta[] = [
     shortLabel: 'FCFA',
     symbol: 'FCFA',
     compactSymbol: 'F',
-    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+    badgeClass: 'text-blue-600 dark:text-[#60A5FA]',
     pillActiveClass: 'bg-blue-600 text-white border-blue-600 shadow-sm',
   },
   {
@@ -27,7 +27,7 @@ export const HAJJ_CURRENCIES: HajjCurrencyMeta[] = [
     shortLabel: 'EUR €',
     symbol: '€',
     compactSymbol: '€',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    badgeClass: 'text-emerald-600 dark:text-[#60A5FA]',
     pillActiveClass: 'bg-emerald-600 text-white border-emerald-600 shadow-sm',
   },
   {
@@ -36,7 +36,7 @@ export const HAJJ_CURRENCIES: HajjCurrencyMeta[] = [
     shortLabel: 'USD $',
     symbol: '$',
     compactSymbol: '$',
-    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+    badgeClass: 'text-amber-600 dark:text-[#60A5FA]',
     pillActiveClass: 'bg-amber-600 text-white border-amber-600 shadow-sm',
   },
 ]

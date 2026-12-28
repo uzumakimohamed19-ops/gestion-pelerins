@@ -1138,15 +1138,15 @@ export default function EtatGeneralHajj() {
             <BarChart3 size={22} />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="flex items-baseline gap-2.5 flex-wrap">
               <h1 className="text-xl font-black text-slate-900 tracking-tight leading-tight">
                 État Général & Rentabilité
               </h1>
-              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">
-                {selectedYear === 'all' ? 'Toutes campagnes' : `Campagne ${selectedYear}`}
+              <span className="text-xs text-slate-400 font-bold">
+                · {selectedYear === 'all' ? 'Toutes campagnes' : `Campagne ${selectedYear}`}
               </span>
-              <span className={`text-[11px] px-2.5 py-0.5 rounded-full border font-black uppercase ${HAJJ_CURRENCY_MAP[selectedDevise].badgeClass}`}>
-                {HAJJ_CURRENCY_MAP[selectedDevise].shortLabel}
+              <span className={`text-xs font-extrabold uppercase tracking-wider ${HAJJ_CURRENCY_MAP[selectedDevise].badgeClass}`}>
+                · {HAJJ_CURRENCY_MAP[selectedDevise].shortLabel}
               </span>
             </div>
             <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">

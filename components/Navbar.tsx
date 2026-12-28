@@ -255,12 +255,10 @@ export default function Navbar() {
                 className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all mb-2 ${
                   isDark
                     ? 'bg-[#2563EB]/15 border border-[#2563EB]/30 text-[#60A5FA] hover:bg-[#2563EB]/25'
-                    : 'bg-amber-400 text-amber-900 hover:bg-amber-300 shadow-sm'
+                    : 'bg-amber-400 text-amber-900 hover:bg-amber-300'
                 }`}
               >
-                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isDark ? 'bg-[#2563EB]/20' : 'bg-white/40'}`}>
-                  <AdminSealIcon size={17} />
-                </div>
+                <AdminSealIcon size={19} className="shrink-0" />
                 <span>Admin</span>
               </Link>
             )}
@@ -309,31 +307,19 @@ export default function Navbar() {
                     />
                   )}
 
-                  <div
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+                  <item.icon
+                    size={19}
+                    active={isActive}
+                    className={`shrink-0 transition-colors ${
                       isActive
                         ? isDark
-                          ? 'bg-[#2563EB]/18'
-                          : 'bg-blue-50'
+                          ? 'text-[#60A5FA]'
+                          : 'text-blue-600'
                         : isDark
-                          ? 'bg-[#1E222B]'
-                          : 'bg-white/20'
+                          ? 'text-[#8C96A8]'
+                          : 'text-white'
                     }`}
-                  >
-                    <item.icon
-                      size={17}
-                      active={isActive}
-                      className={
-                        isActive
-                          ? isDark
-                            ? 'text-[#60A5FA]'
-                            : 'text-blue-600'
-                          : isDark
-                            ? 'text-[#8C96A8]'
-                            : 'text-white'
-                      }
-                    />
-                  </div>
+                  />
                   <span className="truncate">{item.name}</span>
 
                   {/* Touche de transition BAS (identique au mode clair, alignée sur #0E1014 en sombre) */}

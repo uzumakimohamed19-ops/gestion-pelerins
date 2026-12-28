@@ -1303,16 +1303,16 @@ export default function DetailsPelerin() {
               </p>
             )}
 
-            {/* Badges de statut épurés */}
-            <div className="flex items-center justify-center gap-2 flex-wrap mt-3">
-              <span className={`px-3 py-1 rounded-full text-[11px] font-black border ${statutColor}`}>
+            {/* Mentions de statut épurées sans excès de cartes */}
+            <div className="flex items-center justify-center gap-3 flex-wrap mt-3 text-xs font-bold">
+              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border ${statutColor}`}>
                 {statutDynamique}
               </span>
-              <span className={`px-3 py-1 rounded-full text-[11px] font-black border flex items-center gap-1 ${risqueColor}`}>
-                <AlertTriangle size={11} /> Risque {niveauRisque}
+              <span className="text-slate-400 flex items-center gap-1 text-[11px] font-bold">
+                <AlertTriangle size={12} strokeWidth={1.7} /> Risque {niveauRisque}
               </span>
-              <span className={`px-2.5 py-1 rounded-full text-[11px] font-black border ${HAJJ_CURRENCY_MAP[pelerinDevise].badgeClass}`}>
-                {HAJJ_CURRENCY_MAP[pelerinDevise].shortLabel}
+              <span className={`text-[11px] font-extrabold uppercase tracking-wider ${HAJJ_CURRENCY_MAP[pelerinDevise].badgeClass}`}>
+                · {HAJJ_CURRENCY_MAP[pelerinDevise].shortLabel}
               </span>
             </div>
 
