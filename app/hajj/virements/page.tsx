@@ -63,6 +63,13 @@ import {
   Upload,
   X,
 } from 'lucide-react'
+import { FlightTransferIcon } from '@/components/icons/HajjNavIcons'
+import {
+  DocPdfIcon,
+  ExportTrayIcon,
+  FilterLinesIcon,
+  SearchLensIcon,
+} from '@/components/icons/HajjPilgrimsIcons'
 
 /* ───────────────────────────── Types ───────────────────────────── */
 
@@ -1414,7 +1421,7 @@ export default function VirementsBancairesPage() {
                       : 'bg-white text-slate-700 border-slate-200/90'
                     }`}
                 >
-                  <SlidersHorizontal size={17} />
+                  <FilterLinesIcon size={17} />
                   {activeFilterCount > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center">
                       {activeFilterCount}
@@ -1676,10 +1683,10 @@ export default function VirementsBancairesPage() {
 
         {/* 4 Cartes KPI PC */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
-          <div className="bg-[#1E3A5F] p-4 rounded-2xl text-white shadow-xs flex flex-col justify-between">
+          <div className="bg-[#1E3A5F] p-4 rounded-2xl text-white flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-black uppercase tracking-wider text-white/70">Solde Net Virements</span>
-              <div className="p-1.5 bg-white/15 rounded-xl"><Landmark size={16} /></div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/70">Solde Net Virements</span>
+              <FlightTransferIcon size={19} className="text-white/85 shrink-0" />
             </div>
             <div>
               <h3 className="text-xl font-black tabular-nums">
@@ -1690,10 +1697,10 @@ export default function VirementsBancairesPage() {
             </div>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Virements Reçus</span>
-              <div className="p-1.5 bg-emerald-50 text-emerald-600 rounded-xl"><ArrowDownLeft size={16} /></div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Virements Reçus</span>
+              <ArrowDownLeft size={19} strokeWidth={1.6} className="text-emerald-600 shrink-0" />
             </div>
             <div>
               <h3 className="text-xl font-black text-emerald-700 tabular-nums">
@@ -1703,10 +1710,10 @@ export default function VirementsBancairesPage() {
             </div>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Virements Émis</span>
-              <div className="p-1.5 bg-rose-50 text-rose-600 rounded-xl"><ArrowUpRight size={16} /></div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Virements Émis</span>
+              <ArrowUpRight size={19} strokeWidth={1.6} className="text-rose-600 shrink-0" />
             </div>
             <div>
               <h3 className="text-xl font-black text-rose-600 tabular-nums">
@@ -1716,10 +1723,10 @@ export default function VirementsBancairesPage() {
             </div>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Justificatifs & Suivi</span>
-              <div className="p-1.5 bg-blue-50 text-blue-600 rounded-xl"><FileImage size={16} /></div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Justificatifs & Suivi</span>
+              <DocPdfIcon size={19} className="text-blue-600 shrink-0" />
             </div>
             <div>
               <h3 className="text-xl font-black text-slate-900 tabular-nums">
@@ -1861,7 +1868,7 @@ export default function VirementsBancairesPage() {
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 mb-4 space-y-3">
               <div className="flex items-center gap-2.5">
                 <div className="relative flex-1 min-w-0">
-                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <SearchLensIcon size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     placeholder="Rechercher banque, compte, contrepartie, motif, référence…"
@@ -1896,7 +1903,7 @@ export default function VirementsBancairesPage() {
                   disabled={filteredRows.length === 0}
                   className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-black flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
                 >
-                  <Download size={14} /> CSV
+                  <ExportTrayIcon size={14} /> CSV
                 </button>
               </div>
 
@@ -2136,7 +2143,7 @@ export default function VirementsBancairesPage() {
                               onClick={() => generateSingleVirementPdf({ v, agenceName })}
                               className="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
                             >
-                              <FileText size={13} /> Fiche PDF
+                              <DocPdfIcon size={13} /> Fiche PDF
                             </button>
                             <button
                               type="button"
@@ -2542,7 +2549,7 @@ export default function VirementsBancairesPage() {
                             className="w-14 h-14 rounded-xl object-cover shrink-0"
                           />
                         ) : (
-                          <FileText size={24} strokeWidth={1.55} className="text-blue-600 shrink-0" />
+                          <DocPdfIcon size={24} className="text-blue-600 shrink-0" />
                         )}
                         <div className="min-w-0">
                           <p className="text-xs font-black text-slate-900 truncate">
@@ -2858,7 +2865,7 @@ export default function VirementsBancairesPage() {
                 onClick={() => generateSingleVirementPdf({ v: detailRow, agenceName })}
                 className="h-11 rounded-2xl bg-blue-600 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <FileText size={14} /> Fiche PDF
+                <DocPdfIcon size={14} /> Fiche PDF
               </button>
               <button
                 type="button"
@@ -3106,7 +3113,7 @@ export default function VirementsBancairesPage() {
             onClick={handleGenerateRecapPdf}
             className="w-full h-12 rounded-2xl bg-blue-600 active:bg-blue-700 text-white font-black text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
-            <FileText size={16} /> Télécharger le relevé PDF
+            <DocPdfIcon size={16} /> Télécharger le relevé PDF
           </button>
         }
       >

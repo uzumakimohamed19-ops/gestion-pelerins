@@ -39,6 +39,13 @@ import {
   ArrowRight,
   UserPlus,
 } from 'lucide-react'
+import { MedinaHotelIcon, PilgrimsGroupIcon } from '@/components/icons/HajjNavIcons'
+import {
+  DocPdfIcon,
+  ExportTrayIcon,
+  FilterLinesIcon,
+  SearchLensIcon,
+} from '@/components/icons/HajjPilgrimsIcons'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 
 type Pelerin = {
@@ -1274,7 +1281,7 @@ export default function RepartitionHotelsPage() {
                 aria-label="Exporter PDF"
                 className="w-10 h-10 rounded-full bg-white/15 border border-white/20 flex items-center justify-center active:scale-90 transition disabled:opacity-40 cursor-pointer"
               >
-                <FileDown size={18} />
+                <ExportTrayIcon size={18} />
               </button>
               <button
                 type="button"
@@ -1361,7 +1368,7 @@ export default function RepartitionHotelsPage() {
                   : 'text-slate-600 dark:!text-[#9AA3B2]'
               }`}
             >
-              <BedDouble size={16} className={mobileTab === 'chambres' ? 'text-blue-600 dark:!text-white' : 'text-slate-500'} />
+              <MedinaHotelIcon size={16} className={mobileTab === 'chambres' ? 'text-blue-600 dark:!text-white' : 'text-slate-500'} />
               <span>Chambres</span>
               <span className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
                 mobileTab === 'chambres' ? 'bg-blue-50 text-blue-700 dark:!bg-white/20 dark:!text-white' : 'bg-slate-300/60 text-slate-600'
@@ -1379,7 +1386,7 @@ export default function RepartitionHotelsPage() {
                   : 'text-slate-600 dark:!text-[#9AA3B2]'
               }`}
             >
-              <Users size={16} className={mobileTab === 'pelerins' ? 'text-blue-600 dark:!text-white' : 'text-slate-500'} />
+              <PilgrimsGroupIcon size={16} className={mobileTab === 'pelerins' ? 'text-blue-600 dark:!text-white' : 'text-slate-500'} />
               <span>À loger</span>
               <span className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
                 countSelected > 0
@@ -1700,7 +1707,7 @@ export default function RepartitionHotelsPage() {
             <div className="space-y-3.5 pb-16">
               {/* Recherche tactile 48px */}
               <div className="relative">
-                <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <SearchLensIcon size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   placeholder="Rechercher nom, passeport, réf..."
@@ -1758,7 +1765,7 @@ export default function RepartitionHotelsPage() {
                       : 'bg-white text-slate-700 border-slate-200'
                   }`}
                 >
-                  <SlidersHorizontal size={14} />
+                  <FilterLinesIcon size={15} />
                   <span>Filtres</span>
                   {activeAdvancedFilterCount > 0 && (
                     <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-[10px]">
@@ -1960,7 +1967,7 @@ export default function RepartitionHotelsPage() {
               )}
               <div>
                 <h1 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-1.5">
-                  <BedDouble size={18} className="text-blue-600" />
+                  <MedinaHotelIcon size={19} className="text-blue-600" />
                   Répartition des Hôtels & Chambres
                 </h1>
                 <p className="text-[10px] sm:text-[11px] text-slate-400">
@@ -2060,7 +2067,7 @@ export default function RepartitionHotelsPage() {
           >
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-1.5">
-                <Users size={16} className="text-blue-600" />
+                <PilgrimsGroupIcon size={17} className="text-blue-600" />
                 <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">
                   En attente ({pelerinsEnAttenteFiltres.length})
                 </h2>
@@ -2077,7 +2084,7 @@ export default function RepartitionHotelsPage() {
                   }`}
                   title="Filtres avancés"
                 >
-                  <SlidersHorizontal size={13} />
+                  <FilterLinesIcon size={14} />
                   <span className="text-[10px]">Filtres</span>
                 </button>
 
@@ -2100,7 +2107,7 @@ export default function RepartitionHotelsPage() {
             </div>
 
             <div className="relative mb-2">
-              <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
+              <SearchLensIcon size={15} className="absolute left-3 top-2.5 text-slate-400" />
               <input
                 type="text"
                 placeholder="Rechercher pèlerin, passeport, ref..."
@@ -2647,7 +2654,7 @@ export default function RepartitionHotelsPage() {
                 }}
                 className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition cursor-pointer"
               >
-                <Building2 size={21} strokeWidth={1.6} className="text-blue-600 shrink-0" />
+                <MedinaHotelIcon size={21} className="text-blue-600 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-slate-900">Ajouter un Hôtel</p>
                   <p className="text-xs font-medium text-slate-500 truncate">
@@ -2693,7 +2700,7 @@ export default function RepartitionHotelsPage() {
                 }}
                 className="w-full py-3.5 px-1 flex items-center gap-3.5 text-left active:opacity-70 transition disabled:opacity-45 cursor-pointer"
               >
-                <FileDown size={21} strokeWidth={1.6} className="text-slate-700 shrink-0" />
+                <DocPdfIcon size={21} className="text-slate-700 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-slate-900">
                     {isExporting ? 'Génération du PDF…' : 'Exporter le PDF complet'}
@@ -2736,7 +2743,7 @@ export default function RepartitionHotelsPage() {
             <div data-sheet-handle="true" className="px-4 pt-1 pb-3 border-b border-slate-100 shrink-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <SlidersHorizontal size={18} strokeWidth={1.6} className="text-blue-600 shrink-0" />
+                  <FilterLinesIcon size={18} className="text-blue-600 shrink-0" />
                   <div>
                     <h3 className="text-base font-bold text-slate-900">Filtres & Tri</h3>
                     <p className="text-[11px] font-semibold text-slate-500">

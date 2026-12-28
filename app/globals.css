@@ -936,6 +936,11 @@ h3.font-black.uppercase {
   letter-spacing: -0.025em !important;
 }
 
+/* Uniformisation globale de la finesse des icônes utilitaires Lucide sur le style architectural (1.6) */
+svg.lucide {
+  stroke-width: 1.6;
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

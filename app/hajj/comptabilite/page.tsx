@@ -33,6 +33,13 @@ import {
   ListChecks, UserPlus, RefreshCw, SlidersHorizontal, ArrowLeft, CheckCircle2, AlertCircle,
   Plane, ShieldCheck, BedDouble, Utensils, Bus, FileText, Sparkles,
 } from 'lucide-react'
+import { TreasuryLedgerIcon } from '@/components/icons/HajjNavIcons'
+import {
+  BalanceDueIcon,
+  ExportTrayIcon,
+  FilterLinesIcon,
+  SearchLensIcon,
+} from '@/components/icons/HajjPilgrimsIcons'
 
 /* ───────────────────────────── Types ───────────────────────────── */
 
@@ -578,7 +585,7 @@ function TargetPicker({
           {/* Barre de recherche spacieuse */}
           <div className="px-4 pb-2.5">
             <div className="relative">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <SearchLensIcon size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
                 placeholder={isPelerinMode ? 'Rechercher nom, passeport, tél, réf…' : 'Rechercher…'}
@@ -1732,7 +1739,7 @@ export default function ComptabiliteHajj() {
 
   const searchBox = (
     <div className="relative flex-1 min-w-0">
-      <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+      <SearchLensIcon size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
       <input
         type="text"
         placeholder="Rechercher nature, pèlerin, réf, partenaire…"
@@ -2039,7 +2046,7 @@ export default function ComptabiliteHajj() {
                     mobileTopScrolled ? 'ap-float-icon' : 'bg-slate-100 text-slate-700'
                   }`}
                 >
-                  <Download size={16} />
+                  <ExportTrayIcon size={16} />
                 </button>
               )}
               <button
@@ -2471,7 +2478,7 @@ export default function ComptabiliteHajj() {
                       : 'bg-white text-slate-700 border-slate-200/90'
                   }`}
                 >
-                  <SlidersHorizontal size={17} />
+                  <FilterLinesIcon size={17} />
                   {activeFilterCount > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center">
                       {activeFilterCount}
@@ -2889,7 +2896,7 @@ export default function ComptabiliteHajj() {
             disabled={filteredRows.length === 0}
             className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold shadow-2xs transition disabled:opacity-40 cursor-pointer"
           >
-            <Download size={14} className="text-slate-500" />
+            <ExportTrayIcon size={14} className="text-slate-500" />
             <span>Exporter CSV</span>
           </button>
         </div>
@@ -2977,7 +2984,7 @@ export default function ComptabiliteHajj() {
                       <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                         Total dépenses
                       </span>
-                      <Receipt size={17} strokeWidth={1.6} className="text-rose-600 shrink-0" />
+                      <TreasuryLedgerIcon size={18} className="text-rose-600 shrink-0" />
                     </div>
                     <div className="mt-3">
                       <p className="text-2xl font-black text-rose-600 tabular-nums tracking-tight leading-none">
@@ -2995,7 +3002,7 @@ export default function ComptabiliteHajj() {
                       <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                         Reste à recouvrer
                       </span>
-                      <CreditCard size={17} strokeWidth={1.6} className="text-slate-500 shrink-0" />
+                      <BalanceDueIcon size={18} className="text-slate-500 shrink-0" />
                     </div>
                     <div className="mt-3">
                       <p className="text-2xl font-black text-slate-900 tabular-nums tracking-tight leading-none">
@@ -3408,7 +3415,7 @@ export default function ComptabiliteHajj() {
               disabled={filteredRows.length === 0}
               className="h-11 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-black active:bg-slate-100 flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
-              <Download size={14} /> CSV
+              <ExportTrayIcon size={14} /> CSV
             </button>
             <button
               type="button"

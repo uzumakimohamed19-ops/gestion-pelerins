@@ -30,6 +30,15 @@ import {
   Receipt, Wallet, ChevronDown, ChevronUp, ChevronRight,
   ArrowUpRight, ArrowDownRight, CreditCard, X, SlidersHorizontal, Building2, Calendar
 } from 'lucide-react'
+import { TreasuryLedgerIcon } from '@/components/icons/HajjNavIcons'
+import {
+  BalanceDueIcon,
+  ExportTrayIcon,
+  FilterLinesIcon,
+  SearchLensIcon,
+  TreasuryVaultIcon,
+  TrendPaymentsIcon,
+} from '@/components/icons/HajjPilgrimsIcons'
 import ExcelJS from 'exceljs'
 
 interface Pelerin {
@@ -572,7 +581,7 @@ export default function EtatGeneralHajj() {
                         : 'bg-slate-100 text-slate-700'
                   }`}
                 >
-                  <SlidersHorizontal size={16} />
+                  <FilterLinesIcon size={16} />
                   {filtreAgence !== 'toutes' && (
                     <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-blue-600 text-white text-[8px] font-black flex items-center justify-center ring-2 ring-white">
                       1
@@ -592,7 +601,7 @@ export default function EtatGeneralHajj() {
                     : 'px-3.5 bg-blue-600 text-white'
                 }`}
               >
-                {exportingExcel ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+                {exportingExcel ? <Loader2 size={15} className="animate-spin" /> : <ExportTrayIcon size={15} />}
                 {!mobileTopScrolled && <span>Excel</span>}
               </button>
             </div>
@@ -739,7 +748,7 @@ export default function EtatGeneralHajj() {
                     : 'bg-white text-slate-700 border-slate-200/80'
                 }`}
               >
-                <SlidersHorizontal size={17} />
+                <FilterLinesIcon size={17} />
                 {filtreAgence !== 'toutes' && (
                   <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-black flex items-center justify-center">
                     1
@@ -1161,7 +1170,7 @@ export default function EtatGeneralHajj() {
             disabled={exportingExcel}
             className="h-10 flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-xl text-xs font-bold transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
           >
-            {exportingExcel ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+            {exportingExcel ? <Loader2 size={14} className="animate-spin" /> : <ExportTrayIcon size={14} />}
             <span>Exporter {selectedDevise} (.xlsx)</span>
           </button>
         </div>
@@ -1185,10 +1194,10 @@ export default function EtatGeneralHajj() {
 
       {/* ── BANDEAU SYNTHÈSE TRÉSORERIE ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between mb-1">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90">
+          <div className="flex items-center justify-between mb-1.5">
             <span className="text-[11px] font-bold text-slate-500 uppercase">Recettes Encaissées</span>
-            <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600"><Wallet size={15} /></div>
+            <TreasuryVaultIcon size={19} className="text-blue-600 shrink-0" />
           </div>
           <p className="text-xl font-black text-slate-900 tabular-nums">
             {statsGlobales.caEncaisse.toLocaleString('fr-FR')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
@@ -1198,10 +1207,10 @@ export default function EtatGeneralHajj() {
           </p>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between mb-1">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90">
+          <div className="flex items-center justify-between mb-1.5">
             <span className="text-[11px] font-bold text-slate-500 uppercase">Total Décaissements</span>
-            <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600"><Receipt size={15} /></div>
+            <TreasuryLedgerIcon size={19} className="text-slate-500 shrink-0" />
           </div>
           <p className="text-xl font-black text-slate-900 tabular-nums">
             {statsGlobales.totalDepensesReelles.toLocaleString('fr-FR')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
@@ -1211,12 +1220,13 @@ export default function EtatGeneralHajj() {
           </p>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between mb-1">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90">
+          <div className="flex items-center justify-between mb-1.5">
             <span className="text-[11px] font-bold text-slate-500 uppercase">Solde Réel Disponible</span>
-            <div className={`p-1.5 rounded-lg ${statsGlobales.soldeCompteActuel >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
-              <ArrowUpRight size={15} />
-            </div>
+            <TrendPaymentsIcon
+              size={19}
+              className={`shrink-0 ${statsGlobales.soldeCompteActuel >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}
+            />
           </div>
           <p className={`text-xl font-black tabular-nums ${statsGlobales.soldeCompteActuel >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
             {statsGlobales.soldeCompteActuel > 0 ? '+' : ''}{statsGlobales.soldeCompteActuel.toLocaleString('fr-FR')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
@@ -1226,10 +1236,10 @@ export default function EtatGeneralHajj() {
           </p>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between mb-1">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90">
+          <div className="flex items-center justify-between mb-1.5">
             <span className="text-[11px] font-bold text-slate-500 uppercase">Reliquat à Percevoir</span>
-            <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600"><CreditCard size={15} /></div>
+            <BalanceDueIcon size={19} className="text-slate-500 shrink-0" />
           </div>
           <p className="text-xl font-black text-slate-900 tabular-nums">
             {statsGlobales.soldeACollecter.toLocaleString('fr-FR')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
@@ -1241,9 +1251,9 @@ export default function EtatGeneralHajj() {
       </div>
 
       {/* ── BARRE DE RECHERCHE ET FILTRES ── */}
-      <div className="bg-white p-3.5 rounded-2xl border border-slate-200 mb-6 flex flex-col md:flex-row gap-3 items-center justify-between shadow-xs">
+      <div className="bg-white p-3.5 rounded-2xl border border-slate-200 mb-6 flex flex-col md:flex-row gap-3 items-center justify-between">
         <div className="relative w-full md:w-80 min-w-0">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
+          <SearchLensIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
           <input 
             type="text"
             placeholder="Rechercher nom, passeport, réf..."

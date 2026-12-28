@@ -30,6 +30,13 @@ import {
   ArrowLeft,
   ChevronRight,
 } from 'lucide-react'
+import { AdminSealIcon, VisaPassportOpenIcon } from '@/components/icons/HajjNavIcons'
+import {
+  CalendarFluxIcon,
+  DocPdfIcon,
+  GovDomeIcon,
+  SealVerifiedIcon,
+} from '@/components/icons/HajjPilgrimsIcons'
 
 const VAULT_CATEGORIES = [
   { id: 'Tous', label: 'Tous' },
@@ -397,12 +404,12 @@ export default function PageDocuments() {
             <p className="text-xs font-semibold text-slate-500 mt-0.5 flex items-center gap-1.5">
               {isAdmin ? (
                 <>
-                  <ShieldCheck size={14} className="text-blue-600" />
+                  <AdminSealIcon size={15} className="text-blue-600" />
                   <span>Direction Générale Centrale • {sections.length} exigence(s)</span>
                 </>
               ) : (
                 <>
-                  <Building2 size={14} className="text-blue-600" />
+                  <GovDomeIcon size={15} className="text-blue-600" />
                   <span>
                     {userProfile?.agences?.nom_agence || 'Espace Agence'} • {completedRequiredCount}/{sections.length} pièces officielles
                   </span>
@@ -609,7 +616,7 @@ export default function PageDocuments() {
                               : 'bg-slate-50 border-slate-200/70 text-slate-500'
                           }`}
                         >
-                          {existingFile ? <CheckCircle2 size={18} /> : <FileText size={18} />}
+                          {existingFile ? <SealVerifiedIcon size={19} /> : <DocPdfIcon size={19} />}
                         </div>
 
                         <div className="min-w-0 flex-1">
@@ -748,7 +755,7 @@ export default function PageDocuments() {
                         onClick={() => openPublicFile(doc.url_stockage)}
                         className="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer"
                       >
-                        <FolderLock size={19} strokeWidth={1.6} className="text-blue-600 shrink-0" />
+                        <VisaPassportOpenIcon size={20} className="text-blue-600 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-bold text-slate-900 truncate">
                             {doc.nom_fichier}
@@ -757,7 +764,7 @@ export default function PageDocuments() {
                             <span className="text-slate-600">{doc.categorie}</span>
                             <span>•</span>
                             <span className="inline-flex items-center gap-1 tabular-nums">
-                              <Calendar size={11} />
+                              <CalendarFluxIcon size={12} />
                               {new Date(doc.created_at).toLocaleDateString('fr-FR')}
                             </span>
                           </div>

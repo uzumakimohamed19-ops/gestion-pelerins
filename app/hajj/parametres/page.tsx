@@ -72,6 +72,21 @@ import { openDownloadsDrawer } from '@/lib/nativeDownloads'
 import { fetchPushStatus } from '@/lib/pushClient'
 import { useScrolledTopBar } from '@/lib/useScrolledTopBar'
 import PushNotificationSheet from '@/components/PushNotificationSheet'
+import {
+  MihrabLockIcon,
+  PilgrimsGroupIcon,
+  PushMinaretIcon,
+  SettingsCompassIcon,
+  SignOutPortalIcon,
+  TreasuryLedgerIcon,
+} from '@/components/icons/HajjNavIcons'
+import {
+  CalendarFluxIcon,
+  DocExcelIcon,
+  ExportTrayIcon,
+  SealVerifiedIcon,
+  TreasuryVaultIcon,
+} from '@/components/icons/HajjPilgrimsIcons'
 
 /* ── Primitives éditoriales plates (zéro empilement de cartes, zéro boîte grise) ── */
 
@@ -965,7 +980,7 @@ export default function HajjParametresPage() {
           {isDirection && (
             <>
               <FlatRow
-                icon={Users}
+                icon={PilgrimsGroupIcon}
                 title="Profils de l’équipe"
                 description={`${profiles.length} profil${profiles.length > 1 ? 's' : ''} actif${profiles.length > 1 ? 's' : ''}`}
                 onClick={() => {
@@ -1054,7 +1069,7 @@ export default function HajjParametresPage() {
           {/* Verrouillage auto */}
           <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3.5 min-w-0">
-              <Lock size={19} strokeWidth={1.65} className="mt-0.5 text-slate-400 dark:text-[#737D8F] shrink-0" />
+              <MihrabLockIcon size={19} strokeWidth={1.6} className="mt-0.5 text-slate-400 dark:text-[#737D8F] shrink-0" />
               <div>
                 <p className="text-[14px] font-semibold text-slate-900 dark:text-[#F1F5F9]">
                   Verrouillage automatique
@@ -1120,7 +1135,7 @@ export default function HajjParametresPage() {
           />
 
           <FlatRow
-            icon={Shield}
+            icon={SealVerifiedIcon}
             title="Mot de passe du compte"
             description="Modifier le mot de passe principal de connexion"
             onClick={() => {
@@ -1261,7 +1276,7 @@ export default function HajjParametresPage() {
         <SectionGroup title="Hajj & Comptabilité" meta={isDirection ? 'Direction' : undefined}>
           <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3.5 min-w-0">
-              <Calendar size={19} strokeWidth={1.65} className="mt-0.5 text-blue-600 dark:text-[#60A5FA] shrink-0" />
+              <CalendarFluxIcon size={19} strokeWidth={1.6} className="mt-0.5 text-blue-600 dark:text-[#60A5FA] shrink-0" />
               <div>
                 <p className="text-[14px] font-semibold text-slate-900 dark:text-[#F1F5F9]">
                   Campagne active
@@ -1294,7 +1309,7 @@ export default function HajjParametresPage() {
             <>
               <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3.5 min-w-0">
-                  <Coins size={19} strokeWidth={1.65} className="mt-0.5 text-slate-400 dark:text-[#737D8F] shrink-0" />
+                  <TreasuryVaultIcon size={19} strokeWidth={1.6} className="mt-0.5 text-slate-400 dark:text-[#737D8F] shrink-0" />
                   <div>
                     <p className="text-[14px] font-semibold text-slate-900 dark:text-[#F1F5F9]">
                       Devise par défaut
@@ -1376,7 +1391,7 @@ export default function HajjParametresPage() {
 
               <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3.5 min-w-0">
-                  <Shield size={19} strokeWidth={1.65} className="mt-0.5 text-slate-400 dark:text-[#737D8F] shrink-0" />
+                  <SealVerifiedIcon size={19} strokeWidth={1.6} className="mt-0.5 text-slate-400 dark:text-[#737D8F] shrink-0" />
                   <div>
                     <p className="text-[14px] font-semibold text-slate-900 dark:text-[#F1F5F9]">
                       Alerte validité passeport
@@ -1463,7 +1478,7 @@ export default function HajjParametresPage() {
         {/* 5. NOTIFICATIONS */}
         <SectionGroup title="Notifications">
           <FlatRow
-            icon={Bell}
+            icon={PushMinaretIcon}
             title="Notifications Push"
             description="Points matin/soir et alertes sur cet appareil"
             accent
@@ -1484,7 +1499,7 @@ export default function HajjParametresPage() {
           {isDirection && (
             <>
               <FlatRow
-                icon={Coins}
+                icon={TreasuryLedgerIcon}
                 title="Alertes encaissements en direct"
                 description="Notification immédiate lors d’un nouveau paiement"
                 right={
@@ -1499,7 +1514,7 @@ export default function HajjParametresPage() {
                 }
               />
               <FlatRow
-                icon={Users}
+                icon={PilgrimsGroupIcon}
                 title="Alertes nouveaux pèlerins"
                 description="Notification immédiate lors d’une nouvelle inscription"
                 right={
@@ -1534,7 +1549,7 @@ export default function HajjParametresPage() {
           {isAdmin && (
             <Link href="/hajj/admin/notifications" className="block">
               <FlatRow
-                icon={Bell}
+                icon={PushMinaretIcon}
                 title="Centre Push Administrateur"
                 description="Diffusions globales et abonnements"
                 right={<ChevronRight size={17} strokeWidth={1.6} className="text-slate-400" />}
@@ -1590,7 +1605,7 @@ export default function HajjParametresPage() {
 
           {isDirection && (
             <FlatRow
-              icon={FileSpreadsheet}
+              icon={DocExcelIcon}
               title="Exporter une sauvegarde Excel"
               description={`Campagne ${selectedYear === 'all' ? 'complète' : selectedYear}`}
               onClick={handleExportCampaignBackup}
@@ -1598,7 +1613,7 @@ export default function HajjParametresPage() {
                 exportingBackup ? (
                   <Loader2 size={16} className="animate-spin text-blue-600" />
                 ) : (
-                  <Download size={16} strokeWidth={1.65} className="text-slate-400" />
+                  <ExportTrayIcon size={16} className="text-slate-400" />
                 )
               }
             />
@@ -1630,7 +1645,7 @@ export default function HajjParametresPage() {
         {/* 7. APPLICATION */}
         <SectionGroup title="Application">
           <FlatRow
-            icon={Info}
+            icon={SettingsCompassIcon}
             title={`Agence Pro v${APP_RELEASE_VERSION}`}
             description={`${platformLabel} · ${APP_DEV_NAME} (${APP_DEV_ROLE})`}
           />
@@ -1653,7 +1668,7 @@ export default function HajjParametresPage() {
             right={<ChevronRight size={17} strokeWidth={1.6} className="text-slate-400" />}
           />
           <FlatRow
-            icon={LogOut}
+            icon={SignOutPortalIcon}
             title="Se déconnecter"
             danger
             onClick={handleLogout}
