@@ -116,11 +116,12 @@ html[data-keyboard-open="1"] [data-mobile-bottom-nav="true"] {
   }
 
   /* 🍎 iOS SAFARI / PWA UNIQUEMENT : conserve exactement la taille normale de la barre
-     et des icônes, mais abaisse sa position en réduisant l'excès de safe-area-inset-bottom
-     (34px sur iPhone) qui remontait la barre trop haut. Zéro impact sur Android. */
+     et des icônes, tout en gardant un dégagement propre au-dessus du Home Indicator
+     sans jamais couper les libellés. Zéro impact sur Android. */
   [data-mobile-bottom-nav="true"] {
-    min-height: calc(4.75rem + env(safe-area-inset-bottom) * 0.25) !important;
-    padding-bottom: max(0.5rem, calc(env(safe-area-inset-bottom) * 0.35)) !important;
+    min-height: calc(4.5rem + env(safe-area-inset-bottom) * 0.55) !important;
+    padding-bottom: max(0.5rem, calc(env(safe-area-inset-bottom) * 0.55)) !important;
+    padding-top: 0.25rem !important;
   }
 }
 

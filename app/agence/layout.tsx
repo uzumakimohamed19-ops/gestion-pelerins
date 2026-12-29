@@ -72,15 +72,6 @@ export default function AgenceLayout({ children }: { children: React.ReactNode }
         >
           {children}
         </main>
-
-        {/* 📱 Zone tampon safe-area en bas pour sceller l'arrière-plan mobile */}
-        <div 
-          className="fixed bottom-0 left-0 w-full pointer-events-none z-[80] md:hidden transition-colors duration-150"
-          style={{
-            height: 'env(safe-area-inset-bottom)',
-            backgroundColor: isDark ? '#1C1C1E' : '#ffffff'
-          }}
-        />
       </div>
     </YearProvider>
   )

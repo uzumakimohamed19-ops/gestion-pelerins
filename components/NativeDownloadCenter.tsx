@@ -31,7 +31,6 @@ import {
   openDownloadedRecord,
   shareDownloadedRecord,
 } from '@/lib/nativeShare'
-import NativePdfCanvasViewer from '@/components/NativePdfCanvasViewer'
 import { hapticImpact, hapticSuccess, hapticTap } from '@/lib/nativeHaptics'
 import { nativeToast } from '@/lib/nativeFeedback'
 import { useRegisterBackOverlay } from '@/lib/nativeOverlayStack'
@@ -72,35 +71,16 @@ function formatRelativeTime(iso: string): string {
 
 /**
  * Centre de téléchargement natif unifié (Capacitor Android/iOS + PWA) :
- * 1. Pilule temps réel en haut d'écran (progression 0-100 % -> boutons Ouvrir & Partager)
- * 2. Tiroir « Mes téléchargements » (60 FPS GPU) pour rouvrir/partager les fichiers récents sans Chrome
- * 3. Visionneuse intégrée (PDF / Image) sur PWA.
+ * 1. Pilule temps réel en haut d'écran (progression 0-100 % -> « Ouvrir avec… » & « Partager »)
+ * 2. Tiroir « Mes téléchargements » (60 FPS GPU) pour rouvrir un fichier dans une appli externe
  */
 export default function NativeDownloadCenter() {
   const [activeTask, setActiveTask] = useState<ActiveDownloadTask | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [records, setRecords] = useState<DownloadedFileRecord[]>([])
   const [loadingList, setLoadingList] = useState(false)
-  const [preview, setPreview] = useState<{
-    url: string
-    blob?: Blob
-    mime: string
-    fileName: string
-    record: DownloadedFileRecord
-  } | null>(null)
 
   const autoDismissRef = useRef<number | null>(null)
-
-  const closePreview = useCallback(() => {
-    setPreview((prev) => {
-      if (prev?.url) {
-        try {
-          URL.revokeObjectURL(prev.url)
-        } catch {}
-      }
-      return null
-    })
-  }, [])
 
   const refreshRecords = useCallback(async () => {
     setLoadingList(true)
@@ -109,9 +89,8 @@ export default function NativeDownloadCenter() {
     setLoadingList(false)
   }, [])
 
-  useRegisterBackOverlay(Boolean(preview), closePreview)
   useRegisterBackOverlay(drawerOpen, () => setDrawerOpen(false))
-  useLockBodyScroll(drawerOpen || Boolean(preview))
+  useLockBodyScroll(drawerOpen)
 
   const drawerSwipe = useNativeSheetSwipe({
     open: drawerOpen,
@@ -137,7 +116,7 @@ export default function NativeDownloadCenter() {
         void listDownloadedFiles().then(setRecords)
         autoDismissRef.current = window.setTimeout(() => {
           setActiveTask((curr) => (curr?.id === task.id ? null : curr))
-        }, 9000)
+        }, 10000)
       } else if (task.status === 'error') {
         autoDismissRef.current = window.setTimeout(() => {
           setActiveTask((curr) => (curr?.id === task.id ? null : curr))
@@ -164,17 +143,7 @@ export default function NativeDownloadCenter() {
     hapticTap()
     try {
       const res = await openDownloadedRecord(record)
-      if (res.previewUrl) {
-        setDrawerOpen(false)
-        setActiveTask(null)
-        setPreview({
-          url: res.previewUrl,
-          blob: res.previewBlob,
-          mime: res.previewMime || record.mimeType,
-          fileName: record.fileName,
-          record,
-        })
-      } else if (!res.openedExternally) {
+      if (!res.openedExternally) {
         nativeToast('Fichier indisponible dans le cache local', 'error')
       }
     } catch {
@@ -224,19 +193,19 @@ export default function NativeDownloadCenter() {
         >
           <div className="bg-slate-900 dark:bg-[#161920] text-white border border-white/12 dark:border-[#242935] rounded-2xl p-3.5 shadow-2xl space-y-2.5">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 flex items-center justify-center shrink-0 text-blue-400">
                 {activeTask.status === 'progress' ? (
-                  <Loader2 size={17} className="animate-spin" />
+                  <Loader2 size={18} className="animate-spin" />
                 ) : activeTask.status === 'done' ? (
-                  <CheckCircle2 size={17} className="text-blue-400" />
+                  <CheckCircle2 size={18} className="text-blue-400" />
                 ) : (
-                  <AlertCircle size={17} className="text-rose-400" />
+                  <AlertCircle size={18} className="text-rose-400" />
                 )}
               </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-black tracking-tight text-white truncate">
+                  <p className="text-xs font-bold tracking-tight text-white truncate">
                     {activeTask.status === 'progress'
                       ? activeTask.label
                       : activeTask.status === 'done'
@@ -244,7 +213,7 @@ export default function NativeDownloadCenter() {
                         : 'Échec du téléchargement'}
                   </p>
                   {activeTask.status === 'progress' && (
-                    <span className="text-[11px] font-mono font-black text-blue-400 tabular-nums shrink-0">
+                    <span className="text-[11px] font-mono font-bold text-blue-400 tabular-nums shrink-0">
                       {activeTask.percent}%
                     </span>
                   )}
@@ -286,18 +255,19 @@ export default function NativeDownloadCenter() {
                 <button
                   type="button"
                   onClick={() => void handleOpenRecord(activeTask.record!)}
-                  className="flex-1 h-9 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+                  className="flex-1 h-9 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
                 >
                   <ExternalLink size={14} />
-                  <span>Ouvrir</span>
+                  <span>Ouvrir avec…</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => void handleShareRecord(activeTask.record!)}
-                  className="h-9 px-3.5 rounded-xl bg-white/12 hover:bg-white/18 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+                  onClick={() => void handleSaveToDevice(activeTask.record!)}
+                  aria-label="Enregistrer sur l'appareil"
+                  className="h-9 px-3 rounded-xl bg-white/12 hover:bg-white/18 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
                 >
-                  <Share2 size={14} />
-                  <span>Partager</span>
+                  <Download size={14} />
+                  <span>Enregistrer</span>
                 </button>
                 <button
                   type="button"
@@ -340,11 +310,11 @@ export default function NativeDownloadCenter() {
               className="px-5 pt-2 sm:pt-5 pb-3.5 border-b border-slate-100 dark:border-[#222733] flex items-center justify-between gap-3 shrink-0"
             >
               <div className="min-w-0">
-                <h2 className="text-base font-black text-slate-900 dark:text-[#F1F5F9] tracking-tight">
+                <h2 className="text-base font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
                   Mes téléchargements
                 </h2>
-                <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
-                  PDF, ZIP et Excel enregistrés dans l’application
+                <p className="text-[11px] font-medium text-slate-400 mt-0.5">
+                  Ouvrez vos PDF, ZIP et Excel avec vos applications
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -352,7 +322,7 @@ export default function NativeDownloadCenter() {
                   <button
                     type="button"
                     onClick={handleClearAll}
-                    className="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-[11px] font-bold text-slate-500 dark:text-[#9AA3B2] active:scale-95 transition cursor-pointer"
+                    className="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-[11px] font-semibold text-slate-500 dark:text-[#9AA3B2] active:scale-95 transition cursor-pointer"
                   >
                     Vider
                   </button>
@@ -375,10 +345,8 @@ export default function NativeDownloadCenter() {
                 </div>
               ) : records.length === 0 ? (
                 <div className="py-12 px-6 text-center space-y-2">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-[#1E222B] text-slate-400 flex items-center justify-center mx-auto">
-                    <FolderDown size={22} />
-                  </div>
-                  <p className="text-sm font-black text-slate-800 dark:text-[#F1F5F9]">
+                  <FolderDown size={28} strokeWidth={1.5} className="text-slate-400 mx-auto" />
+                  <p className="text-sm font-bold text-slate-800 dark:text-[#F1F5F9]">
                     Aucun fichier récent
                   </p>
                   <p className="text-xs font-medium text-slate-400 leading-relaxed">
@@ -461,74 +429,6 @@ export default function NativeDownloadCenter() {
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* 3. VISIONNEUSE INTÉGRÉE PWA (PDF CANVAS HD & IMAGES SANS QUITTER L'APPLI) */}
-      {preview && (
-        <div className="fixed inset-0 z-[100015] bg-slate-950 flex flex-col animate-in fade-in duration-150">
-          <div
-            className="px-4 pb-3 bg-slate-900 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0"
-            style={{ paddingTop: 'max(0.85rem, calc(env(safe-area-inset-top) + 0.45rem))' }}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-white truncate">{preview.fileName}</p>
-              <p className="text-[10px] font-medium text-slate-400">
-                Lecteur intégré • {formatFileSize(preview.record.sizeBytes)}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => void handleSaveToDevice(preview.record)}
-                aria-label="Enregistrer sur l'appareil"
-                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 flex items-center justify-center active:scale-90 transition cursor-pointer"
-              >
-                <Download size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleShareRecord(preview.record)}
-                className="h-9 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
-              >
-                <Share2 size={14} />
-                <span>Partager</span>
-              </button>
-              <button
-                type="button"
-                onClick={closePreview}
-                aria-label="Fermer l'aperçu"
-                className="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center active:scale-90 transition cursor-pointer"
-              >
-                <X size={17} />
-              </button>
-            </div>
-          </div>
-
-          {preview.mime.startsWith('image/') ? (
-            <div className="flex-1 overflow-auto flex items-center justify-center p-3 sm:p-5">
-              <img
-                src={preview.url}
-                alt={preview.fileName}
-                className="max-w-full max-h-full object-contain rounded-xl"
-              />
-            </div>
-          ) : preview.blob && (preview.mime.includes('pdf') || preview.fileName.toLowerCase().endsWith('.pdf')) ? (
-            <NativePdfCanvasViewer
-              blob={preview.blob}
-              fileName={preview.fileName}
-              onShare={() => void handleShareRecord(preview.record)}
-              onSaveToDevice={() => void handleSaveToDevice(preview.record)}
-            />
-          ) : (
-            <div className="flex-1 overflow-auto flex items-center justify-center p-2 sm:p-4">
-              <iframe
-                src={preview.url}
-                title={preview.fileName}
-                className="w-full h-full rounded-xl bg-white border-0"
-              />
-            </div>
-          )}
         </div>
       )}
     </>

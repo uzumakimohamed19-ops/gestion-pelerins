@@ -341,25 +341,14 @@ export default function TopBarContainer() {
   }, [pathname])
 
   return (
-    <>
-      <div
-        data-status-bar-guard="true"
-        aria-hidden="true"
-        className="fixed top-0 left-0 right-0 z-[9998] pointer-events-none lg:hidden"
-        style={{
-          height: 'env(safe-area-inset-top)',
-          backgroundColor: 'var(--status-bar-bg, #ffffff)',
-        }}
-      />
-      <div
-        data-bottom-safe-guard="true"
-        aria-hidden="true"
-        className="fixed bottom-0 left-0 right-0 z-[80] pointer-events-none lg:hidden"
-        style={{
-          height: 'env(safe-area-inset-bottom)',
-          backgroundColor: 'var(--page-body-bg, #f8f9fb)',
-        }}
-      />
-    </>
+    <div
+      data-status-bar-guard="true"
+      aria-hidden="true"
+      className="fixed top-0 left-0 right-0 z-[9998] pointer-events-none lg:hidden"
+      style={{
+        height: 'env(safe-area-inset-top)',
+        backgroundColor: 'var(--status-bar-bg, #ffffff)',
+      }}
+    />
   )
 }
