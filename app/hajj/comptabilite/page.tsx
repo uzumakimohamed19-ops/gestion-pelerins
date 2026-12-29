@@ -167,7 +167,10 @@ const STATUT_LABEL: Record<Statut, string> = { solde: 'Soldé', partiel: 'Partie
 
 /* ───────────────────────────── Helpers ───────────────────────────── */
 
-const fmt = (n: number) => Math.round(n || 0).toLocaleString('fr-FR')
+const fmt = (n: number) =>
+  Math.round(n || 0)
+    .toLocaleString('fr-FR')
+    .replace(/\u202F/g, '\u00A0')
 const sanitizeAmount = (value: string) => value.replace(/\D/g, '')
 const parseAmount = (value: string) => {
   const cleaned = sanitizeAmount(value)
@@ -175,7 +178,7 @@ const parseAmount = (value: string) => {
 }
 const formatAmount = (value: string | number) => {
   const digits = typeof value === 'number' ? String(Math.round(value)) : sanitizeAmount(value)
-  return digits === '' ? '' : Number(digits).toLocaleString('fr-FR')
+  return digits === '' ? '' : Number(digits).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')
 }
 
 const pName = (p: Pelerin) => `${p.prenom || ''} ${p.nom_complet || p.nom || ''}`.trim() || 'Sans nom'

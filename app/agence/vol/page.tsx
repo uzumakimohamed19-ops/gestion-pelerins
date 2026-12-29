@@ -441,7 +441,7 @@ export default function ComparateurVolsElite() {
                   <div className="text-left lg:text-right space-y-1">
                     <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Tarif total net</span>
                     <p className="text-2xl font-black text-slate-900 leading-none">
-                      {offer.calculatedPrice.toLocaleString('fr-FR')} <span className="text-xs font-bold text-blue-600">CFA</span>
+                      {offer.calculatedPrice.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} <span className="text-xs font-bold text-blue-600">CFA</span>
                     </p>
                     <p className="text-[9px] text-emerald-600 font-black uppercase tracking-tight flex items-center gap-1 lg:justify-end">
                       <CheckCircle2 size={10} /> Taxes et bagages inclus

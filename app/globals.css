@@ -945,6 +945,13 @@ h3.font-black.uppercase {
   letter-spacing: -0.025em !important;
 }
 
+/* Lisibilité financière : séparation nette des milliers (millions FCFA/EUR/USD) */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0.16em !important;
+  letter-spacing: 0.01em !important;
+}
+
 /* Uniformisation globale de la finesse des icônes utilitaires Lucide sur le style architectural (1.6) */
 svg.lucide {
   stroke-width: 1.6;

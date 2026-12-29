@@ -465,11 +465,11 @@ export default function AjouterPelerin() {
       if (d.devise) setDevise(normalizeHajjCurrency(d.devise))
       if (typeof d.total === 'number' && d.total > 0) {
         setTotal(d.total)
-        setTotalInput(d.total.toLocaleString('fr-FR'))
+        setTotalInput(d.total.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0'))
       }
       if (typeof d.paye === 'number' && d.paye > 0) {
         setPaye(d.paye)
-        setPayeInput(d.paye.toLocaleString('fr-FR'))
+        setPayeInput(d.paye.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0'))
       }
     } catch {}
   }, [])
@@ -1321,7 +1321,7 @@ export default function AjouterPelerin() {
   }
   const formatAmount = (value: string | number) => {
     const digits = typeof value === 'number' ? String(value) : sanitizeAmount(value)
-    return digits === '' ? '' : Number(digits).toLocaleString('fr-FR')
+    return digits === '' ? '' : Number(digits).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')
   }
 
   const applyPackageSuggestion = (pkg: {

@@ -19,6 +19,7 @@ import {
   HAJJ_CURRENCY_MAP,
   countByCurrency,
   formatHajjMoney,
+  formatHajjNumber,
   getHajjCurrencySymbol,
   groupTotalsByCurrency,
   normalizeHajjCurrency,
@@ -776,7 +777,7 @@ export default function Dashboard() {
               ) : singleActiveCurrency ? (
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-[28px] font-black tracking-tight tabular-nums leading-none whitespace-nowrap">
-                    {recettesByCurrency[singleActiveCurrency].toLocaleString('fr-FR')}
+                    {formatHajjNumber(recettesByCurrency[singleActiveCurrency])}
                   </span>
                   <span className="text-xs font-extrabold text-blue-200 whitespace-nowrap">
                     {getHajjCurrencySymbol(singleActiveCurrency)}
@@ -791,7 +792,7 @@ export default function Dashboard() {
                     <div className="space-y-2">
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-[28px] font-black tracking-tight tabular-nums leading-none whitespace-nowrap">
-                          {recettesByCurrency[primary.code].toLocaleString('fr-FR')}
+                          {formatHajjNumber(recettesByCurrency[primary.code])}
                         </span>
                         <span className="text-xs font-extrabold text-blue-200 whitespace-nowrap">
                           {primary.symbol}
@@ -804,7 +805,7 @@ export default function Dashboard() {
                               key={cur.code}
                               className="inline-flex items-baseline gap-1 px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-xs font-black tabular-nums text-white"
                             >
-                              <span>{recettesByCurrency[cur.code].toLocaleString('fr-FR')}</span>
+                              <span>{formatHajjNumber(recettesByCurrency[cur.code])}</span>
                               <span className="text-[10px] font-bold text-blue-200">{cur.symbol}</span>
                             </span>
                           ))}
@@ -1016,7 +1017,7 @@ export default function Dashboard() {
                       <p className="text-sm font-black text-white tabular-nums leading-none mt-0.5">••••••</p>
                     ) : singleActiveCurrency ? (
                       <p className="text-sm font-black text-white tabular-nums leading-none mt-0.5">
-                        {recettesByCurrency[singleActiveCurrency].toLocaleString('fr-FR')}
+                        {formatHajjNumber(recettesByCurrency[singleActiveCurrency])}
                         <span className="text-[10px] font-bold text-blue-200 ml-1">{getHajjCurrencySymbol(singleActiveCurrency)}</span>
                       </p>
                     ) : (

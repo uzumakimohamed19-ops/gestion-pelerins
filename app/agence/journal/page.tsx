@@ -456,7 +456,7 @@ export default function JournalOperations() {
             }`}>Chiffre d'Affaires</span>
             <div className={`text-base sm:text-xl font-extrabold ${
               isDark ? 'text-[#F5F5F7]' : 'text-slate-900'
-            }`}>{stats.ca.toLocaleString('fr-FR')} CFA</div>
+            }`}>{stats.ca.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA</div>
             <span className={`text-[10px] font-medium block ${
               isDark ? 'text-[#8E8E93]' : 'text-slate-500'
             }`}>{stats.totalOps} transaction(s)</span>
@@ -470,7 +470,7 @@ export default function JournalOperations() {
             }`}>Bénéfice Net Agence</span>
             <div className={`text-base sm:text-xl font-extrabold ${
               isDark ? 'text-[#34C759]' : 'text-emerald-600'
-            }`}>{stats.gain.toLocaleString('fr-FR')} CFA</div>
+            }`}>{stats.gain.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA</div>
             <span className={`text-[10px] font-semibold block ${
               isDark ? 'text-[#30D158]' : 'text-emerald-700/80'
             }`}>
@@ -486,7 +486,7 @@ export default function JournalOperations() {
             }`}>Encaissé Réel</span>
             <div className={`text-base sm:text-xl font-extrabold ${
               isDark ? 'text-[#F5F5F7]' : 'text-slate-900'
-            }`}>{stats.encaisse.toLocaleString('fr-FR')} CFA</div>
+            }`}>{stats.encaisse.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA</div>
             <span className={`text-[10px] font-medium block ${
               isDark ? 'text-[#8E8E93]' : 'text-slate-400'
             }`}>Espèces & Mobile</span>
@@ -500,7 +500,7 @@ export default function JournalOperations() {
             }`}>Créances / Dettes</span>
             <div className={`text-base sm:text-xl font-extrabold ${
               isDark ? 'text-[#FFD60A]' : 'text-amber-700'
-            }`}>{stats.dette.toLocaleString('fr-FR')} CFA</div>
+            }`}>{stats.dette.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA</div>
             <span className={`text-[10px] font-semibold block ${
               isDark ? 'text-[#FF9F0A]' : 'text-amber-600/80'
             }`}>À recouvrer</span>
@@ -735,12 +735,12 @@ export default function JournalOperations() {
                           <td className={`py-2.5 px-4 text-right whitespace-nowrap font-bold ${
                             isDark ? 'text-[#F5F5F7]' : 'text-slate-900'
                           }`}>
-                            {Number(op.prix_vente).toLocaleString('fr-FR')} CFA
+                            {Number(op.prix_vente).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA
                           </td>
                           <td className={`py-2.5 px-4 text-right whitespace-nowrap font-bold ${
                             isDark ? 'text-[#34C759]' : 'text-emerald-600'
                           }`}>
-                            +{Number(op.benefice).toLocaleString('fr-FR')} CFA
+                            +{Number(op.benefice).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA
                           </td>
                           <td className="py-2.5 px-4 text-center whitespace-nowrap">
                             {isPaye && (
@@ -758,7 +758,7 @@ export default function JournalOperations() {
                                   ? 'bg-[#FF9F0A]/15 text-[#FF9F0A] border-[#FF9F0A]/30' 
                                   : 'bg-amber-50 text-amber-800 border-amber-100'
                               }`}>
-                                Avance (-{detteLigne.toLocaleString('fr-FR')})
+                                Avance (-{detteLigne.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')})
                               </span>
                             )}
                             {!isPaye && !isAvance && (
@@ -863,8 +863,8 @@ export default function JournalOperations() {
                           <div className={`text-[11px] ${isDark ? 'text-[#8E8E93]' : 'text-slate-500'}`}>{op.compagnie_fournisseur || '—'}</div>
                         </div>
                         <div className="text-right">
-                          <div className={`text-xs font-bold ${isDark ? 'text-[#F5F5F7]' : 'text-slate-900'}`}>{Number(op.prix_vente).toLocaleString('fr-FR')} CFA</div>
-                          <div className={`text-[10px] font-semibold ${isDark ? 'text-[#34C759]' : 'text-emerald-600'}`}>+{Number(op.benefice).toLocaleString('fr-FR')} CFA</div>
+                          <div className={`text-xs font-bold ${isDark ? 'text-[#F5F5F7]' : 'text-slate-900'}`}>{Number(op.prix_vente).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA</div>
+                          <div className={`text-[10px] font-semibold ${isDark ? 'text-[#34C759]' : 'text-emerald-600'}`}>+{Number(op.benefice).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA</div>
                         </div>
                       </div>
 
@@ -872,7 +872,7 @@ export default function JournalOperations() {
                         <div className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
                           isDark ? 'bg-[#FF9F0A]/15 text-[#FF9F0A]' : 'bg-amber-50/60 text-amber-700'
                         }`}>
-                          Reste dû : {detteLigne.toLocaleString('fr-FR')} CFA
+                          Reste dû : {detteLigne.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA
                         </div>
                       )}
                     </div>
@@ -913,7 +913,7 @@ export default function JournalOperations() {
               Suppression d'une Opération
             </h2>
             <p className={`text-xs mt-1 leading-relaxed ${isDark ? 'text-[#8E8E93]' : 'text-slate-500'}`}>
-              Cette action supprimera définitivement cette vente ({operationToDelete.type_activite} &bull; {Number(operationToDelete.prix_vente).toLocaleString('fr-FR')} CFA) de la comptabilité locale et du serveur cloud.
+              Cette action supprimera définitivement cette vente ({operationToDelete.type_activite} &bull; {Number(operationToDelete.prix_vente).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA) de la comptabilité locale et du serveur cloud.
             </p>
 
             <div className={`p-2.5 rounded-xl border my-4 text-xs font-semibold ${

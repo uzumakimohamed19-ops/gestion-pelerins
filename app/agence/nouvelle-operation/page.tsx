@@ -132,7 +132,7 @@ const QUICK_CASH_AMOUNTS = [5000, 10000, 25000, 50000, 100000, 250000, 500000]
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const fmt = (n: number): string => (isNaN(n) ? '0' : n.toLocaleString('fr-FR'))
+const fmt = (n: number): string => (isNaN(n) ? '0' : n.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0'))
 
 const formatMontant = (val: string | number): string => {
   const num = typeof val === 'string' ? parseInt(val.replace(/\D/g, ''), 10) : val
@@ -327,7 +327,7 @@ function buildRecuHTML(formData: FormData, agence: AgenceInfo, refOp: string, da
 
     ${formData.type_activite === 'TRANSFERT' ? `
       ${row("Opération", formData.type_operation_transfert === 'RETRAIT' ? 'Retrait Espèces' : 'Dépôt / Envoi d’argent', true)}
-      ${formData.montant_transfert ? row('Montant Principal', Number(formData.montant_transfert).toLocaleString('fr-FR') + ' ' + formData.devise_source, true) : ''}
+      ${formData.montant_transfert ? row('Montant Principal', Number(formData.montant_transfert).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') + ' ' + formData.devise_source, true) : ''}
       ${formData.beneficiaire_nom ? row('Bénéficiaire', formData.beneficiaire_nom) : ''}
       ${formData.beneficiaire_contact ? row('Contact Bénéficiaire', formData.beneficiaire_contact) : ''}
     ` : ''}
@@ -382,18 +382,18 @@ function buildRecuHTML(formData: FormData, agence: AgenceInfo, refOp: string, da
   <div style="margin-top:16px;background:#f8fafc;border-radius:8px;padding:14px;border:1px solid #e2e8f0">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <span style="font-size:12px;font-weight:700;text-transform:uppercase;color:#0f172a">Total Facturé</span>
-      <span style="font-size:22px;font-weight:800;color:#0f172a">${formData.prix_vente.toLocaleString('fr-FR')} CFA</span>
+      <span style="font-size:22px;font-weight:800;color:#0f172a">${formData.prix_vente.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA</span>
     </div>
 
     ${formData.statut_paiement === 'AVANCE' ? `
     <div style="border-top:1px solid #e2e8f0;margin-top:8px;padding-top:8px">
       <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
         <span style="color:#64748b">Montant versé</span>
-        <span style="font-weight:700;color:#059669">${formData.montant_verse.toLocaleString('fr-FR')} CFA</span>
+        <span style="font-weight:700;color:#059669">${formData.montant_verse.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA</span>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:11px">
         <span style="color:#64748b">Reste dû</span>
-        <span style="font-weight:700;color:#dc2626">${(formData.prix_vente - formData.montant_verse).toLocaleString('fr-FR')} CFA</span>
+        <span style="font-weight:700;color:#dc2626">${(formData.prix_vente - formData.montant_verse).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA</span>
       </div>
     </div>` : ''}
 
@@ -528,7 +528,7 @@ function ModalRecu({
         const file = new File([blob], `recu-${refOp}.png`, { type: 'image/png' })
         const messageText = `🧾 *TICKET DE CAISSE — ${agence.nom_agence}*\n📋 Réf: ${refOp} | 📅 ${dateNow}\n` +
           `👤 Client: ${formData.client_nom || 'Client Comptoir'}\n💼 Service: ${formData.type_activite}\n` +
-          `💰 Total Facturé: ${formData.prix_vente.toLocaleString('fr-FR')} CFA\n` +
+          `💰 Total Facturé: ${formData.prix_vente.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA\n` +
           `✅ Merci pour votre confiance !`
 
         // 1. Partage natif PWA / Mobile (joint directement l'image au contact)
@@ -1004,7 +1004,7 @@ export default function NouvelleOperation() {
         kind: 'agence_operation',
         agenceId: (payload as any).agence_id || null,
         subjectName: nomClientFinal || 'Client',
-        amountLabel: montantAlert > 0 ? `${montantAlert.toLocaleString('fr-FR')} FCFA` : null,
+        amountLabel: montantAlert > 0 ? `${montantAlert.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} FCFA` : null,
         detail: formData.type_activite || null,
         url: '/agence/journal',
         actorName: workProfile?.name,
@@ -1301,7 +1301,7 @@ export default function NouvelleOperation() {
             }`}>
               <span>Commission Agence ({tauxActif}%) :</span>
               <span className={isDark ? 'text-[#34C759]' : 'text-emerald-700'}>
-                +{Math.round(montantTransfertInput.raw * (tauxActif / 100)).toLocaleString('fr-FR')} CFA
+                +{Math.round(montantTransfertInput.raw * (tauxActif / 100)).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA
               </span>
             </div>
           )}
@@ -1835,7 +1835,7 @@ export default function NouvelleOperation() {
           />
           <div className="flex items-center justify-between text-xs font-bold pt-1">
             <span className={isDark ? 'text-slate-400' : 'text-amber-800'}>Reste dû client :</span>
-            <span className={isDark ? 'text-[#FFD60A]' : 'text-amber-900'}>{resteAPayer.toLocaleString('fr-FR')} CFA</span>
+            <span className={isDark ? 'text-[#FFD60A]' : 'text-amber-900'}>{resteAPayer.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA</span>
           </div>
         </div>
       )}

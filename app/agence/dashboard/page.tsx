@@ -378,7 +378,7 @@ export default function DashboardAgence() {
   const mainCards: TileCard[] = [
     {
       label: "Chiffre d'Affaires", 
-      value: `${canViewAmounts && showAmount ? stats.caTotal.toLocaleString('fr-FR') : '••••••'} CFA`, 
+      value: `${canViewAmounts && showAmount ? stats.caTotal.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') : '••••••'} CFA`, 
       icon: Wallet,
       light: 'bg-blue-50', 
       textColor: isDark ? 'text-[#0A84FF]' : 'text-blue-600', 
@@ -390,7 +390,7 @@ export default function DashboardAgence() {
     },
     {
       label: 'Bénéfice Net Total', 
-      value: `${canViewAmounts && showAmount ? stats.beneficeTotal.toLocaleString('fr-FR') : '••••••'} CFA`, 
+      value: `${canViewAmounts && showAmount ? stats.beneficeTotal.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') : '••••••'} CFA`, 
       icon: TrendingUp,
       light: 'bg-emerald-50', 
       textColor: isDark ? 'text-[#34C759]' : 'text-emerald-600', 
@@ -414,7 +414,7 @@ export default function DashboardAgence() {
     },
     {
       label: 'Panier Moyen', 
-      value: `${canViewAmounts && showAmount ? stats.panierMoyen.toLocaleString('fr-FR') : '••••••'} CFA`, 
+      value: `${canViewAmounts && showAmount ? stats.panierMoyen.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') : '••••••'} CFA`, 
       icon: Globe,
       light: 'bg-cyan-50', 
       textColor: isDark ? 'text-[#64D2FF]' : 'text-cyan-600', 
@@ -424,7 +424,7 @@ export default function DashboardAgence() {
     },
     {
       label: 'Marge Moyenne', 
-      value: `${canViewAmounts && showAmount ? stats.margeMoyenne.toLocaleString('fr-FR') : '••••••'} CFA`, 
+      value: `${canViewAmounts && showAmount ? stats.margeMoyenne.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') : '••••••'} CFA`, 
       icon: Clock,
       light: 'bg-amber-50', 
       textColor: isDark ? 'text-[#FF9F0A]' : 'text-amber-500', 
@@ -519,7 +519,7 @@ export default function DashboardAgence() {
               </p>
               <div className="flex items-baseline gap-2 mt-0.5">
                 <h2 className="text-3xl font-black tracking-tighter tabular-nums">
-                  {canViewAmounts && showAmount ? stats.caTotal.toLocaleString('fr-FR') : '••••••'}
+                  {canViewAmounts && showAmount ? stats.caTotal.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') : '••••••'}
                 </h2>
                 <span className="text-sm font-bold text-white/40">CFA</span>
               </div>
@@ -527,7 +527,7 @@ export default function DashboardAgence() {
             <div className="text-right">
               <p className="text-[10px] font-bold text-white/40 uppercase mb-1">Profit net</p>
               <p className="text-sm font-black text-emerald-400">
-                {canViewAmounts && showAmount ? `+${stats.beneficeTotal.toLocaleString('fr-FR')}` : '••••••'} <span className="text-[10px]">CFA</span>
+                {canViewAmounts && showAmount ? `+${stats.beneficeTotal.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}` : '••••••'} <span className="text-[10px]">CFA</span>
               </p>
               <p className="text-[10px] font-bold text-white/40 uppercase mt-2">Rentabilité <span className="text-white">{stats.tauxRentabilite}%</span></p>
             </div>
@@ -648,10 +648,10 @@ export default function DashboardAgence() {
                   </div>
                   <div className="text-right shrink-0">
                     <p className={`text-sm font-black tabular-nums ${isDark ? 'text-[#F5F5F7]' : 'text-slate-900'}`}>
-                      {canViewAmounts && showAmount ? `${v.prix_vente.toLocaleString('fr-FR')}` : '•••'}
+                      {canViewAmounts && showAmount ? `${v.prix_vente.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}` : '•••'}
                     </p>
                     <p className="text-[10px] font-bold text-[#34C759] tabular-nums">
-                      {canViewAmounts && showAmount ? `+${v.benefice.toLocaleString('fr-FR')}` : '•••'}
+                      {canViewAmounts && showAmount ? `+${v.benefice.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}` : '•••'}
                     </p>
                   </div>
                 </div>
@@ -854,10 +854,10 @@ export default function DashboardAgence() {
                       </div>
                       <div className="text-right shrink-0">
                         <p className={`text-base font-black tabular-nums ${isDark ? 'text-[#F5F5F7]' : 'text-slate-900'}`}>
-                          {canViewAmounts && showAmount ? v.prix_vente.toLocaleString('fr-FR') : '•••••'} <span className={`text-xs ${isDark ? 'text-[#636366]' : 'text-slate-400'}`}>CFA</span>
+                          {canViewAmounts && showAmount ? v.prix_vente.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') : '•••••'} <span className={`text-xs ${isDark ? 'text-[#636366]' : 'text-slate-400'}`}>CFA</span>
                         </p>
                         <p className="text-sm font-black text-[#34C759] mt-0.5">
-                          {canViewAmounts && showAmount ? `+${v.benefice.toLocaleString('fr-FR')}` : '•••••'} <span className="text-[10px] opacity-70">CFA</span>
+                          {canViewAmounts && showAmount ? `+${v.benefice.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}` : '•••••'} <span className="text-[10px] opacity-70">CFA</span>
                         </p>
                       </div>
                     </li>
@@ -984,14 +984,14 @@ export default function DashboardAgence() {
                     </div>
                     <div className="shrink-0 text-right">
                       <p className={`text-xs font-black ${isDark ? 'text-[#F5F5F7]' : 'text-slate-900'}`}>
-                        {canViewAmounts && showAmount ? o.prix_vente.toLocaleString('fr-FR') : '•••••'} CFA
+                        {canViewAmounts && showAmount ? o.prix_vente.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') : '•••••'} CFA
                       </p>
                       <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
                         o.benefice > 0 
                           ? isDark ? 'text-[#34C759] bg-[#34C759]/20' : 'text-emerald-700 bg-emerald-50'
                           : isDark ? 'text-[#FF453A] bg-[#FF453A]/20' : 'text-rose-600 bg-rose-50'
                       }`}>
-                        {canViewAmounts && showAmount ? `+${o.benefice.toLocaleString('fr-FR')}` : '•••••'} Marge
+                        {canViewAmounts && showAmount ? `+${o.benefice.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}` : '•••••'} Marge
                       </span>
                     </div>
                   </li>

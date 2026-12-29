@@ -98,7 +98,7 @@ const SERVICE_ICONS: Record<string, React.ElementType> = {
   PACKAGE: Package,
 }
 
-const fmt = (n: number) => n.toLocaleString('fr-FR')
+const fmt = (n: number) => n.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')
 
 function useAgenceId() {
   const [id, setId] = useState<string | null>(null)

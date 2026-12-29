@@ -311,7 +311,7 @@ export default function DetailsPelerin() {
   const formatAmountInput = (value: string) => {
     const digits = value.replace(/\D/g, '')
     if (!digits) return ''
-    return Number(digits).toLocaleString('fr-FR')
+    return Number(digits).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')
   }
 
   const [payments, setPayments] = useState<any[]>([])
@@ -1628,7 +1628,7 @@ export default function DetailsPelerin() {
                 </div>
 
                 <p className="text-3xl font-black tabular-nums tracking-tight leading-none">
-                  {resteAPayer.toLocaleString('fr-FR')}{' '}
+                  {resteAPayer.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}{' '}
                   <span className="text-sm font-bold text-slate-400">{deviseSymbol}</span>
                 </p>
 
@@ -2312,7 +2312,7 @@ export default function DetailsPelerin() {
                   <p className="text-[28px] font-black tabular-nums tracking-tight leading-none text-white">
                     {resteAPayer > 0 ? (
                       <>
-                        {resteAPayer.toLocaleString('fr-FR')}{' '}
+                        {resteAPayer.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}{' '}
                         <span className="text-xs font-bold text-slate-400">{deviseSymbol}</span>
                       </>
                     ) : (

@@ -258,16 +258,16 @@ export default function NativeDownloadCenter() {
                   className="flex-1 h-9 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
                 >
                   <ExternalLink size={14} />
-                  <span>Ouvrir avec…</span>
+                  <span>Ouvrir</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => void handleSaveToDevice(activeTask.record!)}
-                  aria-label="Enregistrer sur l'appareil"
+                  onClick={() => void handleShareRecord(activeTask.record!)}
+                  aria-label="Partager"
                   className="h-9 px-3 rounded-xl bg-white/12 hover:bg-white/18 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
                 >
-                  <Download size={14} />
-                  <span>Enregistrer</span>
+                  <Share2 size={14} />
+                  <span>Partager</span>
                 </button>
                 <button
                   type="button"

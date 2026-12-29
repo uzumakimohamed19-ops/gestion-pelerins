@@ -63,8 +63,17 @@ export function getHajjCurrencyLabel(devise?: string | null): string {
   return HAJJ_CURRENCY_MAP[normalizeHajjCurrency(devise)].label
 }
 
+/**
+ * Formate un montant avec un espace insécable pleine largeur (\u00A0) comme séparateur
+ * de milliers — évite l'espace fine (\u202F) de `fr-FR` qui se confond sur les grands
+ * montants (millions FCFA/EUR/USD) avec la police courante.
+ */
 export function formatHajjNumber(amount?: number | null): string {
-  return Math.round(Number(amount || 0)).toLocaleString('fr-FR')
+  const num = Number(amount || 0)
+  if (!Number.isFinite(num)) return '0'
+  const rounded = Math.round(num)
+  const sign = rounded < 0 ? '-' : ''
+  return sign + String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0')
 }
 
 export function formatHajjMoney(

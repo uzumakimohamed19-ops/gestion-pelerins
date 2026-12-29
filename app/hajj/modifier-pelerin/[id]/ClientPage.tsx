@@ -51,7 +51,7 @@ const parseAmount = (value: string) => {
 }
 const formatAmount = (value: string | number) => {
   const digits = typeof value === 'number' ? String(value) : sanitizeAmount(value)
-  return digits === '' ? '' : Number(digits).toLocaleString('fr-FR')
+  return digits === '' ? '' : Number(digits).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')
 }
 
 // ─────────────────────────────────────────────────────────────

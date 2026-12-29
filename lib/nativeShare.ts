@@ -46,6 +46,17 @@ function resolveMimeType(fileName: string, mimeType?: string, blobType?: string)
   return candidate || 'application/octet-stream'
 }
 
+function isBrowserViewableFile(fileName: string, mimeType: string): boolean {
+  const lower = (fileName || '').toLowerCase()
+  const mime = (mimeType || '').toLowerCase()
+  return (
+    mime.includes('pdf') ||
+    mime.startsWith('image/') ||
+    lower.endsWith('.pdf') ||
+    /\.(png|jpe?g|webp|gif)$/.test(lower)
+  )
+}
+
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -83,7 +94,7 @@ export function canShareFilesNatively(): boolean {
 }
 
 /**
- * Déclenche un téléchargement fichier navigateur classique.
+ * Déclenche un téléchargement fichier système standard (laisse l'OS ouvrir avec l'appli adaptée).
  */
 export function triggerBrowserFileSave(blob: Blob, fileName: string, mimeType?: string): void {
   const safeName = sanitizeCacheFileName(fileName)
@@ -110,12 +121,34 @@ export function triggerBrowserFileSave(blob: Blob, fileName: string, mimeType?: 
 }
 
 /**
- * Ouvre le fichier avec l'application compatible de l'appareil (« Ouvrir avec… ») :
- * - Android Capacitor : sélecteur natif `Intent.ACTION_VIEW` (« Ouvrir avec » : Drive PDF, Acrobat, Excel, etc.)
- * - iOS Capacitor : feuille native iOS (« Ouvrir dans… », Fichiers, Aperçu, Livres, WhatsApp…)
- * - PWA mobile (iOS & Android) : feuille système « Ouvrir avec / Partager » (`navigator.share` avec fichier),
- *   avec repli sur ouverture directe système si l'action est déclenchée manuellement.
- * - PC Desktop : ouverture dans le lecteur natif du navigateur (PDF/Image) ou téléchargement système (Excel/ZIP).
+ * Ouvre directement un Blob (PDF / Image) dans le lecteur natif du système/navigateur
+ * SANS ouvrir la feuille de partage listant toutes les applis du téléphone.
+ */
+function openBlobDirectlyInViewer(blob: Blob, mimeType: string): boolean {
+  try {
+    const typedBlob = blob.type === mimeType ? blob : new Blob([blob], { type: mimeType })
+    const url = URL.createObjectURL(typedBlob)
+    const openedWin = window.open(url, '_blank', 'noopener')
+    if (openedWin) {
+      window.setTimeout(() => URL.revokeObjectURL(url), 120000)
+      return true
+    }
+    URL.revokeObjectURL(url)
+    return false
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Ouvre directement le fichier avec l'application par défaut du téléphone (comme WhatsApp),
+ * SANS afficher la feuille de partage contenant toutes les applis :
+ * - Android Capacitor : `Intent.ACTION_VIEW` direct sur l'appli PDF/Excel/Image par défaut du téléphone.
+ * - iOS Capacitor : ouverture directe dans le lecteur natif iOS (Quick Look / PDF viewer).
+ * - PWA (iOS & Android) :
+ *   - PDF / Image -> ouverture directe dans le lecteur natif PDF/Image du système (`window.open(blobUrl)`).
+ *   - Excel / ZIP / CSV -> enregistrement/ouverture système directe (laisse l'OS ouvrir avec Excel/Fichiers).
+ * - PC Desktop : ouverture directe dans le lecteur PDF/Image du navigateur ou téléchargement système.
  */
 export async function openWithExternalApp({
   blob,
@@ -133,37 +166,28 @@ export async function openWithExternalApp({
   const safeName = sanitizeCacheFileName(fileName)
   const resolvedType = resolveMimeType(safeName, mimeType, blob?.type)
 
-  // 1. Android Capacitor -> Intent.ACTION_VIEW natif (« Ouvrir avec »)
+  // 1. Android Capacitor -> Intent.ACTION_VIEW direct (appli par défaut du téléphone)
   if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
     if (nativeUri) {
       const opened = openAndroidLocalFile(nativeUri, resolvedType)
       if (opened) return 'opened'
     }
     if (blob) {
-      try {
-        const base64Data = await blobToBase64(blob)
-        const written = await Filesystem.writeFile({
-          path: `open_${Date.now()}_${safeName}`,
-          data: base64Data,
-          directory: Directory.Cache,
-        })
-        await Share.share({
-          title: safeName,
-          url: written.uri,
-          files: [written.uri],
-          dialogTitle: 'Ouvrir avec',
-        })
-        return 'opened'
-      } catch (err) {
-        const msg = String(err || '').toLowerCase()
-        if (msg.includes('cancel') || msg.includes('abort')) return 'cancelled'
+      const base64Data = await blobToBase64(blob)
+      const saved = saveFileToAndroidDownloads(base64Data, safeName, resolvedType)
+      if (saved?.ok && saved.uri) {
+        const opened = openAndroidLocalFile(saved.uri, resolvedType)
+        if (opened) return 'opened'
       }
     }
     return 'unavailable'
   }
 
-  // 2. iOS Capacitor -> feuille native iOS (« Ouvrir dans… », Fichiers, Livres, Acrobat, Excel…)
+  // 2. iOS Capacitor -> ouverture directe dans le lecteur natif (PDF/Image) ou feuille système pour ZIP/XLSX
   if (Capacitor.isNativePlatform()) {
+    if (blob && isBrowserViewableFile(safeName, resolvedType)) {
+      if (openBlobDirectlyInViewer(blob, resolvedType)) return 'opened'
+    }
     try {
       let targetUri = nativeUri
       if (!targetUri && blob) {
@@ -180,7 +204,7 @@ export async function openWithExternalApp({
           title: safeName,
           url: targetUri,
           files: [targetUri],
-          dialogTitle: 'Ouvrir avec',
+          dialogTitle: 'Ouvrir le fichier',
         })
         return 'opened'
       }
@@ -191,78 +215,28 @@ export async function openWithExternalApp({
     return 'unavailable'
   }
 
-  // 3. PWA & Web
+  // 3. PWA & Web (iOS Safari, Android Chrome, Desktop) -> JAMAIS la feuille Partager avec toutes les applis !
   if (!blob) return 'unavailable'
   const typedBlob = blob.type === resolvedType ? blob : new Blob([blob], { type: resolvedType })
 
-  // 3a. Mobile / PWA -> feuille native système « Ouvrir avec / Partager » (avec le vrai fichier)
-  if (isMobileOrNativeDevice() || isStandalonePwa()) {
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        const file = new File([typedBlob], safeName, { type: resolvedType })
-        const canShare =
-          typeof navigator.canShare === 'function' ? navigator.canShare({ files: [file] }) : false
-
-        if (canShare) {
-          await navigator.share({
-            title: safeName,
-            files: [file],
-          })
-          return 'opened'
-        }
-      } catch (err) {
-        const errName = (err as { name?: string })?.name || ''
-        if (errName === 'AbortError') return 'cancelled'
-        // Si la génération du PDF a pris quelques secondes, le navigateur demande un clic frais
-        // pour afficher la feuille système : on laisse la pilule « Ouvrir avec… » en haut.
-        if (errName === 'NotAllowedError' && !fromUserGesture) {
-          return 'needs_gesture'
-        }
-      }
+  // PDF & Images -> ouverture directe dans le lecteur natif du téléphone / navigateur
+  if (isBrowserViewableFile(safeName, resolvedType)) {
+    if (openBlobDirectlyInViewer(typedBlob, resolvedType)) {
+      return 'opened'
     }
-
-    // Repli sur clic explicite (ou si le type de fichier n'est pas accepté par navigator.canShare)
+    // Si le navigateur a bloqué l'ouverture auto après une génération longue,
+    // on déclenche le téléchargement système uniquement sur clic explicite (sinon la pilule « Ouvrir » reste prête).
     if (fromUserGesture) {
-      const lower = safeName.toLowerCase()
-      const isViewable =
-        resolvedType.includes('pdf') ||
-        resolvedType.startsWith('image/') ||
-        lower.endsWith('.pdf') ||
-        /\.(png|jpe?g|webp|gif)$/.test(lower)
-
-      if (isViewable) {
-        const url = URL.createObjectURL(typedBlob)
-        const openedWin = window.open(url, '_blank', 'noopener')
-        if (openedWin) {
-          window.setTimeout(() => URL.revokeObjectURL(url), 60000)
-          return 'opened'
-        }
-        URL.revokeObjectURL(url)
-      }
-
       triggerBrowserFileSave(typedBlob, safeName, resolvedType)
       return 'opened'
     }
-
     return 'needs_gesture'
   }
 
-  // 3b. PC Desktop -> ouverture directe dans le lecteur système/navigateur pour PDF/Images, sinon téléchargement
-  const lower = safeName.toLowerCase()
-  const isViewableDesktop =
-    resolvedType.includes('pdf') ||
-    resolvedType.startsWith('image/') ||
-    lower.endsWith('.pdf') ||
-    /\.(png|jpe?g|webp|gif)$/.test(lower)
-
-  if (fromUserGesture && isViewableDesktop) {
-    const url = URL.createObjectURL(typedBlob)
-    const openedWin = window.open(url, '_blank', 'noopener')
-    if (openedWin) {
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000)
-      return 'opened'
-    }
-    URL.revokeObjectURL(url)
+  // Excel, ZIP, CSV -> enregistrement système direct (le téléphone ouvre avec Excel / Fichiers)
+  if (fromUserGesture || !isMobileOrNativeDevice()) {
+    triggerBrowserFileSave(typedBlob, safeName, resolvedType)
+    return 'opened'
   }
 
   triggerBrowserFileSave(typedBlob, safeName, resolvedType)
@@ -270,8 +244,8 @@ export async function openWithExternalApp({
 }
 
 /**
- * Partage un fichier (PDF, ZIP, image, Excel) en 1 clic vers WhatsApp / Fichiers / Mail
- * sur Android/iOS (Capacitor ou PWA mobile), avec repli automatique sur enregistrement.
+ * Partage un fichier (PDF, ZIP, image, Excel) vers WhatsApp / Mail / Fichiers
+ * (uniquement quand l'utilisateur clique explicitement sur « Partager »).
  */
 export async function shareBlobNatively({
   blob,
@@ -340,13 +314,8 @@ export async function shareBlobNatively({
 }
 
 /**
- * Enregistre le fichier (PDF, ZIP, XLSX, image) puis propose immédiatement de l'ouvrir
- * avec une application compatible (« Ouvrir avec… ») sur Capacitor ET sur PWA :
- * - Android Capacitor : enregistre dans Téléchargements/AgencePro/ puis lance `Intent.ACTION_VIEW` (« Ouvrir avec »)
- * - iOS Capacitor : enregistre dans Documents/AgencePro/ puis ouvre la feuille native iOS
- * - PWA mobile : enregistre dans Mes téléchargements puis lance la feuille native « Ouvrir avec »
- *   (et garde la pilule « Ouvrir avec… » en haut si le navigateur demande un clic frais)
- * - PC Desktop : téléchargement système + historique in-app.
+ * Enregistre le fichier puis l'ouvre directement avec l'application par défaut du téléphone
+ * (comme WhatsApp — sans afficher la feuille de partage de toutes les applis).
  */
 export async function saveBlobToDevice({
   blob,
@@ -434,27 +403,29 @@ export async function saveBlobToDevice({
   // 2. Mode PWA / Mobile Web & PC Desktop
   const isMobilePwa = !forceBrowserDownload && (isStandalonePwa() || isMobileOrNativeDevice())
 
-  if (!isMobilePwa) {
-    triggerBrowserFileSave(blob, safeName, resolvedType)
-  }
-
   const record = await recordCompletedDownload({
     id: taskId,
     fileName: safeName,
     mimeType: resolvedType,
     blob,
     displayPath: isMobilePwa
-      ? 'Prêt à ouvrir avec une application'
+      ? 'Enregistré dans Mes téléchargements'
       : `Téléchargements/${safeName}`,
   })
 
-  if (autoOpen && isMobilePwa) {
-    void openWithExternalApp({
-      blob,
-      fileName: safeName,
-      mimeType: resolvedType,
-      fromUserGesture: false,
-    })
+  if (autoOpen) {
+    if (isMobilePwa) {
+      void openWithExternalApp({
+        blob,
+        fileName: safeName,
+        mimeType: resolvedType,
+        fromUserGesture: false,
+      })
+    } else {
+      triggerBrowserFileSave(blob, safeName, resolvedType)
+    }
+  } else if (!isMobilePwa) {
+    triggerBrowserFileSave(blob, safeName, resolvedType)
   }
 
   return {
@@ -469,13 +440,11 @@ export interface OpenDownloadedResult {
 }
 
 /**
- * Ouvre directement un fichier téléchargé avec les applications compatibles de l'appareil
- * (« Ouvrir avec… ») — Capacitor Android/iOS, PWA mobile et PC.
+ * Ouvre directement un fichier téléchargé avec l'application par défaut du téléphone.
  */
 export async function openDownloadedRecord(
   record: DownloadedFileRecord
 ): Promise<OpenDownloadedResult> {
-  // 1. Android natif -> Intent.ACTION_VIEW (« Ouvrir avec »)
   if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' && record.nativeUri) {
     const opened = openAndroidLocalFile(record.nativeUri, record.mimeType)
     if (opened) return { openedExternally: true }

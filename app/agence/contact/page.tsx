@@ -338,7 +338,7 @@ export default function ContactClientPage() {
             <div className={`p-2.5 rounded-xl shrink-0 ${isDark ? 'bg-[#2C2C2E] text-[#34C759]' : 'bg-emerald-50 text-emerald-600'}`}><TrendingUp size={18} /></div>
             <div>
               <p className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-[#8E8E93]' : 'text-slate-400'}`}>Panier Moyen Estimé</p>
-              <p className={`text-lg font-bold ${isDark ? 'text-[#F5F5F7]' : 'text-slate-800'}`}>{stats.panierMoyen.toLocaleString('fr-FR')} FCFA</p>
+              <p className={`text-lg font-bold ${isDark ? 'text-[#F5F5F7]' : 'text-slate-800'}`}>{stats.panierMoyen.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} FCFA</p>
             </div>
           </div>
         </div>
@@ -484,7 +484,7 @@ export default function ContactClientPage() {
                       </td>
                       <td className="py-4 px-6 font-medium">
                         <div>{contact.total_transactions} transaction(s)</div>
-                        <div className={`text-xs ${isDark ? 'text-[#8E8E93]' : 'text-slate-400'}`}>{contact.montant_total.toLocaleString('fr-FR')} FCFA</div>
+                        <div className={`text-xs ${isDark ? 'text-[#8E8E93]' : 'text-slate-400'}`}>{contact.montant_total.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} FCFA</div>
                       </td>
                       <td className="py-4 px-6">
                         <span className={`text-xs font-semibold px-2 py-1 rounded-lg ${
@@ -571,7 +571,7 @@ export default function ContactClientPage() {
                     </div>
                     <div className="text-right">
                       <span className={`font-bold ${isDark ? 'text-[#F5F5F7]' : 'text-slate-800'}`}>{contact.total_transactions} op.</span>
-                      <span className={`text-[10px] block ${isDark ? 'text-[#8E8E93]' : 'text-slate-400'}`}>{contact.montant_total.toLocaleString('fr-FR')} F</span>
+                      <span className={`text-[10px] block ${isDark ? 'text-[#8E8E93]' : 'text-slate-400'}`}>{contact.montant_total.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} F</span>
                     </div>
                   </div>
 

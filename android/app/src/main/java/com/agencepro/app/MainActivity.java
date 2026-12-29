@@ -503,7 +503,13 @@ public class MainActivity extends BridgeActivity {
                         intent.setDataAndType(uri, resolvedMime);
                         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(Intent.createChooser(intent, "Ouvrir avec"));
+                        // Ouvre directement avec l'application par défaut du téléphone (comme WhatsApp),
+                        // sans forcer la boîte « Ouvrir avec » listant toutes les applis.
+                        try {
+                            startActivity(intent);
+                        } catch (android.content.ActivityNotFoundException noDefault) {
+                            startActivity(Intent.createChooser(intent, "Ouvrir avec"));
+                        }
                     } catch (Exception ignored) {
                     }
                 });

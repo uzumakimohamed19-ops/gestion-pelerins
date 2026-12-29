@@ -671,7 +671,7 @@ export default function EtatGeneralHajj() {
                   }`}
                 >
                   {statsGlobales.soldeCompteActuel > 0 ? '+' : ''}
-                  {statsGlobales.soldeCompteActuel.toLocaleString('fr-FR')}{' '}
+                  {statsGlobales.soldeCompteActuel.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}{' '}
                   <span className="text-xs font-bold text-slate-400">{curSymbol}</span>
                 </p>
               </div>
@@ -684,25 +684,25 @@ export default function EtatGeneralHajj() {
               <div className="min-w-0 rounded-2xl bg-white/8 px-3 py-2">
                 <p className="text-[10px] text-slate-400 font-semibold">Encaissé</p>
                 <p className="text-xs font-black text-white tabular-nums mt-0.5 truncate">
-                  {statsGlobales.caEncaisse.toLocaleString('fr-FR')} {curShort}
+                  {statsGlobales.caEncaisse.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                 </p>
               </div>
               <div className="min-w-0 rounded-2xl bg-white/8 px-3 py-2">
                 <p className="text-[10px] text-slate-400 font-semibold">Dépensé</p>
                 <p className="text-xs font-black text-slate-200 tabular-nums mt-0.5 truncate">
-                  {statsGlobales.totalDepensesReelles.toLocaleString('fr-FR')} {curShort}
+                  {statsGlobales.totalDepensesReelles.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                 </p>
               </div>
               <div className="min-w-0 rounded-2xl bg-white/8 px-3 py-2">
                 <p className="text-[10px] text-slate-400 font-semibold">À percevoir</p>
                 <p className="text-xs font-black text-slate-200 tabular-nums mt-0.5 truncate">
-                  {statsGlobales.soldeACollecter.toLocaleString('fr-FR')} {curShort}
+                  {statsGlobales.soldeACollecter.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                 </p>
               </div>
               <div className="min-w-0 rounded-2xl bg-white/8 px-3 py-2">
                 <p className="text-[10px] text-slate-400 font-semibold">Marge finale est.</p>
                 <p className="text-xs font-black text-white tabular-nums mt-0.5 truncate">
-                  {statsGlobales.soldeComptePrevisionnel.toLocaleString('fr-FR')} {curShort}
+                  {statsGlobales.soldeComptePrevisionnel.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                 </p>
               </div>
             </div>
@@ -856,7 +856,7 @@ export default function EtatGeneralHajj() {
                           >
                             {margePositive ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
                             {p.gainReel > 0 ? '+' : ''}
-                            {p.gainReel.toLocaleString('fr-FR')}
+                            {p.gainReel.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}
                           </p>
                           <p className="text-[10px] font-semibold text-slate-400">{curShort} net</p>
                         </div>
@@ -868,13 +868,13 @@ export default function EtatGeneralHajj() {
                           <div className="min-w-0">
                             <span className="text-[10px] text-slate-400 font-semibold block">Versé</span>
                             <span className="font-bold text-slate-900 tabular-nums truncate block">
-                              {(p.total_paye || 0).toLocaleString('fr-FR')} {curShort}
+                              {(p.total_paye || 0).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                             </span>
                           </div>
                           <div className="min-w-0">
                             <span className="text-[10px] text-slate-400 font-semibold block">Charges</span>
                             <span className="font-bold text-slate-600 tabular-nums truncate block">
-                              {p.totalCout.toLocaleString('fr-FR')} {curShort}
+                              {p.totalCout.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                             </span>
                           </div>
                           <div className="text-right min-w-0">
@@ -883,7 +883,7 @@ export default function EtatGeneralHajj() {
                               <span className="font-bold text-emerald-700">Soldé</span>
                             ) : (
                               <span className="font-bold text-slate-700 tabular-nums truncate block">
-                                {p.soldeRestant.toLocaleString('fr-FR')} {curShort}
+                                {p.soldeRestant.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                               </span>
                             )}
                           </div>
@@ -1061,21 +1061,21 @@ export default function EtatGeneralHajj() {
                     }`}
                   >
                     {mobileDetailPelerin.gainReel > 0 ? '+' : ''}
-                    {mobileDetailPelerin.gainReel.toLocaleString('fr-FR')}{' '}
+                    {mobileDetailPelerin.gainReel.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}{' '}
                     <span className="text-sm">{curSymbol}</span>
                   </p>
                   <p className="text-xs font-bold text-slate-500 mt-1">
-                    Marge prévisionnelle : {mobileDetailPelerin.margePct}% ({mobileDetailPelerin.gainPrevisionnel.toLocaleString('fr-FR')} {curShort})
+                    Marge prévisionnelle : {mobileDetailPelerin.margePct}% ({mobileDetailPelerin.gainPrevisionnel.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort})
                   </p>
                 </div>
 
                 {/* Récap chiffré */}
                 <div className="rounded-2xl border border-slate-200 divide-y divide-slate-100 text-xs">
                   {[
-                    ['Prix forfait', `${(mobileDetailPelerin.prix_package || 0).toLocaleString('fr-FR')} ${curShort}`],
-                    ['Versé par client', `${(mobileDetailPelerin.total_paye || 0).toLocaleString('fr-FR')} ${curShort}`],
-                    ['Reste à payer', mobileDetailPelerin.soldeRestant <= 0 ? 'Soldé' : `${mobileDetailPelerin.soldeRestant.toLocaleString('fr-FR')} ${curShort}`],
-                    ['Total charges imputées', `${mobileDetailPelerin.totalCout.toLocaleString('fr-FR')} ${curShort}`],
+                    ['Prix forfait', `${(mobileDetailPelerin.prix_package || 0).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} ${curShort}`],
+                    ['Versé par client', `${(mobileDetailPelerin.total_paye || 0).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} ${curShort}`],
+                    ['Reste à payer', mobileDetailPelerin.soldeRestant <= 0 ? 'Soldé' : `${mobileDetailPelerin.soldeRestant.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} ${curShort}`],
+                    ['Total charges imputées', `${mobileDetailPelerin.totalCout.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} ${curShort}`],
                     ['Téléphone', mobileDetailPelerin.telephone_pelerin || '—'],
                   ].map(([k, v]) => (
                     <div key={k} className="flex items-center justify-between px-4 py-3">
@@ -1108,7 +1108,7 @@ export default function EtatGeneralHajj() {
                             </p>
                           </div>
                           <span className="text-xs font-black text-slate-900 tabular-nums shrink-0">
-                            {item.montantPartage.toLocaleString('fr-FR')} {curShort}
+                            {item.montantPartage.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                           </span>
                         </div>
                       ))}
@@ -1200,10 +1200,10 @@ export default function EtatGeneralHajj() {
             <TreasuryVaultIcon size={19} className="text-blue-600 shrink-0" />
           </div>
           <p className="text-xl font-black text-slate-900 tabular-nums">
-            {statsGlobales.caEncaisse.toLocaleString('fr-FR')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
+            {statsGlobales.caEncaisse.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            Chiffre d'affaires visé : <span className="font-semibold text-slate-700">{statsGlobales.caAttendu.toLocaleString('fr-FR')} {curShort}</span>
+            Chiffre d'affaires visé : <span className="font-semibold text-slate-700">{statsGlobales.caAttendu.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}</span>
           </p>
         </div>
 
@@ -1213,7 +1213,7 @@ export default function EtatGeneralHajj() {
             <TreasuryLedgerIcon size={19} className="text-slate-500 shrink-0" />
           </div>
           <p className="text-xl font-black text-slate-900 tabular-nums">
-            {statsGlobales.totalDepensesReelles.toLocaleString('fr-FR')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
+            {statsGlobales.totalDepensesReelles.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
             {depenses.length} opérations en {curSymbol}
@@ -1229,7 +1229,7 @@ export default function EtatGeneralHajj() {
             />
           </div>
           <p className={`text-xl font-black tabular-nums ${statsGlobales.soldeCompteActuel >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-            {statsGlobales.soldeCompteActuel > 0 ? '+' : ''}{statsGlobales.soldeCompteActuel.toLocaleString('fr-FR')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
+            {statsGlobales.soldeCompteActuel > 0 ? '+' : ''}{statsGlobales.soldeCompteActuel.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
             Encaissé moins sorties effectives
@@ -1242,10 +1242,10 @@ export default function EtatGeneralHajj() {
             <BalanceDueIcon size={19} className="text-slate-500 shrink-0" />
           </div>
           <p className="text-xl font-black text-slate-900 tabular-nums">
-            {statsGlobales.soldeACollecter.toLocaleString('fr-FR')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
+            {statsGlobales.soldeACollecter.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} <span className="text-xs text-slate-400 font-semibold">{curShort}</span>
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            Marge finale estimée : <span className="font-semibold text-slate-800">{statsGlobales.soldeComptePrevisionnel.toLocaleString('fr-FR')} {curShort}</span>
+            Marge finale estimée : <span className="font-semibold text-slate-800">{statsGlobales.soldeComptePrevisionnel.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}</span>
           </p>
         </div>
       </div>
@@ -1358,14 +1358,14 @@ export default function EtatGeneralHajj() {
                   <div className="flex justify-between items-baseline text-xs">
                     <span className="text-slate-500">Prix forfait</span>
                     <span className="font-bold text-slate-800 tabular-nums">
-                      {(p.prix_package || 0).toLocaleString('fr-FR')} {curShort}
+                      {(p.prix_package || 0).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                     </span>
                   </div>
 
                   <div className="flex justify-between items-baseline text-xs">
                     <span className="text-slate-500">Versé par client</span>
                     <span className="font-bold text-emerald-700 tabular-nums">
-                      {(p.total_paye || 0).toLocaleString('fr-FR')} {curShort}
+                      {(p.total_paye || 0).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                     </span>
                   </div>
 
@@ -1383,7 +1383,7 @@ export default function EtatGeneralHajj() {
                       <span className="font-bold text-emerald-600 text-[11px]">Soldé</span>
                     ) : (
                       <span className="font-bold text-slate-700 tabular-nums">
-                        {p.soldeRestant.toLocaleString('fr-FR')} {curShort}
+                        {p.soldeRestant.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                       </span>
                     )}
                   </div>
@@ -1394,7 +1394,7 @@ export default function EtatGeneralHajj() {
                   <div className="flex justify-between items-center text-xs">
                     <span className="text-slate-500">Dépenses imputées</span>
                     <span className="font-bold text-slate-900 tabular-nums">
-                      {p.totalCout.toLocaleString('fr-FR')} {curShort}
+                      {p.totalCout.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                     </span>
                   </div>
 
@@ -1402,7 +1402,7 @@ export default function EtatGeneralHajj() {
                     <span className="text-slate-500 font-medium">Bénéfice encaissé</span>
                     <span className={`font-black tabular-nums flex items-center gap-0.5 ${margePositive ? 'text-emerald-700' : 'text-rose-700'}`}>
                       {margePositive ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
-                      {p.gainReel > 0 ? '+' : ''}{p.gainReel.toLocaleString('fr-FR')} {curShort}
+                      {p.gainReel > 0 ? '+' : ''}{p.gainReel.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                     </span>
                   </div>
 
@@ -1425,7 +1425,7 @@ export default function EtatGeneralHajj() {
                 <div className="bg-slate-100/90 border-t border-slate-200 p-3 text-xs space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
                     <span>Ventilation des coûts</span>
-                    <span>{p.totalCout.toLocaleString('fr-FR')} {curShort}</span>
+                    <span>{p.totalCout.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}</span>
                   </div>
 
                   {detailImputations.length === 0 ? (
@@ -1444,7 +1444,7 @@ export default function EtatGeneralHajj() {
                             </p>
                           </div>
                           <span className="font-bold text-slate-900 tabular-nums shrink-0">
-                            {item.montantPartage.toLocaleString('fr-FR')} {curShort}
+                            {item.montantPartage.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} {curShort}
                           </span>
                         </div>
                       ))}

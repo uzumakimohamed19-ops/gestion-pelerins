@@ -154,7 +154,10 @@ const SORT_OPTIONS = [
 
 /* ───────────────────────────── Helpers ───────────────────────────── */
 
-const fmt = (n: number) => Math.round(n || 0).toLocaleString('fr-FR')
+const fmt = (n: number) =>
+  Math.round(n || 0)
+    .toLocaleString('fr-FR')
+    .replace(/\u202F/g, '\u00A0')
 const sanitizeAmount = (v: string) => v.replace(/\D/g, '')
 const parseAmount = (v: string) => {
   const cleaned = sanitizeAmount(v)
@@ -162,7 +165,7 @@ const parseAmount = (v: string) => {
 }
 const formatAmount = (v: string | number) => {
   const digits = typeof v === 'number' ? String(Math.round(v)) : sanitizeAmount(v)
-  return digits === '' ? '' : Number(digits).toLocaleString('fr-FR')
+  return digits === '' ? '' : Number(digits).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')
 }
 
 function getDateGroupLabel(iso?: string | null): string {

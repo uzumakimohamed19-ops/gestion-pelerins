@@ -389,9 +389,9 @@ export default function Dashboard() {
       progress: stats.tauxNusuk, progressColor: 'bg-purple-500'
     },
     {
-      label: 'Encaissé Global', value: `${financialVisible ? recettes.toLocaleString('fr-FR') : '••••••'} CFA`, icon: Wallet,
+      label: 'Encaissé Global', value: `${financialVisible ? recettes.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') : '••••••'} CFA`, icon: Wallet,
       light: 'bg-emerald-50', textColor: 'text-emerald-600', borderColor: 'border-emerald-100',
-      bgMobile: 'bg-emerald-50/90 border-emerald-100 text-emerald-900', subtext: `Moy: ${financialVisible ? stats.montantMoyen.toLocaleString('fr-FR') : '••••••'}`, tag: 'Finance'
+      bgMobile: 'bg-emerald-50/90 border-emerald-100 text-emerald-900', subtext: `Moy: ${financialVisible ? stats.montantMoyen.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') : '••••••'}`, tag: 'Finance'
     },
     {
       label: 'Versements Reçus', value: stats.avecPaiement, icon: TrendingUp,
@@ -471,7 +471,7 @@ export default function Dashboard() {
               <div className="flex items-center gap-2 mt-0.5">
                 <div className="flex items-baseline gap-1">
                   <span className="text-3xl font-black tracking-tight tabular-nums">
-                    {loading ? '---' : (financialVisible ? recettes.toLocaleString('fr-FR') : '•••••••')}
+                    {loading ? '---' : (financialVisible ? recettes.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0') : '•••••••')}
                   </span>
                   <span className="text-sm font-bold text-blue-200">CFA</span>
                 </div>
@@ -750,7 +750,7 @@ export default function Dashboard() {
                         <div className="shrink-0 text-right">
                           {(p.total_paye ?? 0) > 0 ? (
                             <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-lg">
-                              {financialVisible ? `${(p.total_paye ?? 0).toLocaleString('fr-FR')} CFA` : '••••••'}
+                              {financialVisible ? `${(p.total_paye ?? 0).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA` : '••••••'}
                             </span>
                           ) : (
                             <span className="text-[10px] font-semibold text-rose-500 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-lg">
@@ -818,7 +818,7 @@ export default function Dashboard() {
                       </div>
                       <div className="text-right shrink-0">
                         {(p.total_paye ?? 0) > 0 ? (
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-lg">{financialVisible ? `${(p.total_paye ?? 0).toLocaleString('fr-FR')} CFA` : '••••••'}</span>
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-lg">{financialVisible ? `${(p.total_paye ?? 0).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA` : '••••••'}</span>
                         ) : (
                           <span className="text-[10px] font-semibold text-rose-500 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-lg">Impayé</span>
                         )}
@@ -929,7 +929,7 @@ export default function Dashboard() {
                     </div>
                     <div className="shrink-0 text-right">
                       <span className={`text-xs font-black px-2.5 py-1 rounded-md ${(p.total_paye ?? 0) > 0 ? 'text-emerald-700 bg-emerald-50' : 'text-rose-600 bg-rose-50'}`}>
-                        {financialVisible && (p.total_paye ?? 0) > 0 ? `${(p.total_paye ?? 0).toLocaleString('fr-FR')} CFA` : financialVisible ? 'Impayé' : '••••••'}
+                        {financialVisible && (p.total_paye ?? 0) > 0 ? `${(p.total_paye ?? 0).toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')} CFA` : financialVisible ? 'Impayé' : '••••••'}
                       </span>
                     </div>
                   </li>
