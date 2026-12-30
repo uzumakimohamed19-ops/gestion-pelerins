@@ -1,5 +1,4 @@
 import './globals.css'
-import { Plus_Jakarta_Sans } from 'next/font/google'
 import PwaInstaller from '@/components/PwaInstaller'
 import { UIProvider } from '@/lib/UIContext'
 import TopBarContainer from '@/components/TopBarContainer'
@@ -12,13 +11,6 @@ import NativeShortcutHandler from '@/components/NativeShortcutHandler'
 import NativeDownloadCenter from '@/components/NativeDownloadCenter'
 import DirectorAlertListener from '@/components/DirectorAlertListener'
 import PrivacyBlurShield from '@/components/PrivacyBlurShield'
-
-const brandFont = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-brand',
-  display: 'swap',
-})
 import ClientPowerSyncWrapper from '@/components/ClientPowerSyncWrapper'
 import AppCacheGuard from '@/components/AppCacheGuard'
 import AuthGuard from '@/components/AuthGuard'
@@ -58,8 +50,9 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="fr" suppressHydrationWarning className={`overscroll-y-contain ${brandFont.variable}`}>
+    <html lang="fr" suppressHydrationWarning className="overscroll-y-contain">
       <head>
+        <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Agence Pro" />
