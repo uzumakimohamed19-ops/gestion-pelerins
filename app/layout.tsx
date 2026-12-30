@@ -130,14 +130,14 @@ export default function RootLayout({
               else c = agenceDark ? '#161618' : (p === '/agence/compta' ? '#fafbfd' : '#ffffff');
             } else if (appDark) {
               if (isMob && (p === '/hajj' || p === '/hajj/dashboard' || p === '/hajj/dash' || p === '/hajj/repartition-hotels')) c = '#2563eb';
-              else if (p === '/hajj/liste-pelerins' || p === '/hajj/ajouter-pelerin' || p === '/hajj/comptabilite' || p === '/hajj/virements' || p === '/hajj/etat-general' || p.indexOf('/hajj/pelerin') === 0 || p.indexOf('/hajj/modifier-pelerin') === 0) c = '#161920';
+              else if (p === '/hajj/liste-pelerins' || p === '/hajj/ajouter-pelerin' || p === '/hajj/comptabilite' || p === '/hajj/virements' || p === '/hajj/documents' || p === '/hajj/etat-general' || p.indexOf('/hajj/pelerin') === 0 || p.indexOf('/hajj/modifier-pelerin') === 0) c = '#161920';
               else c = '#0e1014';
             } else {
               if (p === '/') c = '#f9fafb';
               else if (p === '/login') c = '#f4f6f8';
               else if (p === '/profile-selection') c = '#f8fafc';
               else if (isMob && (p === '/hajj' || p === '/hajj/dashboard' || p === '/hajj/dash' || p === '/hajj/repartition-hotels')) c = '#2563eb';
-              else if (p === '/hajj/documents' || p === '/hajj/nusuk' || p.indexOf('/hajj/admin') === 0) c = '#f8fafc';
+              else if (p === '/hajj/nusuk' || p.indexOf('/hajj/admin') === 0) c = '#f8fafc';
             }
             var isAndroidWeb = /Android/i.test(navigator.userAgent || '') && !window.Capacitor;
             var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;

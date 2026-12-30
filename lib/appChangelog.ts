@@ -5,8 +5,8 @@ export interface ChangelogItem {
   description: string
 }
 
-export const APP_RELEASE_VERSION = '2.13.2'
-export const APP_RELEASE_CODENAME = 'Téléchargements Natifs, Changement d’Animation & PIN PC'
+export const APP_RELEASE_VERSION = '2.13.3'
+export const APP_RELEASE_CODENAME = 'En-tête Flottant Fluide & Paramètres Hajj'
 export const APP_DEV_NAME = 'Mohamed Koné'
 export const APP_DEV_ROLE = 'Développeur Full Stack'
 
@@ -15,31 +15,31 @@ export const APP_DEV_ROLE = 'Développeur Full Stack'
  */
 export const APP_RELEASE_HIGHLIGHTS: ChangelogItem[] = [
   {
+    id: 'floating-header-fix',
+    tag: 'Interface Mobile',
+    title: 'Correction complète de l’en-tête flottant au défilement',
+    description:
+      'Correction du verrouillage sticky (overflow-x-clip), hauteur constante sans saut ni tremblement et hystérésis élargie sur Dossiers, Comptabilité, Virements, Documents, État général, Fiche Pèlerin et Paramètres.',
+  },
+  {
+    id: 'hajj-settings-privacy',
+    tag: 'Paramètres',
+    title: 'Espace Paramètres Hajj & confidentialité des montants par PIN',
+    description:
+      'Nouvelle page Paramètres dédiée avec préférences d’affichage, confidentialité des montants protégée par PIN et maintien de l’écran actif.',
+  },
+  {
     id: 'native-download-center',
     tag: 'Téléchargements',
     title: 'Téléchargements natifs sans Chrome + Mes téléchargements',
     description:
-      'Enregistrement direct dans Téléchargements/AgencePro via MediaStore, barre de progression en temps réel, ouverture directe dans le lecteur natif, aperçu intégré PWA et historique dans le menu.',
+      'Enregistrement direct dans Téléchargements/AgencePro via MediaStore, barre de progression en temps réel, ouverture directe dans le lecteur natif et historique dans le menu.',
   },
   {
     id: 'launch-animation',
     tag: 'Démarrage',
-    title: 'Changement d’animation au démarrage',
+    title: 'Changement d’animation au démarrage & priorité PIN sur PC',
     description:
-      'Nouvelle animation d’ouverture fluide avec écriture progressive du texte et transition en zoom-avant.',
-  },
-  {
-    id: 'pc-pin-priority',
-    tag: 'Confort PC',
-    title: 'Priorité au code PIN sur PC (biométrie conservée sur mobile)',
-    description:
-      'Sur ordinateur, le pavé PIN s’ouvre immédiatement pour la saisie au clavier physique tout en gardant la biométrie en option.',
-  },
-  {
-    id: 'director-live-keypad',
-    tag: 'Direction & Clavier',
-    title: 'Alertes Direction temps réel, clavier montants 0 ms & État général',
-    description:
-      'Notifications instantanées Direction avec auteur exact à chaque encaissement ou ajout, clavier montants compact ultra-réactif et en-tête État général optimisé.',
+      'Ouverture fluide à écriture progressive et saisie directe du code PIN sur ordinateur (biométrie prioritaire conservée sur mobile).',
   },
 ]

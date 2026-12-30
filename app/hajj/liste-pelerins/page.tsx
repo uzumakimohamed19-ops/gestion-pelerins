@@ -306,7 +306,7 @@ export default function ListePelerins() {
   const [previewLightbox, setPreviewLightbox] = useState<{ src: string; title: string; fileName: string } | null>(null)
 
   useScreenWakeLock(isDownloadingZip)
-  const mobileTopScrolled = useScrolledTopBar(12)
+  const mobileTopScrolled = useScrolledTopBar(24)
   useRegisterBackOverlay(mobileFilterSheetOpen, () => setMobileFilterSheetOpen(false))
   useRegisterBackOverlay(mobileExportSheetOpen, () => setMobileExportSheetOpen(false))
   useRegisterBackOverlay(Boolean(quickViewPelerin), () => setQuickViewPelerin(null))
@@ -1794,13 +1794,13 @@ export default function ListePelerins() {
         <div className="md:hidden pb-32 bg-slate-50 min-h-screen">
           {/* 1. EN-TÊTE FLOTTANT STYLE iOS : complet en haut, puis uniquement les bulles icônes au défilement */}
           <div
-            className={`px-5 sticky top-0 z-40 transition-all duration-200 ${
+            className={`px-5 py-3 sticky top-0 z-40 transition-colors duration-200 ${
               mobileTopScrolled
-                ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
-                : 'bg-white border-b border-slate-100 pt-4 pb-3.5'
+                ? 'bg-transparent dark:bg-transparent border-b border-transparent pointer-events-none'
+                : 'bg-white border-b border-slate-100'
             }`}
           >
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3 min-h-[42px]">
               <div
                 className={`min-w-0 transition-all duration-200 ${
                   mobileTopScrolled

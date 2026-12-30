@@ -1,13 +1,13 @@
 {
-  "versionName": "2.13.2",
-  "versionCode": 21302,
+  "versionName": "2.13.3",
+  "versionCode": 21303,
   "mandatory": false,
-  "androidApkUrl": "https://ylwpqoclhglomfvzgvif.supabase.co/storage/v1/object/public/app-releases/AgencePro-2.13.2.apk",
+  "androidApkUrl": "https://ylwpqoclhglomfvzgvif.supabase.co/storage/v1/object/public/app-releases/AgencePro-2.13.3.apk",
   "iosStoreUrl": "",
   "releaseNotes": [
-    "Téléchargements 100 % natifs dans Téléchargements/AgencePro (sans Chrome) avec progression, bouton Ouvrir et historique « Mes téléchargements »",
-    "Changement d'animation au démarrage",
-    "Priorité directe au code PIN sur PC (biométrie prioritaire conservée sur mobile)",
-    "Alertes Direction temps réel avec auteur exact et clavier montants 0 ms"
+    "Correction complète de l'en-tête flottant au défilement sur toutes les pages Hajj (collage sticky fiable, zéro saut vertical, zéro tremblement)",
+    "Nouvel espace Paramètres Hajj et confidentialité des montants par code PIN",
+    "Téléchargements 100 % natifs dans Téléchargements/AgencePro avec historique « Mes téléchargements »",
+    "Changement d'animation au démarrage et priorité au code PIN sur PC"
   ]
 }

@@ -103,7 +103,7 @@ export default function EtatGeneralHajj() {
   const router = useRouter()
   const { selectedYear, setSelectedYear, availableYears } = useYear()
   const { setHideNavbar } = useUI()
-  const mobileTopScrolled = useScrolledTopBar(18)
+  const mobileTopScrolled = useScrolledTopBar(24)
 
   useRegisterBackOverlay(mobileAgenceSheetOpen, () => setMobileAgenceSheetOpen(false))
   useRegisterBackOverlay(Boolean(mobileDetailPelerinId), () => setMobileDetailPelerinId(null))
@@ -537,10 +537,10 @@ export default function EtatGeneralHajj() {
       <div className="md:hidden pb-28">
         {/* 1. EN-TÊTE FLOTTANT : complet en haut, icône circulaire seule au défilement */}
         <header
-          className={`sticky top-0 z-30 px-4 transition-colors duration-200 ${
+          className={`sticky top-0 z-40 px-4 py-3 transition-colors duration-200 ${
             mobileTopScrolled
-              ? 'bg-transparent border-b border-transparent py-2.5 pointer-events-none'
-              : 'bg-white border-b border-slate-100 py-3.5'
+              ? 'bg-transparent dark:bg-transparent border-b border-transparent pointer-events-none'
+              : 'bg-white border-b border-slate-100'
           }`}
         >
           <div className="flex items-center justify-between gap-3 min-h-[42px]">

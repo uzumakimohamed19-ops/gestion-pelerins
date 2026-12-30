@@ -236,7 +236,7 @@ export default function HajjParametresPage() {
   } = useWorkProfile()
   const agencyBranding = useAgencyBranding()
   const { prefs, update, reset } = useHajjPreferences()
-  const mobileTopScrolled = useScrolledTopBar(18)
+  const mobileTopScrolled = useScrolledTopBar(24)
 
   const isDark = theme === 'dark'
   const isAdmin =
@@ -671,13 +671,13 @@ export default function HajjParametresPage() {
     <div className="min-h-screen bg-white dark:bg-[#0E1014] text-slate-900 dark:text-[#F1F5F9] pb-28 lg:pb-16">
       {/* 📱 EN-TÊTE FLOTTANT MOBILE */}
       <div
-        className={`md:hidden px-5 sticky top-0 z-40 transition-all duration-200 ${
+        className={`md:hidden px-5 py-3 sticky top-0 z-40 transition-colors duration-200 ${
           mobileTopScrolled
-            ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
-            : 'bg-white/95 dark:bg-[#0E1014]/95 backdrop-blur-md border-b border-slate-100 dark:border-[#1D212B] pt-4 pb-3.5'
+            ? 'bg-transparent dark:bg-transparent border-b border-transparent pointer-events-none'
+            : 'bg-white/95 dark:bg-[#0E1014]/95 backdrop-blur-md border-b border-slate-100 dark:border-[#1D212B]'
         }`}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-h-[40px]">
           <button
             type="button"
             onClick={() => {

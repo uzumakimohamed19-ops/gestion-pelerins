@@ -140,11 +140,14 @@ function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
       clean === '/hajj/ajouter-pelerin' ||
       clean === '/hajj/comptabilite' ||
       clean === '/hajj/virements' ||
+      clean === '/hajj/documents' ||
       clean === '/hajj/etat-general' ||
       clean.startsWith('/hajj/pelerin') ||
       clean.startsWith('/hajj/modifier-pelerin')
     ) {
       statusColor = appDark ? '#161920' : '#ffffff'
+    } else if (clean === '/hajj/parametres') {
+      statusColor = appDark ? '#0e1014' : '#ffffff'
     } else {
       statusColor = appDark ? '#0e1014' : '#f8fafc'
     }

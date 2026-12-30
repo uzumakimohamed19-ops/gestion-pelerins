@@ -278,7 +278,7 @@ export default function VirementsBancairesPage() {
   const { setHideNavbar } = useUI()
   const { profile: workProfile } = useWorkProfile()
   const isMobile = useIsMobile()
-  const mobileTopScrolled = useScrolledTopBar(18)
+  const mobileTopScrolled = useScrolledTopBar(24)
 
   const [userId, setUserId] = useState<string | null>(null)
   const [agenceId, setAgenceId] = useState<string | null>(null)
@@ -959,13 +959,13 @@ export default function VirementsBancairesPage() {
       <div className="md:hidden pb-28 min-h-screen bg-slate-50">
         {/* 1. EN-TÊTE FLOTTANT STYLE iOS : complet en haut, puis uniquement les icônes flottantes au défilement */}
         <div
-          className={`px-5 sticky top-0 z-40 transition-all duration-200 ${
+          className={`px-5 py-3 sticky top-0 z-40 transition-colors duration-200 ${
             mobileTopScrolled
-              ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
-              : 'bg-white border-b border-slate-100 pt-4 pb-3'
+              ? 'bg-transparent dark:bg-transparent border-b border-transparent pointer-events-none'
+              : 'bg-white border-b border-slate-100'
           }`}
         >
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 min-h-[42px]">
             <div
               className={`min-w-0 transition-all duration-200 ${
                 mobileTopScrolled

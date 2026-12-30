@@ -13,7 +13,7 @@ export default function HajjLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <YearProvider scope="hajj">
-      <div className="min-h-screen min-h-[100dvh] antialiased flex flex-col w-full bg-[#F8F9FB] dark:bg-[#0E1014] overflow-x-hidden">
+      <div className="min-h-screen min-h-[100dvh] antialiased flex flex-col w-full bg-[#F8F9FB] dark:bg-[#0E1014] overflow-x-clip">
       
         {/* 🛡️ INJECTION CSS NATIVE : Verrouillage overscroll & pull-to-refresh Android + Nettoyage PC */}
         <style dangerouslySetInnerHTML={{

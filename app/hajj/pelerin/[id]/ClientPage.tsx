@@ -320,7 +320,7 @@ export default function DetailsPelerin() {
   const [savedMorph, setSavedMorph] = useState(false)
   const [mobileTab, setMobileTab] = useState<'dossier' | 'paiements' | 'voyage'>('dossier')
   const { setHideNavbar } = useUI()
-  const mobileTopScrolled = useScrolledTopBar(12)
+  const mobileTopScrolled = useScrolledTopBar(24)
 
   // Mémorisation locale pour « Consultés récemment » (Recherche mobile & Ctrl+K PC)
   useEffect(() => {
@@ -1213,10 +1213,10 @@ export default function DetailsPelerin() {
       <div className="md:hidden">
         {/* 1. BARRE SUPÉRIEURE FLOTTANTE STYLE iOS (complète en haut, puis uniquement les icônes aux coins au scroll) */}
         <div
-          className={`px-4 sticky top-0 z-30 flex items-center justify-between gap-2 transition-all duration-200 ${
+          className={`px-4 py-3 sticky top-0 z-40 flex items-center justify-between gap-2 transition-colors duration-200 ${
             mobileTopScrolled
-              ? 'bg-transparent border-b border-transparent py-2 pointer-events-none'
-              : 'bg-white border-b border-slate-100 py-3'
+              ? 'bg-transparent dark:bg-transparent border-b border-transparent pointer-events-none'
+              : 'bg-white border-b border-slate-100'
           }`}
         >
           <Link
