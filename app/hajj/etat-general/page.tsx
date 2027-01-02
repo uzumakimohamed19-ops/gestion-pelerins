@@ -7,6 +7,8 @@ import { useYear } from '@/lib/YearContext'
 import { useUI } from '@/lib/UIContext'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
+import ClientModeFinancialShield from '@/components/hajj/ClientModeFinancialShield'
+import ClientPrivacyToggleButton from '@/components/hajj/ClientPrivacyToggleButton'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { useScrolledTopBar } from '@/lib/useScrolledTopBar'
 import { useLockBodyScroll } from '@/lib/nativeScrollLock'
@@ -530,6 +532,7 @@ export default function EtatGeneralHajj() {
     : []
 
   return (
+    <ClientModeFinancialShield pageTitle="État Général & Rentabilité">
     <div className="min-h-screen bg-slate-50 w-full min-w-0 overflow-x-clip text-slate-800">
       {/* =================================================================== */}
       {/* 📱 VERSION MOBILE NATIVE — EN-TÊTE FLOTTANT STYLE iOS (`md:hidden`) */}
@@ -1164,6 +1167,7 @@ export default function EtatGeneralHajj() {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+          <ClientPrivacyToggleButton />
           <YearSelector />
           <button 
             onClick={exporterExcel}
@@ -1465,5 +1469,6 @@ export default function EtatGeneralHajj() {
 
       </div>
     </div>
+    </ClientModeFinancialShield>
   )
 }

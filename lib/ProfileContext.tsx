@@ -202,6 +202,7 @@ export function ProfileRouteGuard({ children }: { children: React.ReactNode }) {
       norm.startsWith('/hajj/comptabilite') ||
       norm.startsWith('/hajj/virements') ||
       norm.startsWith('/hajj/etat-general') ||
+      norm.startsWith('/hajj/comparateur') ||
       norm.startsWith('/agence/compta') ||
       norm.startsWith('/agence/journal')
     )
@@ -213,7 +214,9 @@ export function ProfileRouteGuard({ children }: { children: React.ReactNode }) {
     return (
       (!canAccessJournal && norm.startsWith('/agence/journal')) ||
       (!canAccessHajjEtatGeneral &&
-        (norm.startsWith('/hajj/etat-general') || norm.includes('/etat-general')))
+        (norm.startsWith('/hajj/etat-general') ||
+          norm.includes('/etat-general') ||
+          norm.startsWith('/hajj/comparateur')))
     )
   }, [pathname, canAccessJournal, canAccessHajjEtatGeneral])
 
@@ -511,7 +514,8 @@ export default function ProfileProvider({ children }: { children: React.ReactNod
         if (
           pathname !== '/profile-selection' &&
           pathname !== '/login' &&
-          !pathname?.startsWith('/auth')
+          !pathname?.startsWith('/auth') &&
+          !pathname?.startsWith('/suivi')
         ) {
           router.replace('/profile-selection')
         }
@@ -544,7 +548,8 @@ export default function ProfileProvider({ children }: { children: React.ReactNod
           if (
             pathname !== '/profile-selection' &&
             pathname !== '/login' &&
-            !pathname?.startsWith('/auth')
+            !pathname?.startsWith('/auth') &&
+            !pathname?.startsWith('/suivi')
           ) {
             router.replace('/profile-selection')
           }
@@ -594,7 +599,8 @@ export default function ProfileProvider({ children }: { children: React.ReactNod
         if (
           pathname !== '/profile-selection' &&
           pathname !== '/login' &&
-          !pathname?.startsWith('/auth')
+          !pathname?.startsWith('/auth') &&
+          !pathname?.startsWith('/suivi')
         ) {
           router.replace('/profile-selection')
         }
@@ -641,7 +647,8 @@ export default function ProfileProvider({ children }: { children: React.ReactNod
     const isExempt =
       pathname === '/login' ||
       pathname === '/profile-selection' ||
-      pathname?.startsWith('/auth')
+      pathname?.startsWith('/auth') ||
+      pathname?.startsWith('/suivi')
 
     if (!profile && !isExempt) {
       router.replace('/profile-selection')

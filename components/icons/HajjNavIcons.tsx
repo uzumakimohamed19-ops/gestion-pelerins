@@ -43,6 +43,44 @@ export function HajjBrandMarkIcon({ size = 20, className, strokeWidth }: HajjIco
 }
 
 /**
+ * Comparateur Multi-Campagnes — Colonnes comparatives architecturales
+ */
+export function CampaignCompareIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {
+  return (
+    <svg {...baseSvgProps(size, className, strokeWidth)}>
+      <path d="M4 19.5 H20" />
+      <rect
+        x="5.5"
+        y="11"
+        width="3.6"
+        height="8.5"
+        rx="1"
+        fill="currentColor"
+        fillOpacity={active ? 0.2 : 0}
+      />
+      <rect
+        x="10.2"
+        y="7.5"
+        width="3.6"
+        height="12"
+        rx="1"
+        fill="currentColor"
+        fillOpacity={active ? 0.2 : 0}
+      />
+      <rect
+        x="14.9"
+        y="4.5"
+        width="3.6"
+        height="15"
+        rx="1"
+        fill="currentColor"
+        fillOpacity={active ? 0.25 : 0}
+      />
+    </svg>
+  )
+}
+
+/**
  * Tableau de bord — Kaaba minimaliste en perspective architecturale
  */
 export function KaabaDashboardIcon({ size = 18, className, active, strokeWidth }: HajjIconProps) {

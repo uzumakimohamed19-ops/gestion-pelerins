@@ -15,6 +15,8 @@ import { useScrolledTopBar } from '@/lib/useScrolledTopBar'
 import MobilePullToRefresh from '@/components/MobilePullToRefresh'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
+import ClientModeFinancialShield from '@/components/hajj/ClientModeFinancialShield'
+import ClientPrivacyToggleButton from '@/components/hajj/ClientPrivacyToggleButton'
 import { formatAuthorInline, formatProfileRoleLabel, getProfileRoleBadgeClass } from '@/lib/profileAuthor'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import {
@@ -1977,6 +1979,7 @@ export default function ComptabiliteHajj() {
   }
 
   return (
+    <ClientModeFinancialShield pageTitle="Comptabilité Hajj">
     <div className="min-h-screen bg-slate-50 md:bg-transparent text-slate-800">
       {/* ── TOAST NATIF FLOTTANT (centré en haut mobile, bas-droite discret PC) ── */}
       {toast && (
@@ -2815,6 +2818,7 @@ export default function ComptabiliteHajj() {
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
+            <ClientPrivacyToggleButton />
             {/* Sélecteur de devise sobre segmenté */}
             <div className="inline-flex items-center gap-0.5 p-1 bg-white border border-slate-200/90 rounded-xl shadow-2xs">
               {HAJJ_CURRENCIES.map(cur => {
@@ -4503,5 +4507,6 @@ export default function ComptabiliteHajj() {
         />
       )}
     </div>
+    </ClientModeFinancialShield>
   )
 }

@@ -8,6 +8,7 @@ import {
   ScanLine, Crop, Check, X, Move
 } from 'lucide-react'
 import { uploadPassportFile, getPassportPublicUrl } from '@/lib/hajjPassport'
+import { mergeFamilyMetaIntoNotes, parseFamilyMeta, stripFamilyMeta } from '@/lib/hajjFamily'
 import { HAJJ_CURRENCIES, getHajjCurrencySymbol, normalizeHajjCurrency, type HajjCurrency } from '@/lib/hajjCurrency'
 import { usePowerSync } from '@powersync/react'
 import { useUI } from '@/lib/UIContext'
@@ -1069,8 +1070,13 @@ export default function ModifierPelerin() {
                 <h2 className="text-sm font-black text-slate-900">Notes & Remarques</h2>
                 <textarea
                   rows={4}
-                  value={formData.notes}
-                  onChange={(e) => handleInputChange('notes', e.target.value)}
+                  value={stripFamilyMeta(formData.notes)}
+                  onChange={(e) =>
+                    handleInputChange(
+                      'notes',
+                      mergeFamilyMetaIntoNotes(e.target.value, parseFamilyMeta(formData.notes))
+                    )
+                  }
                   placeholder="Régime alimentaire, état de santé particulier, demandes spéciales…"
                   className="w-full p-3.5 rounded-2xl border border-slate-200 bg-slate-50 text-slate-900 font-medium text-sm outline-none focus:bg-white focus:border-blue-600 resize-none"
                 />
@@ -1610,8 +1616,13 @@ export default function ModifierPelerin() {
             <div>
               <textarea
                 rows={3}
-                value={formData.notes}
-                onChange={(e) => handleInputChange('notes', e.target.value)}
+                value={stripFamilyMeta(formData.notes)}
+                onChange={(e) =>
+                  handleInputChange(
+                    'notes',
+                    mergeFamilyMetaIntoNotes(e.target.value, parseFamilyMeta(formData.notes))
+                  )
+                }
                 placeholder="Régime alimentaire, état de santé particulier, demandes spéciales..."
                 className="w-full p-4 rounded-xl border-2 border-gray-100 bg-gray-50 text-gray-900 font-semibold text-xs outline-none focus:border-blue-600 focus:bg-white transition resize-none"
               />

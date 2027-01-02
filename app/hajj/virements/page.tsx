@@ -11,6 +11,8 @@ import { NativeSheetGrabber, useNativeSheetSwipe } from '@/components/ui/NativeB
 import { useScrolledTopBar } from '@/lib/useScrolledTopBar'
 import { YearSelector } from '@/components/YearSelector'
 import { HajjCurrencyTabs } from '@/components/HajjCurrencySelector'
+import ClientModeFinancialShield from '@/components/hajj/ClientModeFinancialShield'
+import ClientPrivacyToggleButton from '@/components/hajj/ClientPrivacyToggleButton'
 import { formatAuthorInline, formatProfileRoleLabel, getProfileRoleBadgeClass } from '@/lib/profileAuthor'
 import {
   HAJJ_CURRENCIES,
@@ -906,6 +908,7 @@ export default function VirementsBancairesPage() {
   /* ───────────────────────────── Rendu ───────────────────────────── */
 
   return (
+    <ClientModeFinancialShield pageTitle="Virements Bancaires">
     <div className="min-h-screen bg-slate-50 md:bg-transparent text-slate-800">
       {/* ── TOAST NATIF FLOTTANT (centré sur tout l'écran) ── */}
       {toast && (
@@ -1643,6 +1646,7 @@ export default function VirementsBancairesPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <ClientPrivacyToggleButton />
             <YearSelector />
             <button
               type="button"
@@ -3247,5 +3251,6 @@ export default function VirementsBancairesPage() {
         </div>
       )}
     </div>
+    </ClientModeFinancialShield>
   )
 }

@@ -47,6 +47,7 @@ import {
 } from '@/components/icons/HajjPilgrimsIcons'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { saveBlobToDevice } from '@/lib/nativeShare'
+import { getFamilyMembers, parseFamilyMeta } from '@/lib/hajjFamily'
 
 type Pelerin = {
   id: string
@@ -63,6 +64,7 @@ type Pelerin = {
   date_depart?: string | null
   created_at?: string | null
   reference?: string | null
+  notes?: string | null
   agence_ou_personne_associee?: string | null
   campagne?: number | string | null
   visa_obtenu?: number | null
@@ -303,7 +305,7 @@ export default function RepartitionHotelsPage() {
   // 1. REQUÊTE PÈLERINS : INCLUT photo_url
   const { data: rawPelerins = [] } = useQuery<any>(
     `SELECT id, agence_id, nom_complet, prenom, num_passeport, sexe, telephone_pelerin, document_url, photo_url,
-            date_naissance, date_inscription, date_depart, created_at, reference, agence_ou_personne_associee,
+            date_naissance, date_inscription, date_depart, created_at, reference, notes, agence_ou_personne_associee,
             campagne, visa_obtenu, total_paye, prix_package,
             chambre_mecque_id, chambre_medine_id 
      FROM pelerins 
@@ -1170,6 +1172,42 @@ export default function RepartitionHotelsPage() {
     ).length
   }, [pelerins, villeActive])
 
+  // Indice Famille & Mahram (#9) : repère instantanément le groupe familial et la chambre déjà attribuée aux proches
+  const familyHintMap = useMemo(() => {
+    const chambreById = new Map<string, Chambre>()
+    for (const c of chambresFiltrees) {
+      chambreById.set(c.id, c)
+    }
+    const map = new Map<string, { groupLabel: string; roomHint?: string }>()
+    for (const p of pelerins) {
+      const meta = parseFamilyMeta(p.notes)
+      const members = getFamilyMembers(p, pelerins)
+      if (!meta && members.length === 0) continue
+
+      const groupLabel = meta?.groupName
+        ? `${meta.groupName}${meta.relation ? ` · ${meta.relation}` : ''}`
+        : meta?.mahramName
+          ? `Mahram : ${meta.mahramName}`
+          : 'Groupe lié'
+
+      let roomHint: string | undefined
+      for (const { pelerin: rel } of members) {
+        const cid = villeActive === 'Mecque' ? rel.chambre_mecque_id : rel.chambre_medine_id
+        if (cid) {
+          const ch = chambreById.get(cid)
+          if (ch) {
+            const chLabel = ch.numero_chambre ? `Ch. ${ch.numero_chambre}` : getLabelTypeChambre(ch.capacite)
+            roomHint = `Proche déjà en ${chLabel} (${ch.hotel_nom})`
+            break
+          }
+        }
+      }
+
+      map.set(p.id, { groupLabel, roomHint })
+    }
+    return map
+  }, [pelerins, chambresFiltrees, villeActive])
+
   const totalEnAttenteVille = Math.max(0, pelerins.length - totalLogesVille)
   const tauxPlacementVille = pelerins.length > 0 ? Math.round((totalLogesVille / pelerins.length) * 100) : 0
 
@@ -1638,6 +1676,11 @@ export default function RepartitionHotelsPage() {
                                         {age ? ` • ${age} ans` : ''}
                                         {occ.num_passeport ? ` • ${occ.num_passeport}` : ''}
                                       </p>
+                                      {familyHintMap.get(occ.id) && (
+                                        <p className="text-[10px] font-semibold text-blue-600 truncate mt-0.5">
+                                          {familyHintMap.get(occ.id)?.groupLabel}
+                                        </p>
+                                      )}
                                     </div>
                                   </div>
 
@@ -1891,6 +1934,12 @@ export default function RepartitionHotelsPage() {
                               </span>
                             )}
                           </div>
+                          {familyHintMap.get(p.id) && (
+                            <p className="text-[10.5px] font-semibold text-blue-600 truncate mt-1">
+                              {familyHintMap.get(p.id)?.groupLabel}
+                              {familyHintMap.get(p.id)?.roomHint ? ` — ${familyHintMap.get(p.id)?.roomHint}` : ''}
+                            </p>
+                          )}
                         </div>
                       </button>
                     )
@@ -2335,6 +2384,12 @@ export default function RepartitionHotelsPage() {
                               </span>
                             )}
                           </div>
+                          {familyHintMap.get(p.id) && (
+                            <div className="text-[10px] font-semibold text-blue-600 mt-0.5 truncate">
+                              {familyHintMap.get(p.id)?.groupLabel}
+                              {familyHintMap.get(p.id)?.roomHint ? ` — ${familyHintMap.get(p.id)?.roomHint}` : ''}
+                            </div>
+                          )}
                         </div>
                       </div>
 

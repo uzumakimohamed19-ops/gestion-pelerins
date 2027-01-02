@@ -18,6 +18,8 @@ export interface ReceiptPngData {
   dateLabel: string
   reference: string
   isTotalReceipt?: boolean
+  authenticitySeal?: string
+  qrDataUrl?: string
 }
 
 function loadCanvasImage(src?: string | null): Promise<HTMLImageElement | null> {
@@ -53,8 +55,9 @@ function drawRoundedRect(
  * 100 % Canvas natif (0 Ko de dépendance externe).
  */
 export async function generateReceiptPngBlob(data: ReceiptPngData): Promise<Blob> {
+  const hasQr = Boolean(data.qrDataUrl || data.authenticitySeal)
   const W = 900
-  const H = 1220
+  const H = hasQr ? 1420 : 1220
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
@@ -203,6 +206,42 @@ export async function generateReceiptPngBlob(data: ReceiptPngData): Promise<Blob
     ctx.textAlign = 'right'
     ctx.fillText(value.slice(0, 34), cardX + cardW - 52, rowY + 26)
   })
+
+  // Bloc QR Code d'authenticité infalsifiable (#14)
+  if (hasQr) {
+    const qrBoxY = y + rows.length * 72 + 16
+    const qrBoxH = 166
+    drawRoundedRect(ctx, cardX + 48, qrBoxY, cardW - 96, qrBoxH, 22)
+    ctx.fillStyle = '#f8fafc'
+    ctx.fill()
+    ctx.strokeStyle = '#e2e8f0'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+
+    const qrImg = await loadCanvasImage(data.qrDataUrl)
+    if (qrImg) {
+      drawRoundedRect(ctx, cardX + 68, qrBoxY + 18, 130, 130, 14)
+      ctx.fillStyle = '#ffffff'
+      ctx.fill()
+      ctx.drawImage(qrImg, cardX + 74, qrBoxY + 24, 118, 118)
+    }
+
+    const textStartX = qrImg ? cardX + 220 : cardX + 72
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#0f172a'
+    ctx.font = '800 20px system-ui, -apple-system, Segoe UI, sans-serif'
+    ctx.fillText('CERTIFICAT D’AUTHENTICITÉ', textStartX, qrBoxY + 56)
+
+    if (data.authenticitySeal) {
+      ctx.fillStyle = '#2563eb'
+      ctx.font = '800 22px ui-monospace, SFMono-Regular, Menlo, monospace'
+      ctx.fillText(`Sceau : ${data.authenticitySeal}`, textStartX, qrBoxY + 94)
+    }
+
+    ctx.fillStyle = '#64748b'
+    ctx.font = '600 16px system-ui, -apple-system, Segoe UI, sans-serif'
+    ctx.fillText('Scannez ce QR Code pour vérifier ce reçu en ligne.', textStartX, qrBoxY + 130)
+  }
 
   // Pied de reçu
   ctx.textAlign = 'center'

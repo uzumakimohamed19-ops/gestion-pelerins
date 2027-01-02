@@ -104,9 +104,9 @@ function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
   } else if (clean === '/login') {
     bodyBg = appDark ? '#0e1014' : '#f4f6f8'
     statusColor = appDark ? '#0e1014' : '#f4f6f8'
-  } else if (clean === '/profile-selection') {
-    bodyBg = appDark ? '#0e1014' : '#f8fafc'
-    statusColor = appDark ? '#0e1014' : '#f8fafc'
+  } else if (clean === '/profile-selection' || clean.startsWith('/suivi')) {
+    bodyBg = appDark ? '#0e1014' : '#f8f9fb'
+    statusColor = appDark ? '#0e1014' : '#f8f9fb'
   } else if (clean.startsWith('/agence')) {
     bodyBg = appDark ? '#000000' : '#fbfbfb'
     if (clean === '/agence' || clean === '/agence/dashboard') {
@@ -146,8 +146,8 @@ function resolveRouteColors(pathname: string | null): ResolvedStatusBar {
       clean.startsWith('/hajj/modifier-pelerin')
     ) {
       statusColor = appDark ? '#161920' : '#ffffff'
-    } else if (clean === '/hajj/parametres') {
-      statusColor = appDark ? '#0e1014' : '#ffffff'
+    } else if (clean === '/hajj/parametres' || clean === '/hajj/comparateur') {
+      statusColor = appDark ? '#0e1014' : '#f8f9fb'
     } else {
       statusColor = appDark ? '#0e1014' : '#f8fafc'
     }

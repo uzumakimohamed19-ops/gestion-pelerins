@@ -29,7 +29,12 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
   const isPublicRoute = useMemo(() => {
     if (!pathname) return false
-    return pathname === '/login' || pathname.startsWith('/auth')
+    return (
+      pathname === '/login' ||
+      pathname.startsWith('/auth') ||
+      pathname === '/suivi' ||
+      pathname.startsWith('/suivi/')
+    )
   }, [pathname])
 
   const isPublicRouteRef = useRef(isPublicRoute)

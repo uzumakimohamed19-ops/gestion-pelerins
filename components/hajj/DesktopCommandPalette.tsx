@@ -17,6 +17,7 @@ import {
   MedinaHotelIcon,
   VisaPassportOpenIcon,
   QiblaCompassStatsIcon,
+  CampaignCompareIcon,
   TreasuryLedgerIcon,
   FlightTransferIcon,
   SettingsCompassIcon,
@@ -28,6 +29,8 @@ import { useLockBodyScroll } from '@/lib/nativeScrollLock'
 import { getPassportPublicUrl } from '@/lib/hajjPassport'
 import { formatHajjMoney, normalizeHajjCurrency } from '@/lib/hajjCurrency'
 import { getRecentPilgrims } from '@/lib/recentPilgrims'
+import { getHajjAmountsVisible, setHajjAmountsVisible } from '@/lib/hajjAmountPrivacy'
+import { nativeToast } from '@/lib/nativeFeedback'
 
 export function openDesktopCommandPalette() {
   if (typeof window !== 'undefined') {
@@ -94,7 +97,10 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       { kind: 'nav', id: 'nav-hotels', label: 'Hôtels & Chambres', sub: 'Répartition La Mecque & Médine', href: '/hajj/repartition-hotels', icon: MedinaHotelIcon },
       { kind: 'nav', id: 'nav-documents', label: 'Documents', sub: 'Passeports et photos d’identité', href: '/hajj/documents', icon: VisaPassportOpenIcon },
       ...(isDirection
-        ? [{ kind: 'nav' as const, id: 'nav-etat', label: 'État général', sub: 'Pilotage global direction', href: '/hajj/etat-general', icon: QiblaCompassStatsIcon }]
+        ? [
+            { kind: 'nav' as const, id: 'nav-etat', label: 'État général', sub: 'Pilotage global direction', href: '/hajj/etat-general', icon: QiblaCompassStatsIcon },
+            { kind: 'nav' as const, id: 'nav-comparateur', label: 'Comparateur multi-campagnes', sub: 'Comparer vos campagnes année par année', href: '/hajj/comparateur', icon: CampaignCompareIcon },
+          ]
         : []),
       ...(canAccessCompta
         ? [
@@ -103,6 +109,25 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
           ]
         : []),
       { kind: 'nav', id: 'nav-parametres', label: 'Paramètres', sub: 'Profil, sécurité, thème, synchro & préférences Hajj', href: '/hajj/parametres', icon: SettingsCompassIcon },
+      ...(canViewAmounts
+        ? [
+            {
+              kind: 'action' as const,
+              id: 'act-client-mode',
+              label: 'Mode Client à côté (Masquer montants)',
+              sub: 'Masque immédiatement tous les montants et marges (Ctrl+Shift+H)',
+              icon: MihrabLockIcon,
+              action: () => {
+                if (getHajjAmountsVisible()) {
+                  setHajjAmountsVisible(false)
+                  nativeToast('Mode client activé : montants masqués', 'info')
+                } else {
+                  nativeToast('Mode client déjà actif (déverrouillage par PIN requis)', 'info')
+                }
+              },
+            },
+          ]
+        : []),
       {
         kind: 'action',
         id: 'act-lock',

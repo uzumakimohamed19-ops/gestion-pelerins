@@ -9,7 +9,7 @@ import {
   BookOpen, Hotel, Plane, Loader2, ShieldCheck, Tag, Building, 
   AlertTriangle, MessageCircle, Clock, TrendingUp, UserPlus, FileCheck, PlaneTakeoff,
   UserCheck, UserRound, Globe, CheckCircle2, Eye, FileText, Camera, Download, Share2, QrCode, Image as ImageIcon, X,
-  Copy, Check, ChevronLeft, ChevronRight, RotateCcw
+  Copy, Check, ChevronLeft, ChevronRight, RotateCcw, Link2
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -27,6 +27,12 @@ import dynamic from 'next/dynamic'
 import { exportReceiptPng } from '@/lib/receiptImageGenerator'
 import { exportPelerinBadgeCard } from '@/lib/pelerinBadgeCard'
 import VoiceMicButton from '@/components/VoiceMicButton'
+import FamilyMahramCard from '@/components/hajj/FamilyMahramCard'
+import PilgrimTrackingShareModal from '@/components/hajj/PilgrimTrackingShareModal'
+import ClientPrivacyToggleButton from '@/components/hajj/ClientPrivacyToggleButton'
+import { useHajjAmountPrivacy } from '@/lib/hajjAmountPrivacy'
+import { mergeFamilyMetaIntoNotes, parseFamilyMeta, stripFamilyMeta } from '@/lib/hajjFamily'
+import { buildSignedReceiptMeta } from '@/lib/hajjReceiptAuth'
 
 const NativeImageLightbox = dynamic(
   () => import('@/components/NativeImageLightbox'),
@@ -261,9 +267,13 @@ export default function DetailsPelerin() {
     id: string
     prenom: string | null
     nom_complet: string | null
+    sexe: string | null
+    notes: string | null
     campagne: number | string | null
+    chambre_mecque_id: string | null
+    chambre_medine_id: string | null
   }>(
-    `SELECT id, prenom, nom_complet, campagne FROM pelerins ORDER BY created_at DESC`
+    `SELECT id, prenom, nom_complet, sexe, notes, campagne, chambre_mecque_id, chambre_medine_id FROM pelerins ORDER BY created_at DESC`
   )
 
   const [p, setPelerin] = useState<any | null>(null)
@@ -275,6 +285,8 @@ export default function DetailsPelerin() {
   const [showScanModal, setShowScanModal] = useState(false)
   const [showPdfExportModal, setShowPdfExportModal] = useState(false)
   const [waTemplatesOpen, setWaTemplatesOpen] = useState(false)
+  const [trackingShareOpen, setTrackingShareOpen] = useState(false)
+  const { amountsVisible } = useHajjAmountPrivacy()
   const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string; fileName: string } | null>(null)
   const [pdfIncludeFinances, setPdfIncludeFinances] = useState(false)
   const [photoError, setPhotoError] = useState(false)
@@ -289,6 +301,9 @@ export default function DetailsPelerin() {
   const [showReceiptModal, setShowReceiptModal] = useState(false)
   const [lastReceipt, setLastReceipt] = useState<{
     ref: string
+    seal?: string
+    verifyUrl?: string
+    qrDataUrl?: string
     amount: number
     total: number
     remaining: number
@@ -793,7 +808,7 @@ export default function DetailsPelerin() {
   const estFemme = genreNettoye.startsWith('f')
   const estVieux = age !== null && age > 50
 
-  const handleGenerateSingleReceipt = (paymentItem: {
+  const handleGenerateSingleReceipt = async (paymentItem: {
     id: string
     amount: number
     payment_mode?: string
@@ -806,8 +821,23 @@ export default function DetailsPelerin() {
     const dateFormatted = paymentItem.payment_date
       ? new Date(paymentItem.payment_date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
       : new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+    const signed = await buildSignedReceiptMeta({
+      kind: 'single',
+      campagne: p.campagne,
+      pelerinId: String(p.id),
+      pelerinName: `${p.prenom || ''} ${p.nom_complet || p.nom || ''}`.trim() || 'Pèlerin',
+      numPasseport: p.num_passeport,
+      paymentId: String(paymentItem.id),
+      paymentDate: dateFormatted,
+      amount: amt,
+      devise: pelerinDevise,
+      agenceName: agenceInfo.nom_agence,
+    })
     setLastReceipt({
-      ref: `PAY-${String(paymentItem.id).slice(0, 8).toUpperCase()}`,
+      ref: signed.ref,
+      seal: signed.seal,
+      verifyUrl: signed.verifyUrl,
+      qrDataUrl: signed.qrDataUrl,
       amount: amt,
       total: totalPaid,
       remaining: Math.max(0, totalDue - totalPaid),
@@ -830,7 +860,7 @@ export default function DetailsPelerin() {
     setShowReceiptModal(true)
   }
 
-  const handleGenerateTotalReceipt = () => {
+  const handleGenerateTotalReceipt = async () => {
     const allPayments: ReceiptPayment[] = payments.map((payment) => ({
       id: String(payment.id),
       amount: Number(payment.amount || 0),
@@ -855,13 +885,29 @@ export default function DetailsPelerin() {
 
     if (allPayments.length === 0) return
 
+    const dateFormatted = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+    const signed = await buildSignedReceiptMeta({
+      kind: 'total',
+      campagne: p.campagne,
+      pelerinId: String(p.id),
+      pelerinName: `${p.prenom || ''} ${p.nom_complet || p.nom || ''}`.trim() || 'Pèlerin',
+      numPasseport: p.num_passeport,
+      paymentDate: dateFormatted,
+      amount: totalPaid,
+      devise: pelerinDevise,
+      agenceName: agenceInfo.nom_agence,
+    })
+
     setLastReceipt({
-      ref: `TOTAL-${Date.now().toString().slice(-8)}`,
+      ref: signed.ref,
+      seal: signed.seal,
+      verifyUrl: signed.verifyUrl,
+      qrDataUrl: signed.qrDataUrl,
       amount: totalPaid,
       total: totalPaid,
       remaining: Math.max(0, totalDue - totalPaid),
       mode: 'Récapitulatif',
-      date: new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' }),
+      date: dateFormatted,
       kind: 'total',
       recordedByName: workProfile?.name?.trim() || null,
       recordedByRole: workProfile?.profile_type || null,
@@ -959,6 +1005,16 @@ export default function DetailsPelerin() {
         <span class="amount">${formatHajjMoney(amount, pelerinDevise)}</span>
       </div>
     </div>
+
+    ${lastReceipt?.qrDataUrl || lastReceipt?.seal ? `
+    <div style="margin-top:14px;padding:12px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;display:flex;align-items:center;gap:12px;">
+      ${lastReceipt?.qrDataUrl ? `<img src="${lastReceipt.qrDataUrl}" alt="QR d'authenticité" style="width:74px;height:74px;border-radius:6px;background:#fff;padding:4px;border:1px solid #e2e8f0;flex-shrink:0;" />` : ''}
+      <div style="text-align:left;min-width:0;">
+        <div style="font-size:10px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#0f172a;">Reçu officiel certifié</div>
+        ${lastReceipt?.seal ? `<div style="font-size:12px;font-weight:800;color:#2563eb;font-family:monospace;margin-top:2px;">Sceau : ${lastReceipt.seal}</div>` : ''}
+        <div style="font-size:10px;color:#64748b;margin-top:3px;line-height:1.35;">Scannez ce QR Code pour vérifier l’authenticité et le montant exact de ce reçu.</div>
+      </div>
+    </div>` : ''}
 
     <div class="footer">
       ${agenceInfo.message_recu || 'Les billets et prestations émis sont soumis aux conditions générales de vente. Merci de votre confiance !'}
@@ -1157,7 +1213,8 @@ export default function DetailsPelerin() {
       }
 
       // Section 4 : Notes et remarques
-      if (p.notes && p.notes.trim()) {
+      const cleanPdfNotes = stripFamilyMeta(p.notes)
+      if (cleanPdfNotes) {
         doc.setFont('helvetica', 'bold')
         doc.setFontSize(9)
         doc.setTextColor(30, 41, 59)
@@ -1166,7 +1223,7 @@ export default function DetailsPelerin() {
         doc.setFont('helvetica', 'normal')
         doc.setFontSize(8)
         doc.setTextColor(71, 85, 105)
-        const splitNotes = doc.splitTextToSize(p.notes, 182)
+        const splitNotes = doc.splitTextToSize(cleanPdfNotes, 182)
         doc.text(splitNotes, 14, nextY + 8)
       }
 
@@ -1379,6 +1436,18 @@ export default function DetailsPelerin() {
               <span className="text-[11px] font-bold">Modifier</span>
             </Link>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              hapticTap()
+              setTrackingShareOpen(true)
+            }}
+            className="mt-2.5 w-full h-10 rounded-2xl bg-slate-50 dark:bg-[#1E222B] border border-slate-200/80 dark:border-[#2A303E] text-slate-700 dark:text-[#CBD5E1] text-xs font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer"
+          >
+            <Link2 size={15} className="text-blue-600 dark:text-[#60A5FA]" />
+            <span>Partager le lien privé de suivi pèlerin</span>
+          </button>
         </div>
 
         {/* 3. ONGLETS SEGMENTÉS NATIFS (flux normal sans sticky glitch au scroll) */}
@@ -1566,14 +1635,25 @@ export default function DetailsPelerin() {
                 </div>
               </div>
 
+              {/* Groupe Familial & Lien Mahram (#9) */}
+              <FamilyMahramCard
+                pelerin={p}
+                allPelerins={siblingPelerins ?? []}
+                onNotesUpdated={(nextNotes) => {
+                  setPelerin((prev: any) => (prev ? { ...prev, notes: nextNotes } : prev))
+                }}
+              />
+
               {/* Notes & Consignes */}
               <div className="bg-white rounded-3xl border border-slate-100 shadow-xs p-5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-black text-slate-900">Notes & Consignes</h2>
                   <VoiceMicButton
-                    onTranscript={(spoken) =>
-                      handleChange('notes', p.notes ? `${p.notes.trim()} ${spoken}` : spoken)
-                    }
+                    onTranscript={(spoken) => {
+                      const clean = stripFamilyMeta(p.notes)
+                      const nextPlain = clean ? `${clean} ${spoken}` : spoken
+                      handleChange('notes', mergeFamilyMetaIntoNotes(nextPlain, parseFamilyMeta(p.notes)))
+                    }}
                     className="w-8 h-8 rounded-full"
                     size={14}
                     ariaLabel="Dicter une note"
@@ -1581,8 +1661,10 @@ export default function DetailsPelerin() {
                 </div>
                 <textarea
                   rows={3}
-                  value={p.notes || ''}
-                  onChange={(e) => handleChange('notes', e.target.value)}
+                  value={stripFamilyMeta(p.notes)}
+                  onChange={(e) =>
+                    handleChange('notes', mergeFamilyMetaIntoNotes(e.target.value, parseFamilyMeta(p.notes)))
+                  }
                   placeholder="Régime alimentaire, demandes particulières, observations médicales…"
                   className="w-full p-3.5 bg-slate-50 rounded-2xl font-medium text-sm border border-slate-200 focus:bg-white focus:border-blue-600 outline-none transition resize-none"
                 />
@@ -1605,9 +1687,12 @@ export default function DetailsPelerin() {
               {/* Carte Balance Comptable Fintech */}
               <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-md space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                    Reste à payer
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                      Reste à payer
+                    </span>
+                    <ClientPrivacyToggleButton variant="blue" compact className="!h-7 !px-2" />
+                  </div>
                   <div className="inline-flex items-center gap-1 bg-white/10 p-1 rounded-xl">
                     {HAJJ_CURRENCIES.map((cur) => (
                       <button
@@ -1628,21 +1713,29 @@ export default function DetailsPelerin() {
                 </div>
 
                 <p className="text-3xl font-black tabular-nums tracking-tight leading-none">
-                  {resteAPayer.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}{' '}
-                  <span className="text-sm font-bold text-slate-400">{deviseSymbol}</span>
+                  {amountsVisible ? (
+                    <>
+                      {resteAPayer.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}{' '}
+                      <span className="text-sm font-bold text-slate-400">{deviseSymbol}</span>
+                    </>
+                  ) : (
+                    <span>••••••</span>
+                  )}
                 </p>
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-[11px] font-bold text-slate-400">
                     <span>Encaissement</span>
                     <span className="text-emerald-400 font-black tabular-nums">
-                      {totalDue > 0 ? Math.min(100, Math.round((totalPaid / totalDue) * 100)) : 0}%
+                      {amountsVisible
+                        ? `${totalDue > 0 ? Math.min(100, Math.round((totalPaid / totalDue) * 100)) : 0}%`
+                        : '••%'}
                     </span>
                   </div>
                   <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
                     <div
                       className="bg-emerald-400 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${totalDue > 0 ? Math.min(100, (totalPaid / totalDue) * 100) : 0}%` }}
+                      style={{ width: `${amountsVisible && totalDue > 0 ? Math.min(100, (totalPaid / totalDue) * 100) : 0}%` }}
                     />
                   </div>
                 </div>
@@ -1651,13 +1744,13 @@ export default function DetailsPelerin() {
                   <div>
                     <p className="text-[11px] text-slate-400 font-semibold">Forfait fixé</p>
                     <p className="text-sm font-black tabular-nums mt-0.5">
-                      {formatHajjMoney(totalDue, pelerinDevise, { compact: true })}
+                      {amountsVisible ? formatHajjMoney(totalDue, pelerinDevise, { compact: true }) : '••••••'}
                     </p>
                   </div>
                   <div className="border-l border-white/10 pl-4">
                     <p className="text-[11px] text-emerald-400 font-semibold">Déjà versé</p>
                     <p className="text-sm font-black text-emerald-400 tabular-nums mt-0.5">
-                      {formatHajjMoney(totalPaid, pelerinDevise, { compact: true })}
+                      {amountsVisible ? formatHajjMoney(totalPaid, pelerinDevise, { compact: true }) : '••••••'}
                     </p>
                   </div>
                 </div>
@@ -2280,15 +2373,27 @@ export default function DetailsPelerin() {
                         <span className="text-[10px] font-bold">Modifier</span>
                       </Link>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setTrackingShareOpen(true)}
+                      className="mt-2.5 w-full h-9 rounded-xl bg-slate-50 hover:bg-blue-50/70 dark:bg-[#1E222B] border border-slate-200/80 dark:border-[#2A303E] text-slate-700 dark:text-[#CBD5E1] hover:text-blue-700 text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                    >
+                      <Link2 size={14} className="text-blue-600 dark:text-[#60A5FA]" />
+                      <span>Lien privé de suivi pèlerin</span>
+                    </button>
                   </div>
                 </div>
 
                 {/* 2. Carte Balance Comptable sobre & raffinée (ardoise #0F172A) */}
                 <div className="bg-[#0F172A] dark:bg-[#161920] text-white rounded-3xl p-5 shadow-[0_12px_30px_-14px_rgba(15,23,42,0.45)] dark:shadow-none ring-1 ring-white/10 dark:ring-[#242935] space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
-                      Reste à payer
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
+                        Reste à payer
+                      </span>
+                      <ClientPrivacyToggleButton variant="blue" compact className="!h-7 !px-2" />
+                    </div>
                     <div className="inline-flex items-center gap-0.5 bg-white/10 p-0.5 rounded-xl">
                       {HAJJ_CURRENCIES.map((cur) => (
                         <button
@@ -2310,7 +2415,9 @@ export default function DetailsPelerin() {
                   </div>
 
                   <p className="text-[28px] font-black tabular-nums tracking-tight leading-none text-white">
-                    {resteAPayer > 0 ? (
+                    {!amountsVisible ? (
+                      <span>••••••</span>
+                    ) : resteAPayer > 0 ? (
                       <>
                         {resteAPayer.toLocaleString('fr-FR').replace(/\u202F/g, '\u00A0')}{' '}
                         <span className="text-xs font-bold text-slate-400">{deviseSymbol}</span>
@@ -2323,12 +2430,14 @@ export default function DetailsPelerin() {
                   <div className="space-y-1.5">
                     <div className="flex justify-between text-[11px] font-bold text-slate-400">
                       <span>Encaissement</span>
-                      <span className="text-emerald-400 font-black tabular-nums">{pctEncaisse}%</span>
+                      <span className="text-emerald-400 font-black tabular-nums">
+                        {amountsVisible ? `${pctEncaisse}%` : '••%'}
+                      </span>
                     </div>
                     <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
                       <div
                         className="bg-emerald-400 h-full rounded-full transition-all duration-500"
-                        style={{ width: `${pctEncaisse}%` }}
+                        style={{ width: `${amountsVisible ? pctEncaisse : 0}%` }}
                       />
                     </div>
                   </div>
@@ -2337,13 +2446,13 @@ export default function DetailsPelerin() {
                     <div>
                       <p className="text-[10.5px] text-slate-400 font-semibold">Forfait fixé</p>
                       <p className="text-xs font-black tabular-nums mt-0.5 text-slate-100">
-                        {formatHajjMoney(totalDue, pelerinDevise, { compact: true })}
+                        {amountsVisible ? formatHajjMoney(totalDue, pelerinDevise, { compact: true }) : '••••••'}
                       </p>
                     </div>
                     <div className="border-l border-white/10 pl-3">
                       <p className="text-[10.5px] text-emerald-400 font-semibold">Déjà versé</p>
                       <p className="text-xs font-black text-emerald-400 tabular-nums mt-0.5">
-                        {formatHajjMoney(totalPaid, pelerinDevise, { compact: true })}
+                        {amountsVisible ? formatHajjMoney(totalPaid, pelerinDevise, { compact: true }) : '••••••'}
                       </p>
                     </div>
                   </div>
@@ -2640,14 +2749,25 @@ export default function DetailsPelerin() {
                       </div>
                     </div>
 
+                    {/* Groupe Familial & Lien Mahram (#9) */}
+                    <FamilyMahramCard
+                      pelerin={p}
+                      allPelerins={siblingPelerins ?? []}
+                      onNotesUpdated={(nextNotes) => {
+                        setPelerin((prev: any) => (prev ? { ...prev, notes: nextNotes } : prev))
+                      }}
+                    />
+
                     {/* Notes & Consignes + Dictée vocale */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <h2 className="text-sm font-black text-slate-900">Notes & Consignes</h2>
                         <VoiceMicButton
-                          onTranscript={(spoken) =>
-                            handleChange('notes', p.notes ? `${p.notes.trim()} ${spoken}` : spoken)
-                          }
+                          onTranscript={(spoken) => {
+                            const clean = stripFamilyMeta(p.notes)
+                            const nextPlain = clean ? `${clean} ${spoken}` : spoken
+                            handleChange('notes', mergeFamilyMetaIntoNotes(nextPlain, parseFamilyMeta(p.notes)))
+                          }}
                           className="w-8 h-8 rounded-full"
                           size={14}
                           ariaLabel="Dicter une note"
@@ -2655,8 +2775,10 @@ export default function DetailsPelerin() {
                       </div>
                       <textarea
                         rows={3}
-                        value={p.notes || ''}
-                        onChange={(e) => handleChange('notes', e.target.value)}
+                        value={stripFamilyMeta(p.notes)}
+                        onChange={(e) =>
+                          handleChange('notes', mergeFamilyMetaIntoNotes(e.target.value, parseFamilyMeta(p.notes)))
+                        }
                         placeholder="Régime alimentaire, demandes particulières, observations médicales…"
                         className="w-full p-3.5 bg-slate-50 rounded-xl font-medium text-sm border border-slate-200 focus:bg-white focus:border-blue-600 outline-none transition resize-none"
                       />
@@ -3072,6 +3194,8 @@ export default function DetailsPelerin() {
                       dateLabel: lastReceipt.date,
                       reference: lastReceipt.ref,
                       isTotalReceipt: lastReceipt.kind === 'total',
+                      authenticitySeal: lastReceipt.seal,
+                      qrDataUrl: lastReceipt.qrDataUrl,
                     },
                     'share'
                   )
@@ -3098,6 +3222,8 @@ export default function DetailsPelerin() {
                       dateLabel: lastReceipt.date,
                       reference: lastReceipt.ref,
                       isTotalReceipt: lastReceipt.kind === 'total',
+                      authenticitySeal: lastReceipt.seal,
+                      qrDataUrl: lastReceipt.qrDataUrl,
                     },
                     'save'
                   )
@@ -3394,6 +3520,16 @@ export default function DetailsPelerin() {
         onClose={() => setWaTemplatesOpen(false)}
         pelerin={p}
         agencyName={agenceInfo.nom_agence || 'Votre agence'}
+      />
+
+      <PilgrimTrackingShareModal
+        open={trackingShareOpen}
+        onClose={() => setTrackingShareOpen(false)}
+        pelerinId={String(p.id)}
+        pelerinName={`${p.prenom || ''} ${p.nom_complet || p.nom || ''}`.trim() || 'Pèlerin'}
+        numPasseport={p.num_passeport}
+        telephone={p.telephone_pelerin}
+        agenceName={agenceInfo.nom_agence || 'Votre agence'}
       />
     </div>
   )

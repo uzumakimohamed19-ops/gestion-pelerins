@@ -6,10 +6,13 @@ import { performFullLogout } from '@/lib/sessionCleanup'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { Plus, Moon, Sun, X, RefreshCw, FolderDown } from 'lucide-react'
+import { Plus, Moon, Sun, X, RefreshCw, FolderDown, Eye, EyeOff } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import { APP_RELEASE_VERSION } from '@/lib/appChangelog'
 import { openDownloadsDrawer } from '@/lib/nativeDownloads'
+import { useHajjAmountPrivacy } from '@/lib/hajjAmountPrivacy'
+import AmountPrivacyPinModal from '@/components/hajj/AmountPrivacyPinModal'
+import { nativeToast } from '@/lib/nativeFeedback'
 import { useNativeSheetSwipe, NativeSheetGrabber } from '@/components/ui/NativeBottomSheet'
 import {
   HajjBrandMarkIcon,
@@ -19,6 +22,7 @@ import {
   MedinaHotelIcon,
   VisaPassportOpenIcon,
   QiblaCompassStatsIcon,
+  CampaignCompareIcon,
   TreasuryLedgerIcon,
   FlightTransferIcon,
   ArchwayExitIcon,
@@ -55,6 +59,38 @@ export default function Navbar() {
   const [userName, setUserName] = useState<string>('')
   const [role, setRole] = useState<string>('staff')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const { amountsVisible, revealAmounts, hideAmounts } = useHajjAmountPrivacy()
+  const [privacyPinOpen, setPrivacyPinOpen] = useState(false)
+
+  // Raccourci global PC « Mode Client à côté » : Ctrl+Shift+H / Cmd+Shift+H
+  useEffect(() => {
+    if (!canViewAmounts) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'h') {
+        e.preventDefault()
+        if (amountsVisible) {
+          hideAmounts()
+          nativeToast('Mode client activé : montants masqués', 'info')
+        } else {
+          setPrivacyPinOpen(true)
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [canViewAmounts, amountsVisible, hideAmounts])
+
+  const handleToggleClientMode = useCallback(() => {
+    if (amountsVisible) {
+      hapticImpact('light')
+      hideAmounts()
+      nativeToast('Mode client activé : tous les montants sont masqués', 'info')
+    } else {
+      hapticNav()
+      setIsMenuOpen(false)
+      setPrivacyPinOpen(true)
+    }
+  }, [amountsVisible, hideAmounts])
   useRegisterBackOverlay(isMenuOpen, () => setIsMenuOpen(false))
   useLockBodyScroll(isMenuOpen)
   const {
@@ -169,6 +205,7 @@ export default function Navbar() {
       { name: 'Hôtels & Chambres', href: '/hajj/repartition-hotels', icon: MedinaHotelIcon },
       { name: 'Documents', href: '/hajj/documents', icon: VisaPassportOpenIcon },
       ...(isDirection ? [{ name: 'État général', href: '/hajj/etat-general', icon: QiblaCompassStatsIcon }] : []),
+      ...(isDirection ? [{ name: 'Comparateur', href: '/hajj/comparateur', icon: CampaignCompareIcon }] : []),
       ...(canAccessCompta ? [{ name: 'Comptabilité', href: '/hajj/comptabilite', icon: TreasuryLedgerIcon }] : []),
       ...(canAccessCompta ? [{ name: 'Virements', href: '/hajj/virements', icon: FlightTransferIcon }] : []),
       { name: 'Paramètres', href: '/hajj/parametres', icon: SettingsCompassIcon },
@@ -380,6 +417,40 @@ export default function Navbar() {
                 Admin
               </span>
             </Link>
+          )}
+
+          {/* Bouton Mode Client à côté (confidentialité instantanée multi-pages) */}
+          {canViewAmounts && (
+            <button
+              type="button"
+              onClick={handleToggleClientMode}
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border text-xs font-bold transition-all cursor-pointer ${
+                !amountsVisible
+                  ? isDark
+                    ? 'bg-[#2563EB]/20 border-[#2563EB]/40 text-[#60A5FA]'
+                    : 'bg-slate-900/35 border-white/30 text-white'
+                  : isDark
+                    ? 'bg-[#1E222B] border-[#2A303E] text-[#F1F5F9] hover:bg-[#252A36]'
+                    : 'bg-white/15 border-white/25 text-white hover:bg-white/25'
+              }`}
+              title="Mode client à côté (Ctrl+Shift+H) : masque tous les montants et marges"
+            >
+              <span className="flex items-center gap-2.5">
+                {amountsVisible ? (
+                  <EyeOff size={16} className={isDark ? 'text-[#9AA3B2]' : 'text-white'} />
+                ) : (
+                  <Eye size={16} className={isDark ? 'text-[#60A5FA]' : 'text-white'} />
+                )}
+                <span>{amountsVisible ? 'Mode client' : 'Client actif'}</span>
+              </span>
+              <span
+                className={`w-8 h-4.5 rounded-full p-0.5 flex items-center transition-colors ${
+                  !amountsVisible ? 'bg-[#2563EB] justify-end' : 'bg-white/25 justify-start'
+                }`}
+              >
+                <span className="w-3.5 h-3.5 rounded-full bg-white" />
+              </span>
+            </button>
           )}
 
           {/* Bouton Mode Sombre / Mode Clair */}
@@ -652,25 +723,48 @@ export default function Navbar() {
 
           {/* Pied du tiroir aéré en paires équilibrées */}
           <div className={`mt-5 pt-3 border-t ${isDark ? 'border-[#222733]' : 'border-slate-100'}`}>
-            {/* Ligne 1 : Mode sombre / clair  |  Quitter */}
-            <div className="grid grid-cols-2">
+            {/* Ligne 1 : Mode client (si autorisé)  |  Mode sombre / clair  |  Quitter */}
+            <div className={`grid ${canViewAmounts ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              {canViewAmounts && (
+                <button
+                  type="button"
+                  onClick={handleToggleClientMode}
+                  className={`flex items-center justify-center gap-1.5 py-3 active:scale-95 transition-transform cursor-pointer border-r ${
+                    isDark ? 'border-[#222733]' : 'border-slate-100'
+                  } ${
+                    !amountsVisible
+                      ? isDark ? 'text-[#60A5FA]' : 'text-blue-600'
+                      : isDark ? 'text-[#E2E8F0]' : 'text-slate-800'
+                  }`}
+                >
+                  {amountsVisible ? (
+                    <EyeOff size={17} strokeWidth={1.65} />
+                  ) : (
+                    <Eye size={17} strokeWidth={1.65} />
+                  )}
+                  <span className="text-[11px] font-bold tracking-tight">
+                    {amountsVisible ? 'Mode client' : 'Déverrouiller'}
+                  </span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
                   hapticImpact('light')
                   toggleTheme()
                 }}
-                className={`flex items-center justify-center gap-2.5 py-3 active:scale-95 transition-transform cursor-pointer border-r ${
+                className={`flex items-center justify-center gap-2 py-3 active:scale-95 transition-transform cursor-pointer border-r ${
                   isDark ? 'border-[#222733] text-[#E2E8F0]' : 'border-slate-100 text-slate-800'
                 }`}
               >
                 {isDark ? (
-                  <Sun size={18} strokeWidth={1.65} className="text-[#60A5FA]" />
+                  <Sun size={17} strokeWidth={1.65} className="text-[#60A5FA]" />
                 ) : (
-                  <Moon size={18} strokeWidth={1.65} className="text-slate-700" />
+                  <Moon size={17} strokeWidth={1.65} className="text-slate-700" />
                 )}
-                <span className="text-xs font-bold tracking-tight">
-                  {isDark ? 'Mode clair' : 'Mode sombre'}
+                <span className="text-[11px] font-bold tracking-tight">
+                  {isDark ? 'Clair' : 'Sombre'}
                 </span>
               </button>
 
@@ -680,12 +774,12 @@ export default function Navbar() {
                   hapticNav()
                   setIsMenuOpen(false)
                 }}
-                className={`flex items-center justify-center gap-2.5 py-3 active:scale-95 transition-transform ${
+                className={`flex items-center justify-center gap-2 py-3 active:scale-95 transition-transform ${
                   isDark ? 'text-[#C4CCD9]' : 'text-slate-700'
                 }`}
               >
-                <ArchwayExitIcon size={18} strokeWidth={1.65} />
-                <span className="text-xs font-bold tracking-tight">Quitter</span>
+                <ArchwayExitIcon size={17} strokeWidth={1.65} />
+                <span className="text-[11px] font-bold tracking-tight">Quitter</span>
               </Link>
             </div>
 
@@ -780,6 +874,15 @@ export default function Navbar() {
       </div>
 
       <div className="hidden lg:block h-20" />
+
+      <AmountPrivacyPinModal
+        open={privacyPinOpen}
+        onClose={() => setPrivacyPinOpen(false)}
+        onVerified={() => {
+          revealAmounts()
+          setPrivacyPinOpen(false)
+        }}
+      />
     </>
   )
 }

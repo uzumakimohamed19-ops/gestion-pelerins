@@ -145,8 +145,9 @@ html[data-keyboard-open="1"] [data-mobile-bottom-nav="true"] {
   }
 }
 
-/* The login route has no sidebar, so it must use the full viewport width. */
-main:has(.login-page) {
+/* The login & public tracking routes have no sidebar, so they must use the full viewport width. */
+main:has(.login-page),
+main:has(.public-tracking-page) {
   padding-left: 0 !important;
 }
 
